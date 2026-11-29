@@ -16,6 +16,14 @@ get_header();
 
 		$proof_resume_page_content = trim( get_the_content() );
 		?>
+		<?php if ( '' !== $proof_resume_page_content ) : ?>
+			<article id="page-<?php the_ID(); ?>" <?php post_class( 'proof-resume-page' ); ?>>
+				<div class="proof-entry-content proof-block">
+					<?php the_content(); ?>
+				</div>
+			</article>
+			<?php continue; ?>
+		<?php endif; ?>
 		<article id="page-<?php the_ID(); ?>" <?php post_class( 'proof-resume-page' ); ?>>
 			<header class="proof-resume-header proof-archive-header proof-block">
 				<h1 class="proof-page-title"><?php the_title(); ?></h1>
