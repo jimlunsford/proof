@@ -1357,11 +1357,11 @@ function proof_get_avatar_markup() {
  * Resume page helpers.
  */
 function proof_get_resume_headline() {
-	return 'Web Publishing | WordPress | Product Support | Technical Operations';
+	return 'Web Applications | Product Development | Publishing Systems | Technical Operations';
 }
 
 function proof_get_resume_summary() {
-	return 'I work at the intersection of web publishing, technical support, product implementation, and practical AI-assisted workflows. My background includes government IT and computer repair, years of operational work in high-pressure environments, and current hands-on experience running WordPress sites and directing the development, testing, documentation, and production use of a self-hosted publishing platform.';
+	return 'I build and maintain web applications, publishing systems, and WordPress software. My work includes original products, custom themes, and the modernization of legacy applications. I define requirements, direct AI-assisted implementation, evaluate the results, and manage testing, documentation, deployment, and ongoing maintenance. My background also includes government IT, computer repair, staff training, and operational roles requiring independent judgment and accurate documentation.';
 }
 
 function proof_get_resume_interest_line() {
@@ -1371,43 +1371,43 @@ function proof_get_resume_interest_line() {
 function proof_get_resume_capabilities() {
 	return array(
 		array(
-			'title' => 'Web & Publishing',
+			'title' => 'Web Applications & Publishing',
 			'items' => array(
-				'WordPress and CMS administration',
-				'Web publishing and content workflows',
-				'Markdown and content architecture',
-				'Responsive publishing and site maintenance',
-				'On-page SEO, metadata, and internal linking',
+				'WordPress administration and custom theme development workflows',
+				'PHP, TypeScript, JavaScript, HTML, CSS, and SQL projects',
+				'Preact, Vite, MariaDB, and MySQL',
+				'Content architecture, Markdown, and publishing workflows',
+				'Technical SEO, metadata, and internal linking',
 			),
 		),
 		array(
 			'title' => 'Product & Implementation',
 			'items' => array(
-				'Requirements definition and workflow design',
+				'Requirements definition, workflow design, and acceptance criteria',
+				'Product scope, priorities, and implementation review',
 				'Functional and regression testing',
-				'UX evaluation and responsive QA',
-				'Accessibility review',
-				'Release validation and implementation testing',
+				'Responsive layout, navigation, and accessibility review',
+				'Release validation, deployment, and production checks',
 			),
 		),
 		array(
 			'title' => 'Support & Technical Operations',
 			'items' => array(
 				'Technical troubleshooting and issue triage',
-				'User guidance, onboarding, and training',
-				'Process support and documentation',
-				'Escalation and reliable follow-through',
-				'Operational problem solving under pressure',
+				'User guidance, documentation, and staff training',
+				'Linux, Nginx, Redis, and site configuration',
+				'TLS certificates, backups, and recovery procedures',
+				'Production maintenance and defect verification',
 			),
 		),
 		array(
-			'title' => 'AI-Assisted Workflows',
+			'title' => 'AI-Assisted Development & Testing',
 			'items' => array(
-				'Directed AI-assisted development',
-				'Repeatable editorial and technical workflows',
-				'ChatGPT, Git, and GitHub',
-				'Browser developer tools',
-				'Implementation review, testing, and iterative refinement',
+				'Directed AI-assisted implementation',
+				'Review of implementation against requirements',
+				'Git and GitHub source control',
+				'GitHub Actions and Playwright testing workflows',
+				'Browser developer tools and documented verification',
 			),
 		),
 	);
@@ -1416,28 +1416,39 @@ function proof_get_resume_capabilities() {
 function proof_get_resume_selected_work() {
 	return array(
 		array(
-			'label'       => 'Product',
+			'label'       => 'Publishing platform',
 			'title'       => 'Bonumark Stream',
-			'description' => 'An independent, open-source, self-hosted publishing platform built around fast publishing, content ownership, and portable data. I direct product strategy, requirements, implementation priorities, testing, documentation, release decisions, and production use.',
+			'description' => 'An open-source publishing platform supporting short-form posts, media, customizable themes, content portability, and optional ActivityPub federation. I direct product requirements, development priorities, testing, documentation, and releases. The work includes defining the separation between application behavior and theme presentation, evaluating publishing workflows, and maintaining a production installation for everyday use. Project technologies: PHP, MariaDB/MySQL.',
 			'links'       => array(
-				array( 'label' => 'GitHub', 'url' => 'https://github.com/jimlunsford/bonumarkstream' ),
-				array( 'label' => 'Live production use', 'url' => 'https://jimlunsford.net/' ),
+				array( 'label' => 'Source code', 'url' => 'https://github.com/jimlunsford/bonumarkstream' ),
+				array( 'label' => 'Project website', 'url' => 'https://bonumark.org/' ),
 			),
 		),
 		array(
-			'label'       => 'WordPress',
-			'title'       => 'JimLunsford.com',
-			'description' => 'My primary long-form publishing and professional site. I manage the WordPress publishing workflow, site structure, theme development and evaluation, SEO packaging, responsive presentation, accessibility review, internal linking, and ongoing maintenance.',
+			'label'       => 'Web application',
+			'title'       => 'Only Empowerment',
+			'description' => 'A free educational application built around four frameworks I authored: The PERIOD Code, How to Rebuild Yourself, The Discipline Loop, and Pure Execution Mode. It combines teaching, worked examples, and optional interactive practice. I directed the product structure, content, interactions, accessibility requirements, testing, and production launch. The application includes complete reading editions that work without JavaScript and requires no accounts or submission of practice responses. Project technologies: TypeScript, Preact, Vite.',
 			'links'       => array(
-				array( 'label' => 'Visit site', 'url' => home_url( '/' ) ),
+				array( 'label' => 'Source code', 'url' => 'https://github.com/jimlunsford/only-empowerment' ),
+				array( 'label' => 'Live application', 'url' => 'https://onlyempowerment.com/' ),
 			),
 		),
 		array(
-			'label'       => 'Production implementation',
-			'title'       => 'JimLunsford.net',
-			'description' => 'My personal short-form publishing stream and the primary real-world Bonumark Stream installation. It gives me a production environment for testing publishing workflows, profiles, media, themes, responsive behavior, upgrades, and other product decisions under actual use.',
+			'label'       => 'Legacy modernization',
+			'title'       => 'Legend of the Green Dragon: Resurrection',
+			'description' => 'A preservation and modernization project for the classic browser role-playing game Legend of the Green Dragon. I directed the work to support current PHP and database environments, address security issues and defects, and introduce a responsive interface while preserving the original gameplay. My responsibilities included defining scope, reviewing changes, testing installation and gameplay, and accepting release candidates. Project technologies: PHP, MariaDB/MySQL.',
 			'links'       => array(
-				array( 'label' => 'Visit stream', 'url' => 'https://jimlunsford.net/' ),
+				array( 'label' => 'Source code', 'url' => 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection' ),
+				array( 'label' => 'Live application', 'url' => 'https://legendofthegreendragon.com/' ),
+			),
+		),
+		array(
+			'label'       => 'WordPress theme',
+			'title'       => 'Proof',
+			'description' => 'A WordPress theme developed for JimLunsford.com to support articles, books, projects, archives, and long-form reading. I direct theme requirements, development, and evaluation. I also manage the site’s publishing workflow, content structure, metadata, internal linking, responsive presentation, and ongoing maintenance. Project technologies: PHP, CSS, JavaScript.',
+			'links'       => array(
+				array( 'label' => 'Source code', 'url' => 'https://github.com/jimlunsford/proof' ),
+				array( 'label' => 'Live website', 'url' => 'https://jimlunsford.com/' ),
 			),
 		),
 	);
@@ -1451,8 +1462,9 @@ function proof_get_resume_experience() {
 			'dates'    => '2018 to 2020, 2023 to 2025, 2026 to Present',
 			'location' => 'Nashville, Indiana',
 			'bullets'  => array(
-				'Work independently in a high-consequence environment requiring sound judgment, accurate documentation, policy compliance, de-escalation, rapid problem solving, and reliable follow-through.',
-				'Coordinate with officers, courts, medical providers, and other staff while handling sensitive information and communicating clearly under pressure.',
+				'Maintain safety and daily operations in a correctional environment requiring independent judgment, policy compliance, and accurate records.',
+				'Respond to incidents, de-escalate conflicts, and coordinate with officers, courts, medical providers, and other staff.',
+				'Handle sensitive information and communicate clearly during routine operations and emergencies.',
 			),
 		),
 		array(
@@ -1461,9 +1473,9 @@ function proof_get_resume_experience() {
 			'dates'    => 'March 2025 to March 2026',
 			'location' => 'Columbus, Indiana',
 			'bullets'  => array(
-				'Led individual and group sessions and translated complex recovery and life-skill concepts into clear, practical instruction.',
-				'Documented client progress and collaborated with multidisciplinary teams while maintaining structure, accountability, and consistent follow-through.',
-				'Worked with people from varied backgrounds and levels of understanding, building trust while communicating difficult information clearly.',
+				'Led individual and group sessions, translating recovery and life-skill concepts into practical instruction.',
+				'Documented client progress and coordinated with multidisciplinary teams.',
+				'Adapted communication and instruction to people with different backgrounds and levels of understanding.',
 			),
 		),
 		array(
@@ -1472,9 +1484,9 @@ function proof_get_resume_experience() {
 			'dates'    => 'November 2020 to June 2023',
 			'location' => 'Franklin, Indiana',
 			'bullets'  => array(
-				'Managed an independent caseload involving court requirements, investigations, compliance monitoring, detailed documentation, and coordination across courts, law enforcement, treatment providers, and community resources.',
-				'Served as a Field Training Officer responsible for training and evaluating new officers.',
-				'Translated policies and field procedures into repeatable operational practice while documenting performance and maintaining compliance requirements.',
+				'Managed an independent caseload involving investigations, court requirements, compliance monitoring, and detailed documentation.',
+				'Coordinated with courts, law enforcement, treatment providers, and community resources.',
+				'Trained and evaluated new officers, translating policies and field procedures into daily practice.',
 			),
 		),
 		array(
@@ -1483,8 +1495,8 @@ function proof_get_resume_experience() {
 			'dates'    => 'September 2021 to September 2024',
 			'location' => 'Prince\'s Lakes, Indiana',
 			'bullets'  => array(
-				'Handled investigations, emergency response, interviews, evidence collection, court testimony, and public-facing problem solving in unpredictable situations.',
-				'Worked independently and with other responders while maintaining documentation, communication, and sound judgment under pressure.',
+				'Conducted investigations, interviews, evidence collection, emergency response, and court testimony.',
+				'Maintained incident documentation and coordinated with other responders in unpredictable situations.',
 			),
 		),
 		array(
@@ -1493,7 +1505,7 @@ function proof_get_resume_experience() {
 			'dates'    => 'March 2020 to February 2021',
 			'location' => 'Indiana',
 			'bullets'  => array(
-				'Conducted investigations and surveillance, documented incidents, coordinated with law enforcement, and responded to changing operational and safety conditions.',
+				'Conducted investigations and surveillance, documented incidents, and coordinated with law enforcement.',
 			),
 		),
 		array(
@@ -1502,7 +1514,7 @@ function proof_get_resume_experience() {
 			'dates'    => '1997 to 2005, 2007 to 2011',
 			'location' => 'Columbus, Indiana',
 			'bullets'  => array(
-				'Held progressively responsible operational roles supporting active school environments, staff, facilities, daily workflows, building standards, and problem resolution.',
+				'Held progressively responsible positions overseeing building operations, staff coordination, daily workflows, and facility standards.',
 			),
 		),
 	);
@@ -1516,8 +1528,8 @@ function proof_get_resume_technical_experience() {
 			'dates'    => 'February 2011 to February 2012',
 			'location' => 'Columbus, Indiana',
 			'bullets'  => array(
-				'Provided end-user technical support for computers, printers, workstations, user access, and network-related issues in a government environment.',
-				'Troubleshot day-to-day technology problems and helped users understand solutions while supporting reliable desktop and peripheral operation.',
+				'Provided end-user support for computers, printers, workstations, user access, and network-related issues.',
+				'Diagnosed technical problems and explained solutions to users in a government environment.',
 			),
 		),
 		array(
@@ -1526,41 +1538,47 @@ function proof_get_resume_technical_experience() {
 			'dates'    => '2005 to 2007',
 			'location' => 'Indiana',
 			'bullets'  => array(
-				'Diagnosed and repaired computer hardware and software problems.',
-				'Installed and configured operating systems, software, and peripherals.',
-				'Resolved performance problems and provided customer-facing technical support.',
+				'Diagnosed and repaired hardware and software problems.',
+				'Installed and configured operating systems, applications, and peripherals.',
+				'Resolved performance issues and provided customer-facing technical support.',
 			),
 		),
 	);
 }
 
 function proof_get_resume_receipts() {
-	return array(
+	$category = get_category_by_slug( proof_get_projects_writing_category_slug() );
+
+	if ( ! ( $category instanceof WP_Term ) ) {
+		return array();
+	}
+
+	$query = new WP_Query(
 		array(
-			'label'       => 'Infrastructure',
-			'title'       => 'Builder Receipt: Bonumark Hosting Portability',
-			'description' => 'Hosting, deployment, portability, and the work required to keep Bonumark usable across different environments.',
-			'url'         => home_url( '/builder-receipt-bonumark-hosting-portability/' ),
-		),
-		array(
-			'label'       => 'Architecture',
-			'title'       => 'Builder Receipt: Bonumark\'s Theme Architecture',
-			'description' => 'How the theme system evolved while core retained ownership of behavior, security, data, publishing, and rendering.',
-			'url'         => home_url( '/builder-receipt-bonumarks-theme-architecture/' ),
-		),
-		array(
-			'label'       => 'Product development',
-			'title'       => 'Builder Receipt: Reworking Bonumark Stream',
-			'description' => 'A record of iterative product work driven by real use, testing, corrections, and another development pass.',
-			'url'         => home_url( '/builder-receipt-reworking-bonumark-stream/' ),
-		),
-		array(
-			'label'       => 'AI-assisted systems',
-			'title'       => 'Builder Receipt: Rebuilding Cypher\'s Core',
-			'description' => 'A deeper system rebuild documenting requirements, implementation direction, testing, and verification.',
-			'url'         => home_url( '/builder-receipt-rebuilding-cyphers-core/' ),
-		),
+			'post_type'           => 'post',
+			'post_status'         => 'publish',
+			'has_password'        => false,
+			'posts_per_page'      => 4,
+			'cat'                 => (int) $category->term_id,
+			'orderby'             => array( 'date' => 'DESC', 'ID' => 'DESC' ),
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+		)
 	);
+
+	$articles = array();
+
+	// Read posts by ID without changing the resume page's outer loop.
+	foreach ( $query->posts as $article ) {
+		$articles[] = array(
+			'label'       => get_the_date( '', $article->ID ),
+			'title'       => get_the_title( $article->ID ),
+			'description' => proof_get_clean_excerpt( $article->ID, 28 ),
+			'url'         => get_permalink( $article->ID ),
+		);
+	}
+
+	return $articles;
 }
 
 function proof_get_resume_training() {

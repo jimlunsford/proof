@@ -267,6 +267,10 @@ try {
     const unpublishedHtml = readFileSync(join(evidence, 'law-unpublished.html'), 'utf8');
     check(!unpublishedHtml.includes('Featured Stories') && !unpublishedHtml.includes('/why-i-loved-the-work/'), 'Draft featured article exposes neither card nor Start Here link');
     valid(await request(server, '/category/notes/', 'notes-after'), data.notes);
+    const resumeFeed = await fixture(server, 'proof_seo_fixture_resume_feed');
+    same(resumeFeed.status, 'PASS', 'Resume feed publication transitions and eligibility');
+    check(resumeFeed.checks >= 20, 'Resume feed exercises filtering, replacement, excerpts, and empty results');
+    console.log(`PASS: ${resumeFeed.checks} real WordPress resume feed checks.`);
   } finally { await server[Symbol.asyncDispose](); }
 
   // Run the SAME canonical assertion against the actual original failing tree.
