@@ -39,6 +39,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p class="proof-footer-sites">
 				<a href="https://jimlunsford.net" rel="noopener noreferrer">JimLunsford.net</a>
 				<span aria-hidden="true">|</span>
+				<a href="https://onlyempowerment.com/" rel="noopener noreferrer">Only Empowerment</a>
+				<span aria-hidden="true">|</span>
 				<a href="https://phoenix233.com" rel="noopener noreferrer">Phoenix 2:33 LLC</a>
 			</p>
 			<p class="proof-footer-note"><?php echo esc_html( proof_get_editorial_note() ); ?></p>
