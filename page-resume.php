@@ -130,13 +130,15 @@ get_header();
 				</div>
 			</section>
 
+			<?php $proof_resume_articles = proof_get_resume_receipts(); ?>
+			<?php if ( ! empty( $proof_resume_articles ) ) : ?>
 			<section class="proof-resume-section proof-block" aria-labelledby="proof-resume-receipts-heading">
 				<div class="proof-section-heading">
 					<h2 id="proof-resume-receipts-heading"><?php esc_html_e( 'Proof of Work', 'proof' ); ?></h2>
-					<p><?php esc_html_e( 'Builder Receipts document the problem, decisions, implementation direction, testing, corrections, and verified result behind substantial work.', 'proof' ); ?></p>
+					<p><?php esc_html_e( 'The four most recent articles from my Projects category.', 'proof' ); ?></p>
 				</div>
 				<ul class="proof-resume-proof-list">
-					<?php foreach ( proof_get_resume_receipts() as $receipt ) : ?>
+					<?php foreach ( $proof_resume_articles as $receipt ) : ?>
 						<li class="proof-resume-proof-item">
 							<a class="proof-resume-proof-link" href="<?php echo esc_url( $receipt['url'] ); ?>">
 								<span class="proof-resume-label"><?php echo esc_html( $receipt['label'] ); ?></span>
@@ -149,6 +151,7 @@ get_header();
 					<?php endforeach; ?>
 				</ul>
 			</section>
+			<?php endif; ?>
 
 			<section class="proof-resume-section proof-block" aria-labelledby="proof-resume-training-heading">
 				<div class="proof-section-heading">
