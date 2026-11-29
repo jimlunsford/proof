@@ -1519,6 +1519,15 @@ input[type="submit"] {
 	padding-top: 2.2rem;
 }
 
+.proof-identity-opportunities .proof-identity-section-heading p {
+	max-width: none;
+}
+
+.proof-identity-opportunities .proof-identity-actions {
+	align-items: center;
+	gap: 1rem 1.5rem;
+}
+
 .proof-identity-social h2 {
 	margin-bottom: 0.9rem;
 }

@@ -1,5 +1,12 @@
 # Proof version history
 
+## 2.0.21
+
+- Add Open to opportunities after Latest Work, with employment first and selected project work, speaking, training, and recovery or rebuilding conversations second. Link to the résumé, Work With Jim, and Contact.
+- Rename the homepage social section default to Follow and leave its Contact slot empty by default. Preserve saved Customizer overrides and all other social slots.
+- Include the résumé refresh already published through PR #18: updated capabilities and projects, a wider introduction, and the four latest published Projects articles in Proof of Work.
+- Bump the theme asset version for the homepage update and previously unversioned résumé changes. Publication of this candidate is a separate step.
+
 ## 2.0.20
 
 - Restore the established compact-archive presentation on Projects pages 2 and later: show the unnumbered “Projects” H1 and omit the redundant overview link.

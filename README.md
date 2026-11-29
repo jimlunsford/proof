@@ -30,7 +30,7 @@ WordPress continues to own publishing, permissions, media, and ordinary content 
 
 - WordPress 6.4 or newer. Theme metadata is tested up to WordPress 7.1.3.
 - PHP 7.4 or newer.
-- Current source version: **2.0.20**, deployed to JimLunsford.com on November 16, 2026. WordPress 7.1.4 and PHP 8.3.6 are running in production; the theme's `style.css` compatibility metadata still states `Tested up to: 7.1.3`.
+- Source version: **2.0.21**. Deployment is verified separately from the source version; the theme's `style.css` compatibility metadata states `Tested up to: 7.1.3`.
 
 Proof's source repository does not contain the live site's database, uploaded media, or WordPress configuration.
 
