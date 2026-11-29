@@ -1,45 +1,65 @@
 # Proof
 
-Proof is a custom, text-first WordPress theme built for [JimLunsford.com](https://jimlunsford.com/). It gives long-form writing, books, frameworks, and software projects a consistent home without forcing everything into one feed.
+**A custom WordPress theme for publishing, projects, and professional work.**
 
-The theme is designed for a real, actively maintained publishing site. It is intentionally site-specific, not a general-purpose WordPress theme or a WordPress.org marketplace product.
+Proof powers [JimLunsford.com](https://jimlunsford.com/), bringing articles, books, educational frameworks, software projects, and a professional résumé into one website.
 
-## What Proof does
+Built and maintained by [Jim Lunsford](https://github.com/jimlunsford), it combines layouts tailored to the site’s content with WordPress publishing and editing tools.
 
-- **Reading-first pages:** Clean typography and focused layouts for articles, notes, essays, and long-form work.
-- **A homepage with direction:** An introduction, Start Here destinations, published books, and useful ways into the site's writing and projects.
-- **Latest Work:** The five newest published posts appear automatically, regardless of category.
-- **Distinct editorial archives:** Category introductions, featured stories, and paginated writing lists for the site's different content families.
-- **Projects and books:** Curated project cards, a browsable Projects archive, and book features linking to their full pages.
-- **Responsive navigation:** Mobile-friendly menus, search, visible keyboard focus, and accessible controls.
-- **WordPress-native publishing:** Gutenberg content, menus, media, and Customizer settings remain editable through WordPress.
+[Live website](https://jimlunsford.com/) · [Projects](https://jimlunsford.com/projects/) · [Résumé](https://jimlunsford.com/resume/)
 
-## Technical approach
+## What it supports
 
-Proof is a classic theme built with PHP templates, reusable template parts, CSS, and a small navigation script. It does not require a frontend framework or a build pipeline.
+- **Homepage:** A personal introduction, curated destinations, published books, the five latest posts, employment and project opportunities, and follow links.
+- **Long-form publishing:** Article layouts, metadata, author information, supporting sources, and typography for sustained reading.
+- **Books and frameworks:** Homepage book features and dedicated pages for published work and educational material.
+- **Project portfolio:** Curated software projects alongside a paginated archive of project writing.
+- **Professional résumé:** Capabilities, selected applications, employment history, and a Proof of Work section that automatically displays the four newest Projects articles.
+- **Editorial archives:** Category introductions, featured stories, and paginated article lists.
+- **Navigation and search:** Responsive menus, keyboard controls, visible focus indicators, and site search.
 
-- `functions.php` handles theme support, asset loading, menus, Customizer controls, and WordPress hooks.
-- `inc/` contains shared presentation and query helpers, including the focused integration for paginated Projects SEO.
-- `template-parts/` keeps major sections reusable and easier to maintain.
-- `assets/css/theme.css` and `assets/css/editor-style.css` provide site and editor styling.
-- `assets/js/navigation.js` handles navigation and search interaction.
+## Design and architecture
 
-WordPress continues to own publishing, permissions, media, and ordinary content management. [The SEO Framework](https://theseoframework.com/) handles the site's standard SEO metadata.
+Proof is a classic WordPress theme built with PHP, CSS, and JavaScript. The theme itself requires no frontend framework or asset build step. Its integration and browser tests use a separate Node.js toolchain.
 
-## Requirements
+Reusable template parts handle homepage sections, article components, and archive listings. Shared helpers manage content selection and presentation, while WordPress handles posts, pages, media, permissions, and publishing.
 
-- WordPress 6.4 or newer. Theme metadata is tested up to WordPress 7.1.3.
-- PHP 7.4 or newer.
-- Source version: **2.0.21**. Deployment is verified separately from the source version; the theme's `style.css` compatibility metadata states `Tested up to: 7.1.3`.
+The homepage and editorial pages serve different purposes. The homepage introduces the person and provides routes into the work. Articles prioritize reading. Project and résumé pages give visitors concrete examples of professional and technical experience.
 
-Proof's source repository does not contain the live site's database, uploaded media, or WordPress configuration.
+Selected homepage content is editable through the WordPress Customizer, including destination links, book features, and social links. Existing setting identities are preserved as the theme evolves so updates retain saved content.
+
+[The SEO Framework](https://theseoframework.com/) supplies standard SEO metadata. Proof includes a focused integration for its custom Projects pagination, covering canonical URLs, structured-data references, legacy routes, and out-of-range responses.
+
+## Development and verification
+
+I define the requirements, direct AI-assisted implementation, review the results, and manage testing, documentation, releases, and production maintenance.
+
+The repository includes automated checks for:
+
+- PHP and JavaScript syntax.
+- Content selection, template output, and escaping.
+- Publication status and password-protected excerpts.
+- Pagination, redirects, canonical URLs, and SEO metadata.
+- Keyboard navigation, link behavior, responsive layouts, and horizontal overflow.
+
+GitHub Actions runs offline checks on PHP 7.4 and 8.3, WordPress integration tests against two pinned stacks, and Chromium browser acceptance tests.
+
+Integration tests run in disposable WordPress environments. They do not use the production site or its database. The [testing guide](https://github.com/jimlunsford/proof/blob/main/tests/README.md) explains setup, coverage, and limitations.
+
+## Working with the source
+
+Proof is tailored to JimLunsford.com. Its templates and defaults reference the site’s content, URLs, categories, and media. Adapting it to another website requires reviewing those assumptions.
+
+The repository contains theme source, tests, and documentation. The production database, uploaded media, credentials, and WordPress configuration are maintained separately.
+
+**Theme requirements:** WordPress 6.4 or newer and PHP 7.4 or newer. Compatibility metadata is recorded in `style.css`; changes are documented in the changelog.
 
 ## Documentation
 
-- [Theme maintenance notes](docs/THEME-MAINTENANCE.md): Site-specific features, Customizer conventions, and important behavior boundaries.
-- [Testing guide](tests/README.md): Offline, WordPress integration, SEO, and browser testing.
-- [Version history](CHANGELOG.md): Changes made to the theme over time.
+- [Theme maintenance](https://github.com/jimlunsford/proof/blob/main/docs/THEME-MAINTENANCE.md)
+- [Testing guide](https://github.com/jimlunsford/proof/blob/main/tests/README.md)
+- [Version history](https://github.com/jimlunsford/proof/blob/main/CHANGELOG.md)
 
 ## License
 
-Proof is licensed under **AGPL-3.0-or-later**. See [LICENSE](LICENSE).
+[GNU Affero General Public License v3.0 or later](https://github.com/jimlunsford/proof/blob/main/LICENSE).
