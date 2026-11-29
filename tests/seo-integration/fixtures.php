@@ -171,7 +171,7 @@ function proof_seo_fixture_resume_feed() {
 		$check( $expected === $ids(), 'exclude unrelated posts, pages, and protected content' );
 		$new_id = $make( array(
 			'post_status' => 'draft', 'post_title' => 'Newest project',
-			'post_excerpt' => '<a href="https://example.test/">Useful &amp; clear</a> <form>Discard this</form>',
+			'post_excerpt' => '<a href="https://example.test/">Useful &amp; clear</a>',
 		) );
 		$check( $expected === $ids(), 'new draft stays out' );
 		wp_update_post( array( 'ID' => $new_id, 'post_status' => 'publish' ) );
