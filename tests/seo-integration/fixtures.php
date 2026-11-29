@@ -124,3 +124,83 @@ function proof_seo_fixture_resize_projects( $count ) {
 	update_option( 'proof_seo_fixture', $fixture );
 	return $fixture;
 }
+
+/** Verify the resume feed using real WordPress publication and query caching. */
+function proof_seo_fixture_resume_feed() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	$created = array();
+	$original_mods = get_theme_mods();
+	$original_sticky = get_option( 'sticky_posts' );
+	$outer_post = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
+	$outer_query = $GLOBALS['wp_query'];
+	$checks = 0;
+	$check = function( $condition, $message ) use ( &$checks ) {
+		if ( ! $condition ) { throw new RuntimeException( 'Resume feed: ' . $message ); }
+		$checks++;
+	};
+	$ids = function() { return array_map( 'url_to_postid', wp_list_pluck( proof_get_resume_receipts(), 'url' ) ); };
+	$make = function( $overrides ) use ( &$created, $fixture ) {
+		$id = wp_insert_post( wp_slash( array_merge( array(
+			'post_type' => 'post', 'post_status' => 'publish',
+			'post_title' => 'Resume feed fixture', 'post_content' => '<p>Ordinary article content.</p>',
+			'post_category' => array( $fixture['terms']['projects'] ),
+			'post_date' => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ),
+		), $overrides ) ), true );
+		if ( is_wp_error( $id ) ) { throw new RuntimeException( $id->get_error_message() ); }
+		$created[] = $id;
+		return $id;
+	};
+	try {
+		$expected = array_slice( $fixture['projects'], 0, 4 );
+		$check( $expected === $ids(), 'four newest Projects posts in publication order' );
+		$older = end( $fixture['projects'] );
+		stick_post( $older );
+		wp_update_post( array( 'ID' => $older, 'post_content' => 'Edited now, published earlier.' ) );
+		$check( $expected === $ids(), 'sticky and last-modified dates do not reorder articles' );
+		foreach ( array( 'draft', 'pending', 'future', 'private', 'trash' ) as $status ) {
+			$id = $make( array(
+				'post_status' => $status,
+				'post_date' => gmdate( 'Y-m-d H:i:s', time() + ( 'future' === $status ? DAY_IN_SECONDS : -MINUTE_IN_SECONDS ) ),
+			) );
+			$check( get_post_status( $id ) === $status, 'fixture status ' . $status );
+			$check( $expected === $ids(), 'exclude ' . $status );
+		}
+		$make( array( 'post_category' => array( $fixture['terms']['notes'] ) ) );
+		$make( array( 'post_type' => 'page' ) );
+		$make( array( 'post_password' => 'fixture-only' ) );
+		$check( $expected === $ids(), 'exclude unrelated posts, pages, and protected content' );
+		$new_id = $make( array(
+			'post_status' => 'draft', 'post_title' => 'Newest project',
+			'post_excerpt' => '<a href="https://example.test/">Useful &amp; clear</a> <form>Discard this</form>',
+		) );
+		$check( $expected === $ids(), 'new draft stays out' );
+		wp_update_post( array( 'ID' => $new_id, 'post_status' => 'publish' ) );
+		array_unshift( $expected, $new_id );
+		$expected = array_slice( $expected, 0, 4 );
+		$check( $expected === $ids(), 'publishing replaces the oldest displayed article without manual cache clearing' );
+		$items = proof_get_resume_receipts();
+		$check( get_the_title( $new_id ) === $items[0]['title'] && get_the_date( '', $new_id ) === $items[0]['label'], 'actual title and publication date' );
+		$check( 'Useful & clear' === $items[0]['description'], 'excerpt uses existing plain-text cleanup' );
+		$check( $outer_post === ( isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null ) && $outer_query === $GLOBALS['wp_query'], 'outer page loop unchanged' );
+		wp_update_post( array( 'ID' => $new_id, 'post_status' => 'draft' ) );
+		$check( array_slice( $fixture['projects'], 0, 4 ) === $ids(), 'unpublishing removes the article automatically' );
+
+		set_theme_mod( 'proof_projects_writing_category_slug', 'missing-resume-fixture-category' );
+		$check( array() === $ids(), 'missing category must not fall back to all posts' );
+		$term = wp_insert_term( 'Resume fixture category', 'category', array( 'slug' => 'resume-fixture-category' ) );
+		if ( is_wp_error( $term ) ) { throw new RuntimeException( $term->get_error_message() ); }
+		try {
+			set_theme_mod( 'proof_projects_writing_category_slug', 'resume-fixture-category' );
+			$check( array() === $ids(), 'empty category returns no entries' );
+			$one = $make( array( 'post_category' => array( $term['term_id'] ) ) );
+			$check( array( $one ) === $ids(), 'fewer than four articles render only available entries' );
+		} finally {
+			wp_delete_term( $term['term_id'], 'category' );
+		}
+		return array( 'checks' => $checks, 'status' => 'PASS' );
+	} finally {
+		foreach ( $created as $id ) { wp_delete_post( $id, true ); }
+		update_option( 'theme_mods_' . get_option( 'stylesheet' ), $original_mods );
+		update_option( 'sticky_posts', $original_sticky );
+	}
+}
