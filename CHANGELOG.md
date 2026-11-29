@@ -1,5 +1,10 @@
 # Proof version history
 
+## 2.0.22
+
+- Rename the homepage availability heading to Open to Work, preserving its copy, links, and placement.
+- Add Only Empowerment to the shared footer between JimLunsford.net and Phoenix 2:33 LLC.
+
 ## 2.0.21
 
 - Add Open to opportunities after Latest Work, with employment first and selected project work, speaking, training, and recovery or rebuilding conversations second. Link to the résumé, Work With Jim, and Contact.
