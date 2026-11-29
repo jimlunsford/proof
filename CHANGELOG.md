@@ -4,13 +4,15 @@
 
 - Rename the homepage availability heading to Open to Work, preserving its copy, links, and placement.
 - Add Only Empowerment to the shared footer between JimLunsford.net and Phoenix 2:33 LLC.
+- Merged through [PR #20](https://github.com/jimlunsford/proof/pull/20) and published to JimLunsford.com on November 29, 2026. Verified active Proof 2.0.22, the public heading, and footer order and destinations on the homepage and résumé. Both pages returned HTTP 200 without preview links.
 
 ## 2.0.21
 
 - Add Open to opportunities after Latest Work, with employment first and selected project work, speaking, training, and recovery or rebuilding conversations second. Link to the résumé, Work With Jim, and Contact.
 - Rename the homepage social section default to Follow and leave its Contact slot empty by default. Preserve saved Customizer overrides and all other social slots.
 - Include the résumé refresh already published through PR #18: updated capabilities and projects, a wider introduction, and the four latest published Projects articles in Proof of Work.
-- Bump the theme asset version for the homepage update and previously unversioned résumé changes. Publication of this candidate is a separate step.
+- Bump the theme asset version for the homepage update and previously unversioned résumé changes.
+- Merged through [PR #19](https://github.com/jimlunsford/proof/pull/19) and published to JimLunsford.com on November 29, 2026. Verified active Proof 2.0.21, homepage section order and links, and the removal of Contact from Follow.
 
 ## 2.0.20
 
