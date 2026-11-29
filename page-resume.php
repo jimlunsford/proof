@@ -58,7 +58,7 @@ get_header();
 			<section class="proof-resume-section proof-block" aria-labelledby="proof-resume-selected-work-heading">
 				<div class="proof-section-heading">
 					<h2 id="proof-resume-selected-work-heading"><?php esc_html_e( 'Selected Work', 'proof' ); ?></h2>
-					<p><?php esc_html_e( 'Current web, publishing, and product work that can be inspected directly.', 'proof' ); ?></p>
+					<p><?php esc_html_e( 'I manage projects from initial requirements through production use. These examples show the applications and publishing systems I direct, test, release, and maintain.', 'proof' ); ?></p>
 				</div>
 				<div class="proof-resume-work-list">
 					<?php foreach ( proof_get_resume_selected_work() as $work ) : ?>
@@ -163,10 +163,10 @@ get_header();
 
 			<section class="proof-resume-closing proof-block" aria-labelledby="proof-resume-closing-heading">
 				<div class="proof-section-heading">
-					<h2 id="proof-resume-closing-heading"><?php esc_html_e( 'Let\'s Talk About the Right Role', 'proof' ); ?></h2>
+					<h2 id="proof-resume-closing-heading"><?php esc_html_e( 'Opportunities', 'proof' ); ?></h2>
 				</div>
-				<p>I am currently interested in opportunities involving web publishing, WordPress and CMS platforms, product or technical support, implementation, documentation, QA and testing, technical operations, and practical AI-assisted workflows.</p>
-				<p>I bring an unusual combination of technical experience, publishing work, product judgment, documentation, user support, operational experience, and the ability to work calmly through problems that do not arrive with clean instructions.</p>
+				<p>I am interested in roles involving web applications, WordPress and publishing systems, product implementation, QA and testing, technical support, documentation, or technical operations.</p>
+				<p>My project repositories and live applications provide examples of the work I direct, test, release, and maintain.</p>
 				<p class="proof-link-row proof-resume-actions">
 					<a class="proof-button proof-button-primary" href="<?php echo esc_url( proof_get_contact_url() ); ?>"><?php esc_html_e( 'Contact Jim', 'proof' ); ?></a>
 					<a class="proof-button proof-button-secondary" href="<?php echo esc_url( proof_get_projects_url() ); ?>"><?php esc_html_e( 'View Projects', 'proof' ); ?></a>
