@@ -578,7 +578,7 @@ function proof_get_identity_gallery_image_ids() {
 }
 
 function proof_get_identity_social_heading() {
-	$default = 'Follow and Connect';
+	$default = 'Follow';
 	return trim( get_theme_mod( 'proof_identity_social_heading', $default ) );
 }
 
@@ -602,7 +602,7 @@ function proof_get_identity_social_defaults() {
 		),
 		'contact'   => array(
 			'label' => 'Contact',
-			'url'   => proof_get_contact_url(),
+			'url'   => '',
 		),
 		'facebook'  => array(
 			'label' => 'Facebook',

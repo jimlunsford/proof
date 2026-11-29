@@ -85,6 +85,8 @@ $social_links           = proof_get_identity_social_links();
 
 	<?php get_template_part( 'template-parts/home/latest-work' ); ?>
 
+	<?php get_template_part( 'template-parts/home/opportunities' ); ?>
+
 	<?php if ( ! empty( $gallery_image_ids ) ) : ?>
 		<section class="proof-identity-image-strip" aria-label="<?php esc_attr_e( 'Life and work images', 'proof' ); ?>">
 			<?php foreach ( $gallery_image_ids as $image_id ) : ?>
@@ -97,7 +99,7 @@ $social_links           = proof_get_identity_social_links();
 
 	<?php if ( ! empty( $social_links ) ) : ?>
 		<?php $social_heading = proof_get_identity_social_heading(); ?>
-		<section class="proof-identity-section proof-identity-social" <?php echo $social_heading ? 'aria-labelledby="proof-identity-social-title"' : 'aria-label="' . esc_attr__( 'Social and contact links', 'proof' ) . '"'; ?>>
+		<section class="proof-identity-section proof-identity-social" <?php echo $social_heading ? 'aria-labelledby="proof-identity-social-title"' : 'aria-label="' . esc_attr__( 'Follow links', 'proof' ) . '"'; ?>>
 			<?php if ( $social_heading ) : ?>
 				<h2 id="proof-identity-social-title"><?php echo esc_html( $social_heading ); ?></h2>
 			<?php endif; ?>

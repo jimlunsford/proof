@@ -298,7 +298,7 @@ function proof_customize_register( $wp_customize ) {
 	$wp_customize->add_section(
 		'proof_identity_social',
 		array(
-			'title'       => __( 'Homepage: Follow and Connect', 'proof' ),
+			'title'       => __( 'Homepage: Follow', 'proof' ),
 			'description' => __( 'Use these numbered social link slots in any order. Leave a link URL blank to remove that link from the front page without leaving a gap.', 'proof' ),
 			'priority'    => 35,
 		)
@@ -442,7 +442,7 @@ function proof_customize_register( $wp_customize ) {
 
 		'proof_identity_social_heading' => array(
 			'label'             => __( 'Social section heading', 'proof' ),
-			'default'           => 'Follow and Connect',
+			'default'           => 'Follow',
 			'type'              => 'text',
 			'section'           => 'proof_identity_social',
 			'sanitize_callback' => 'proof_sanitize_text_input',
