@@ -1547,32 +1547,38 @@ function proof_get_resume_technical_experience() {
 }
 
 function proof_get_resume_receipts() {
-	return array(
+	$category = get_category_by_slug( proof_get_projects_writing_category_slug() );
+
+	if ( ! ( $category instanceof WP_Term ) ) {
+		return array();
+	}
+
+	$query = new WP_Query(
 		array(
-			'label'       => 'Infrastructure',
-			'title'       => 'Builder Receipt: Bonumark Hosting Portability',
-			'description' => 'Hosting, deployment, portability, and the work required to keep Bonumark usable across different environments.',
-			'url'         => home_url( '/builder-receipt-bonumark-hosting-portability/' ),
-		),
-		array(
-			'label'       => 'Architecture',
-			'title'       => 'Builder Receipt: Bonumark\'s Theme Architecture',
-			'description' => 'How the theme system evolved while core retained ownership of behavior, security, data, publishing, and rendering.',
-			'url'         => home_url( '/builder-receipt-bonumarks-theme-architecture/' ),
-		),
-		array(
-			'label'       => 'Product development',
-			'title'       => 'Builder Receipt: Reworking Bonumark Stream',
-			'description' => 'A record of iterative product work driven by real use, testing, corrections, and another development pass.',
-			'url'         => home_url( '/builder-receipt-reworking-bonumark-stream/' ),
-		),
-		array(
-			'label'       => 'AI-assisted systems',
-			'title'       => 'Builder Receipt: Rebuilding Cypher\'s Core',
-			'description' => 'A deeper system rebuild documenting requirements, implementation direction, testing, and verification.',
-			'url'         => home_url( '/builder-receipt-rebuilding-cyphers-core/' ),
-		),
+			'post_type'           => 'post',
+			'post_status'         => 'publish',
+			'has_password'        => false,
+			'posts_per_page'      => 4,
+			'cat'                 => (int) $category->term_id,
+			'orderby'             => array( 'date' => 'DESC', 'ID' => 'DESC' ),
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+		)
 	);
+
+	$articles = array();
+
+	// Read posts by ID without changing the resume page's outer loop.
+	foreach ( $query->posts as $article ) {
+		$articles[] = array(
+			'label'       => get_the_date( '', $article->ID ),
+			'title'       => get_the_title( $article->ID ),
+			'description' => proof_get_clean_excerpt( $article->ID, 28 ),
+			'url'         => get_permalink( $article->ID ),
+		);
+	}
+
+	return $articles;
 }
 
 function proof_get_resume_training() {
