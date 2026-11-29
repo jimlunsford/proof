@@ -13,6 +13,7 @@ Proof has quick offline checks and deeper disposable WordPress integration and b
 | Projects pagination/SEO, offline | `php tests/projects-pagination-seo.php` | Route mapping and metadata transformations using fixture arrays |
 | Latest Work, WordPress | `PROOF_TEST_WP_ROOT=/path/to/disposable/wordpress php tests/homepage-latest-work.php` | Actual post selection, publication dates, featured/sticky behavior, statuses, query restoration |
 | Excerpts, WordPress | `PROOF_TEST_WP_ROOT=/path/to/disposable/wordpress php tests/excerpts.php` | Password access, public summaries, nested Gutenberg blocks, shortcode handling |
+| Résumé feed, WordPress | `npm --prefix tests/seo-integration test` | Automatic four-article selection, publication transitions, eligibility, excerpts, and outer-loop preservation within the HTTP runner |
 | WordPress + SEO Framework HTTP | `npm --prefix tests/seo-integration test` | Real HTTP status, canonical, robots, Open Graph, schema, redirects, and membership |
 | Chromium browser acceptance | `npm --prefix tests/seo-integration run browser` | Keyboard behavior, accessible link names, destinations, ordering, responsive layouts |
 
@@ -28,7 +29,7 @@ php tests/law-enforcement-category.php
 php tests/projects-pagination-seo.php
 ```
 
-The `Theme checks` GitHub Actions workflow runs PHP lint, JavaScript syntax checks, and the three offline suites on PHP 7.4 and 8.3. It also runs isolated WordPress/SEO HTTP integration against both pinned stacks below and Chromium browser acceptance against the production-matching stack. Each integration run uses a disposable local WordPress database, never the live site. Integration failures fail the workflow; captured test evidence is retained briefly as a GitHub Actions artifact.
+The `Theme checks` GitHub Actions workflow runs PHP lint, JavaScript syntax checks, and the three offline suites on PHP 7.4 and 8.3. It also runs isolated WordPress/SEO HTTP integration against both pinned stacks below and Chromium browser acceptance against the pinned `current` stack. Each integration run uses a disposable local WordPress database, never the live site. Integration failures fail the workflow; captured test evidence is retained briefly as a GitHub Actions artifact.
 
 ## WordPress CLI integration tests
 
@@ -59,10 +60,10 @@ Requirements: Node.js 24.18 or newer, npm 11.16 or newer, Git, and tar. The test
 ```sh
 cd tests/seo-integration
 npm ci
-npm test                              # current production-matching stack
+npm test                              # pinned current stack
 PROOF_TEST_STACK=legacy npm test      # historical regression stack
 npm exec -- playwright install chromium
-npm run browser                       # current production-matching WordPress
+npm run browser                       # pinned current WordPress stack
 ```
 
 The runners create local WordPress Playground instances and dispose of them afterward. They do not use an existing site, database, or production credentials.
@@ -71,12 +72,14 @@ The HTTP runner uses PHP 8.3, SQLite, and Redirection 5.10.1, with two checksum-
 
 | Stack | WordPress | The SEO Framework | Purpose |
 | --- | --- | --- | --- |
-| `current` (default) | 7.1.4 | 5.2.1 | Match the versions verified on JimLunsford.com on November 16, 2026 |
+| `current` (default) | 7.1.4 | 5.2.1 | Pinned regression baseline matching the site as verified on November 16, 2026 |
 | `legacy` | 7.1.3 | 5.2.0 | Preserve reproducibility of the earlier accepted regression evidence |
 
-Set `PROOF_TEST_STACK=legacy` for either the HTTP or browser runner to use the older stack. Invalid values fail before fixture writes. The HTTP runner uses the supported `cgi-fcgi` SAPI so Redirection handles actual HTTP redirects. Pinned download SHA-256 values are checked before WordPress is initialized. This is version parity testing, not a connection to the production database, theme, or files.
+Set `PROOF_TEST_STACK=legacy` for either the HTTP or browser runner to use the older stack. Invalid values fail before fixture writes. The HTTP runner uses the supported `cgi-fcgi` SAPI so Redirection handles actual HTTP redirects. Pinned download SHA-256 values are checked before WordPress is initialized. The `current` name identifies the default pinned regression stack; it does not automatically track production upgrades. These runs do not connect to the production database, theme, or files. Verify live versions separately before claiming production version parity.
 
 It covers Law Enforcement's sole-feature, additional-article, and unpublished-feature states; valid and invalid Projects pages; legacy category aliases; an unrelated archive; real canonical/indexability output; schema references; and exact article membership.
+
+Both HTTP stacks also invoke `proof_seo_fixture_resume_feed()` in `tests/seo-integration/fixtures.php`. Its 22 real-WordPress checks cover the four newest Projects articles, sticky and modification-date behavior, unpublished statuses, unrelated posts, pages, password protection, publishing and unpublishing, title/date/excerpt output, outer-loop preservation, and missing, empty, or undersized categories. The publication check verifies replacement of the oldest displayed article without manual cache clearing inside the disposable WordPress instance. It does not verify production page-cache invalidation. These are feed behavior checks, not a separate browser audit of the résumé layout.
 
 The test also uses the exact original failing 2.0.14 source commit as a historical negative control. Keep the relevant Git history available. An expected negative-control failure is not a failure of the current source version.
 

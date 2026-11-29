@@ -53,6 +53,20 @@ The custom `/projects/` listing displays six published articles per page, separa
 
 **Current taxonomy boundary:** The Projects listing can include descendant category posts, but its page-count and invalid-page checks use the parent category's direct published count. The site's current category structure is flat. Introducing child categories requires a separate correction and tests for the shared eligibility/count rule.
 
+## Résumé
+
+The résumé is rendered by `page-resume.php`. Its headline, summary, availability line, capabilities, selected projects, experience, technical experience, and training come from the `proof_get_resume_*()` helpers in `inc/helpers.php`. Maintain those sections in the theme source. WordPress page-editor content, when present, is rendered as an additional note below the introduction; it does not replace the theme-managed résumé sections. Introduction width is controlled by the résumé rules in `assets/css/theme.css`.
+
+Proof of Work uses `proof_get_resume_receipts()` to select up to four published, non-password-protected posts from the configured Projects category. It uses the same category slug setting as the Projects listing, including descendant categories through WordPress's category query. Posts are ordered by original publication date descending, then post ID descending for equal dates. Sticky status and later edits do not promote an older article.
+
+Publishing an eligible article changes the selection automatically; unpublishing it removes it. Drafts, pending, future, private, trashed, password-protected posts, pages, and unrelated posts are excluded. Each entry uses its actual publication date, title, permalink, and a 28-word clean excerpt. The helper reads posts by ID without replacing the résumé page's outer loop. Fewer than four eligible articles produce only the available entries; a missing category or empty result hides Proof of Work rather than falling back to all posts. Normal production page-cache behavior still applies after publication changes.
+
+## Shared footer
+
+`footer.php` loads `template-parts/site/footer-meta.php` on pages using the standard theme footer. The related-site links are defined in that template, in this order: JimLunsford.net, Only Empowerment (`https://onlyempowerment.com/`), and Phoenix 2:33 LLC. Edit that template to change these links or their order.
+
+These links are separate from the optional WordPress menu assigned to the `footer` location, the footer's Contact and policy links, and the homepage Follow settings. Removing Contact from Follow does not remove the footer Contact link.
+
 ## Excerpts and protected content
 
 The shared clean-excerpt helper in `inc/helpers.php` honors WordPress password access before reading raw post text or manually supplied excerpts. Custom article decks and source/support fields use the same protection boundary in their template parts.
@@ -64,6 +78,8 @@ Nested Gutenberg excerpt cleanup excludes known subscription forms and CTAs with
 - `functions.php`: Theme setup, Customizer settings, and main-query hooks.
 - `inc/helpers.php`: Shared helpers, excerpts, and content selection.
 - `inc/projects-pagination-seo.php`: Projects-specific metadata and pagination handling.
+- `page-resume.php`: Résumé layout and automatic Proof of Work rendering.
+- `template-parts/site/footer-meta.php`: Shared footer links and metadata.
 - `template-parts/`: Homepage, archive, and single-post presentation.
 - [Testing guide](../tests/README.md): How these behaviors are verified in disposable environments.
 
