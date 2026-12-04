@@ -263,9 +263,11 @@ function proof_seo_fixture_writing_index() {
 
 		$xpath = $dom( $render() );
 		$check( 1 === $xpath->query( '//section[@class="proof-work-browse proof-block"]' )->length && 'Browse all writing' === $xpath->query( '//section/div/h2' )->item( 0 )->textContent, 'one section with its h2 heading' );
-		$check( $expected === array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//article/h3/a' ) ) ), 'h3 links in order' );
-		$check( array( '14 posts', '3 posts', '2 posts', '2 posts', '1 post' ) === array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//article/p[@class="proof-work-browse-count"]' ) ) ), 'singular and plural counts' );
-		$check( 0 === $xpath->query( '(//article)[3]/p[not(@class)]' )->length, 'no empty description paragraph' );
+		$check( $expected === array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//article/h3[@class="proof-item-title"]/a[@class="proof-item-link"]' ) ) ), 'h3 links in order' );
+		// 2.3.0: each card is a shared single-destination item whose title link is its only link.
+		$check( 5 === $xpath->query( '//article[@class="proof-route-card proof-work-browse-card proof-item proof-item--card proof-item--destination"]' )->length && 5 === $xpath->query( '//article//a' )->length, 'shared single-destination cards, one link each' );
+		$check( array( '14 posts', '3 posts', '2 posts', '2 posts', '1 post' ) === array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//article/p[@class="proof-work-browse-count proof-item-meta"]' ) ) ), 'singular and plural counts' );
+		$check( 0 === $xpath->query( '(//article)[3]/p[@class="proof-item-description"]' )->length && 2 === $xpath->query( '//article/p[@class="proof-item-description"]' )->length, 'no empty description paragraph; Articles and Recovery Standards have descriptions' );
 		$check( 0 === $xpath->query( '//script|//img|//form|//*[@onerror or @onload]' )->length, 'stored markup is not rendered' );
 
 		// Hostile values reaching the template through filters must be escaped.
@@ -447,7 +449,7 @@ function proof_seo_fixture_build_write() {
 	$card_links = function( $xpath ) {
 		return array_map( function( $item ) use ( $xpath ) {
 			return array_map( function( $link ) { return array( trim( $link->textContent ), $link->getAttribute( 'href' ), $link->getAttribute( 'aria-label' ) ); }, iterator_to_array( $xpath->query( './/p[@class="proof-project-card-links"]/a', $item ) ) );
-		}, iterator_to_array( $xpath->query( '//li[@class="proof-identity-project-item"]' ) ) );
+		}, iterator_to_array( $xpath->query( '//li[@class="proof-identity-project-item proof-item proof-item--list proof-item--links"]' ) ) );
 	};
 
 	// Settings: a source URL beside each card's URL, sanitized with esc_url_raw().
@@ -516,18 +518,21 @@ function proof_seo_fixture_build_write() {
 	$xpath = $dom( $html );
 	$check( array( 'proof-identity-section proof-identity-building', 'proof-identity-section proof-identity-latest-work' ) === $columns( $xpath ), 'one section: building, then writing' );
 	$check( array( 'What I’m Building', 'Latest Writing' ) === $texts( $xpath, '//section/div[@class="proof-identity-section-heading"]/h2' ) && 1 === substr_count( $html, '<h2 id="proof-identity-latest-work-title">Latest Writing</h2>' ) && 1 === $xpath->query( '//section[@aria-labelledby="proof-identity-building-title"]/div/h2[@id="proof-identity-building-title"]' )->length, 'column headings, Latest Writing keeping its ID' );
-	$check( array( 'Fixture Web Application', 'Fixture Browser Game', 'Fixture Recovery Notes' ) === $texts( $xpath, '//li[@class="proof-identity-project-item"]/h3[@class="proof-identity-project-title"]' ), 'the first three cards' );
-	$check( array( html_entity_decode( $summary ), 'A synthetic browser game whose only URL is its GitHub repository.', 'A synthetic project without any URLs.' ) === $texts( $xpath, '//li[@class="proof-identity-project-item"]/p[@class="proof-identity-project-description"]' ), 'card descriptions, the long one trimmed' );
+	$check( array( 'Fixture Web Application', 'Fixture Browser Game', 'Fixture Recovery Notes' ) === $texts( $xpath, '//li[@class="proof-identity-project-item proof-item proof-item--list proof-item--links"]/h3[@class="proof-identity-project-title proof-item-title"]' ), 'the first three cards' );
+	$check( array( html_entity_decode( $summary ), 'A synthetic browser game whose only URL is its GitHub repository.', 'A synthetic project without any URLs.' ) === $texts( $xpath, '//li[@class="proof-identity-project-item proof-item proof-item--list proof-item--links"]/p[@class="proof-identity-project-description proof-item-description"]' ), 'card descriptions, the long one trimmed' );
+	$check( 0 === $xpath->query( '//li[@class="proof-identity-project-item proof-item proof-item--list proof-item--links"]/h3//a' )->length, 'project titles are plain text; the links sit in the row below' );
 	$check( array(
 		array( array( 'Visit site', 'https://webapp.example/', 'Visit site: Fixture Web Application' ), array( 'Source', 'https://github.com/proof-fixture/web-application', 'Source: Fixture Web Application' ) ),
 		array( array( 'Source', 'https://github.com/proof-fixture/browser-game', 'Source: Fixture Browser Game' ) ),
 		array(),
 	) === $card_links( $xpath ) && 2 === $xpath->query( '//p[@class="proof-project-card-links"]' )->length, 'link labels, destinations and accessible names; no link row without URLs' );
-	$check( array_map( 'get_permalink', $created ) === array_map( function( $link ) { return $link->getAttribute( 'href' ); }, iterator_to_array( $xpath->query( '//a[@class="proof-identity-latest-link"]' ) ) ), 'the three newest posts, newest first' );
-	$check( array( 'Build write newest 1', 'Build write newest 2', 'Build write newest 3' ) === $texts( $xpath, '//span[@class="proof-identity-latest-title"]' ) && array( 'Notes', 'Notes', 'Notes' ) === $texts( $xpath, '//span[@class="proof-identity-latest-label"]' ), 'post titles and category labels' );
+	$check( array_map( 'get_permalink', $created ) === array_map( function( $link ) { return $link->getAttribute( 'href' ); }, iterator_to_array( $xpath->query( '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]/div[@class="proof-identity-latest-copy"]/h3[@class="proof-identity-latest-title proof-item-title"]/a[@class="proof-identity-latest-link proof-item-link"]' ) ) ), 'the three newest posts, newest first' );
+	// 2.3.0: each post is a single-destination row whose title is its only link.
+	$check( array( 1, 1, 1 ) === array_map( function( $item ) use ( $xpath ) { return $xpath->query( './/a', $item )->length; }, iterator_to_array( $xpath->query( '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]' ) ) ) && array( 'Build write newest 1', 'Build write newest 2', 'Build write newest 3' ) === $texts( $xpath, '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]//a' ), 'one link per post, named by the post title' );
+	$check( array( 'Build write newest 1', 'Build write newest 2', 'Build write newest 3' ) === $texts( $xpath, '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]//h3[@class="proof-identity-latest-title proof-item-title"]' ) && array( 'Notes', 'Notes', 'Notes' ) === $texts( $xpath, '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]/p[@class="proof-identity-latest-label proof-item-label"]' ), 'post titles and category labels' );
 	$check( array( array( 'All projects', home_url( '/projects/' ) ), array( 'All writing', home_url( '/the-work/' ) ) ) === array_map( function( $link ) { return array( trim( $link->textContent ), $link->getAttribute( 'href' ) ); }, iterator_to_array( $xpath->query( '//p[@class="proof-identity-build-write-more"]/a' ) ) ), 'All projects and All writing links' );
 	$check( $created === array_slice( wp_list_pluck( proof_get_identity_latest_work_query()->posts, 'ID' ), 0, 3 ) && 5 === count( proof_get_identity_latest_work_query()->posts ) && array_slice( $created, 0, 2 ) === wp_list_pluck( proof_get_identity_latest_work_query( 2 )->posts, 'ID' ), 'the query helper selects five by default and takes a count' );
-	$check( 3 === $dom( $render( 'template-parts/home/latest-work' ) )->query( '//li' )->length, 'Latest Writing on its own shows three posts' );
+	$check( 3 === $dom( $render( 'template-parts/home/latest-writing' ) )->query( '//li' )->length, 'Latest Writing on its own shows three posts' );
 
 	// Empty columns are left out; with neither, nothing is printed.
 	$cards_shown = function( $shown ) use ( $cards ) {
@@ -539,7 +544,7 @@ function proof_seo_fixture_build_write() {
 	$cards_shown( true );
 	add_filter( 'posts_pre_query', $no_posts, 10, 2 );
 	$check( array( 'proof-identity-section proof-identity-building' ) === $columns( $dom( $render( 'template-parts/home/build-write' ) ) ), 'without posts, only What I’m Building' );
-	$check( '' === trim( $render( 'template-parts/home/latest-work' ) ), 'Latest Writing on its own prints nothing without posts' );
+	$check( '' === trim( $render( 'template-parts/home/latest-writing' ) ), 'Latest Writing on its own prints nothing without posts' );
 	$cards_shown( false );
 	$check( '' === trim( $render( 'template-parts/home/build-write' ) ), 'without either, no section' );
 	remove_filter( 'posts_pre_query', $no_posts, 10 );
@@ -547,10 +552,10 @@ function proof_seo_fixture_build_write() {
 
 	// Hidden cards and cards without a title or description are skipped.
 	set_theme_mod( 'proof_project_bonumark_stream_enabled', false );
-	$check( array( 'Fixture Browser Game', 'Fixture Recovery Notes', 'Fixture WordPress Plugin' ) === $texts( $dom( $render( 'template-parts/home/build-write' ) ), '//h3' ), 'a hidden card leaves and the fourth moves up' );
+	$check( array( 'Fixture Browser Game', 'Fixture Recovery Notes', 'Fixture WordPress Plugin' ) === $texts( $dom( $render( 'template-parts/home/build-write' ) ), '//li[@class="proof-identity-project-item proof-item proof-item--list proof-item--links"]/h3' ), 'a hidden card leaves and the fourth moves up' );
 	set_theme_mod( 'proof_project_carceris_title', '' );
 	set_theme_mod( 'proof_project_carceris_description', '' );
-	$check( array( 'Fixture Recovery Notes', 'Fixture WordPress Plugin' ) === $texts( $dom( $render( 'template-parts/home/build-write' ) ), '//h3' ), 'a card without a title or description is skipped' );
+	$check( array( 'Fixture Recovery Notes', 'Fixture WordPress Plugin' ) === $texts( $dom( $render( 'template-parts/home/build-write' ) ), '//li[@class="proof-identity-project-item proof-item proof-item--list proof-item--links"]/h3' ), 'a card without a title or description is skipped' );
 	$save_cards();
 
 	// Hostile saved values are escaped or dropped.
@@ -561,7 +566,7 @@ function proof_seo_fixture_build_write() {
 	$html  = $render( 'template-parts/home/build-write' );
 	$xpath = $dom( $html );
 	$check( 0 === $xpath->query( '//script|//img|//*[@onerror or @onclick]' )->length && false === strpos( $html, 'javascript:' ) && false === strpos( $html, '[mailpoet' ), 'no injected elements, attributes, protocols or shortcodes' );
-	$check( '<script>alert(1)</script> & "Co"' === $texts( $xpath, '//h3' )[0] && 'Useful & safe' === $texts( $xpath, '//p[@class="proof-identity-project-description"]' )[0], 'title escaped; description reduced to plain text' );
+	$check( '<script>alert(1)</script> & "Co"' === $texts( $xpath, '//li[@class="proof-identity-project-item proof-item proof-item--list proof-item--links"]/h3' )[0] && 'Useful & safe' === $texts( $xpath, '//p[@class="proof-identity-project-description proof-item-description"]' )[0], 'title escaped; description reduced to plain text' );
 	$first = $card_links( $xpath )[0];
 	$check( 1 === count( $first ) && 'Source' === $first[0][0] && 0 === strpos( $first[0][1], 'https://github.com/proof-fixture/a?x=1&y=' ) && 'Source: <script>alert(1)</script> & "Co"' === $first[0][2], 'an unsafe card URL is dropped and the source link escaped' );
 	$save_cards();
@@ -588,4 +593,256 @@ function proof_seo_fixture_build_write_cleanup() {
 	unset( $fixture['build_write'] );
 	update_option( 'proof_seo_fixture', $fixture );
 	return array( 'status' => $restored ? 'PASS' : 'FAIL' );
+}
+
+/**
+ * 2.3.0: the renamed template parts, located and rendered on their own, for
+ * the runner to find byte for byte in the homepage and The Work it requested
+ * in the same state.
+ */
+function proof_seo_fixture_renamed_parts() {
+	$render = function( $slug, $args = array() ) {
+		ob_start();
+		get_template_part( $slug, null, $args );
+		return ob_get_clean();
+	};
+	set_query_var( 'proof_latest_query', proof_get_recent_work_query() );
+	$recent = $render( 'template-parts/work/recent-published' );
+	set_query_var( 'proof_latest_query', null );
+	wp_reset_postdata();
+	return array(
+		'theme'            => get_template_directory(),
+		'located'          => array(
+			'latest-writing'   => locate_template( 'template-parts/home/latest-writing.php' ),
+			'recent-published' => locate_template( 'template-parts/work/recent-published.php' ),
+			'latest-work'      => locate_template( 'template-parts/home/latest-work.php' ),
+		),
+		'latest_writing'   => $render( 'template-parts/home/latest-writing' ),
+		'recent_published' => $recent,
+	);
+}
+
+/**
+ * 2.3.0: previous and next inside a series. Adds posts around the writing
+ * categories' Recovery Standards and Discipline Dispatch posts: a date tie,
+ * a post in both series, a post whose primary category is not a series, a
+ * child category, posts that are not published, all inserted out of date
+ * order. Checks the setting, proof_get_series_navigation() and the template
+ * part in real WordPress, and returns the posts the runner requests over
+ * HTTP. Runs after the writing index, so no earlier count changes.
+ */
+function proof_seo_fixture_series() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( empty( $fixture['writing'] ) || ! empty( $fixture['series'] ) ) {
+		throw new RuntimeException( 'Expected the writing categories without the series fixture.' );
+	}
+	$checks = 0;
+	$check  = function( $condition, $message ) use ( &$checks ) {
+		if ( ! $condition ) { throw new RuntimeException( 'Series: ' . $message ); }
+		$checks++;
+	};
+
+	// The setting: a comma-separated list of category slugs, on by default.
+	require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+	$customizer = new WP_Customize_Manager();
+	proof_customize_register( $customizer );
+	$setting = $customizer->get_setting( 'proof_series_categories' );
+	$control = $customizer->get_control( 'proof_series_categories' );
+	$check( $setting && 'recovery-standards,discipline-dispatch' === $setting->default && 'proof_sanitize_series_categories' === $setting->sanitize_callback, 'proof_series_categories is registered with its default and sanitizer' );
+	$check( $control && $customizer->get_section( 'proof_single_post_series' ) && 'proof_single_post_series' === $control->section && 'text' === $control->type && 'Series category slugs' === $control->label, 'proof_series_categories has a text control in the Single Posts: Series section' );
+	foreach ( array(
+		array( 'recovery-standards,discipline-dispatch', 'recovery-standards,discipline-dispatch' ),
+		array( ' Recovery Standards , discipline-dispatch,,recovery-standards ', 'recovery-standards,discipline-dispatch' ),
+		array( '<b>Notes</b>, Ünïcode Śeries, !!!', 'notes,unicode-series' ),
+		array( ' , , ', '' ),
+		array( '', '' ),
+		array( array( 'recovery-standards' ), '' ),
+	) as list( $value, $expected ) ) {
+		$check( $expected === $setting->sanitize( $value ), 'saves ' . wp_json_encode( $value ) . ' as ' . wp_json_encode( $expected ) );
+	}
+	remove_theme_mod( 'proof_series_categories' );
+	$check( array( 'recovery-standards', 'discipline-dispatch' ) === proof_get_series_category_slugs(), 'unsaved, Recovery Standards and Discipline Dispatch are series' );
+
+	$rs  = $fixture['writing']['terms']['recovery-standards'];
+	$dd  = $fixture['writing']['terms']['discipline-dispatch'];
+	$add = function( $name, $slug, $parent = 0 ) {
+		$term = wp_insert_term( $name, 'category', array( 'slug' => $slug, 'parent' => $parent ) );
+		if ( is_wp_error( $term ) ) { throw new RuntimeException( $term->get_error_message() ); }
+		return $term['term_id'];
+	};
+	$alpha = $add( 'Alpha non-series fixture', 'alpha-non-series-fixture' );
+	$child = $add( 'Recovery Standards child fixture', 'recovery-standards-child-fixture', $rs );
+	$now   = time();
+	$ids   = array();
+	$post  = function( $key, $categories, $days, $status = 'publish' ) use ( &$ids, $now ) {
+		$id = wp_insert_post( array(
+			'post_title' => 'Series fixture ' . $key, 'post_name' => 'series-fixture-' . $key, 'post_status' => $status,
+			'post_content' => '<p>Synthetic series article. No production content.</p>',
+			'post_category' => $categories, 'post_date' => gmdate( 'Y-m-d H:i:s', $now - $days * DAY_IN_SECONDS ),
+		), true );
+		if ( is_wp_error( $id ) || get_post_status( $id ) !== $status ) {
+			throw new RuntimeException( 'Could not create the ' . $status . ' series fixture ' . $key );
+		}
+		$ids[ $key ] = $id;
+	};
+	// Newest first, so post IDs do not follow publish dates. b and c share a
+	// publish time; b has the lower ID, so it comes first.
+	$post( 'newest', array( $rs ), 20 );
+	$post( 'two', array( $rs, $dd ), 30 );
+	$post( 'alpha', array( $alpha, $rs ), 35 );
+	$post( 'b', array( $rs ), 40 );
+	$post( 'c', array( $rs ), 40 );
+	$post( 'a', array( $rs ), 50 );
+	$post( 'child', array( $child ), 33 );
+	$post( 'draft', array( $rs ), 45, 'draft' );
+	$post( 'pending', array( $rs ), 44, 'pending' );
+	$post( 'private', array( $rs ), 25, 'private' );
+	$post( 'future', array( $rs ), -2, 'future' );
+	foreach ( array( 'rs0' => 'recovery-standards-0', 'rs1' => 'recovery-standards-1', 'dd0' => 'discipline-dispatch-0', 'dd1' => 'discipline-dispatch-1', 'article' => 'articles-0' ) as $key => $path ) {
+		$existing = get_page_by_path( $path, OBJECT, 'post' );
+		if ( ! $existing ) { throw new RuntimeException( 'Expected the writing fixture post ' . $path ); }
+		$ids[ $key ] = $existing->ID;
+	}
+	$ids['note'] = $fixture['notes'][0];
+	$check( $ids['b'] < $ids['c'] && $ids['newest'] < $ids['a'] && get_post( $ids['b'] )->post_date === get_post( $ids['c'] )->post_date, 'b and c tie on publish time; IDs run against publish order' );
+	$primary = function( $key ) use ( &$ids ) { return proof_get_primary_category( $ids[ $key ] )->slug; };
+	$check( 'discipline-dispatch' === $primary( 'two' ) && 'alpha-non-series-fixture' === $primary( 'alpha' ) && 'recovery-standards-child-fixture' === $primary( 'child' ), 'primary categories: Discipline Dispatch, a non-series category, a child category' );
+
+	$rs_order = array( 'rs1', 'rs0', 'a', 'b', 'c', 'alpha', 'two', 'newest' );
+	$dd_order = array( 'dd1', 'dd0', 'two' );
+	$archive  = array( 'recovery-standards' => get_category_link( $rs ), 'discipline-dispatch' => get_category_link( $dd ) );
+	$check( 8 === (int) get_term( $rs, 'category' )->count && 3 === (int) get_term( $dd, 'category' )->count, 'the category counts are the series counts' );
+	$nav = function( $key ) use ( &$ids ) {
+		$nav = proof_get_series_navigation( $ids[ $key ] );
+		return $nav ? array( $nav['series']->slug, $nav['previous'], $nav['next'], $nav['count'], $nav['url'] ) : array();
+	};
+	$expect = function( $order, $key, $slug ) use ( &$ids, $archive ) {
+		$at = array_search( $key, $order, true );
+		return array( $slug, $at > 0 ? $ids[ $order[ $at - 1 ] ] : 0, $at < count( $order ) - 1 ? $ids[ $order[ $at + 1 ] ] : 0, count( $order ), $archive[ $slug ] );
+	};
+	foreach ( array_diff( $rs_order, array( 'two' ) ) as $key ) {
+		$check( $expect( $rs_order, $key, 'recovery-standards' ) === $nav( $key ), $key . ': Recovery Standards neighbors by publish date, count and archive' );
+	}
+	foreach ( array_diff( $dd_order, array( 'two' ) ) as $key ) {
+		$check( $expect( $dd_order, $key, 'discipline-dispatch' ) === $nav( $key ), $key . ': Discipline Dispatch neighbors by publish date' );
+	}
+	$check( $expect( $dd_order, 'two', 'discipline-dispatch' ) === $nav( 'two' ) && array( 'discipline-dispatch', $ids['dd0'], 0, 3, $archive['discipline-dispatch'] ) === $nav( 'two' ), 'a post in both series stays in its primary series, Discipline Dispatch' );
+	$adjacent = function( $key, $previous ) use ( &$ids ) {
+		$GLOBALS['post'] = get_post( $ids[ $key ] );
+		$found = get_adjacent_post( true, '', $previous );
+		$GLOBALS['post'] = null;
+		return $found ? $found->ID : 0;
+	};
+	$check( $ids['alpha'] === $adjacent( 'two', true ) && $ids['newest'] === $adjacent( 'two', false ), 'control: get_adjacent_post() with in_same_term would have left Discipline Dispatch' );
+	$check( array( 'recovery-standards', $ids['c'], $ids['two'], 8, $archive['recovery-standards'] ) === $nav( 'alpha' ), 'a post whose primary category is not a series uses its first series category' );
+	foreach ( array( 'child', 'article', 'note', 'draft', 'pending', 'private', 'future' ) as $key ) {
+		$check( array() === $nav( $key ), $key . ': no series navigation' );
+	}
+	$check( array() === proof_get_series_navigation( $fixture['pages']['the-work'] ) && array() === proof_get_series_navigation( 0 ), 'pages and missing posts: no series navigation' );
+
+	// The setting decides which categories are series.
+	foreach ( array(
+		array( '', array( 'b' => array(), 'two' => array() ) ),
+		array( 'missing-series', array( 'b' => array(), 'two' => array() ) ),
+		array( 'Recovery Standards', array( 'b' => $expect( $rs_order, 'b', 'recovery-standards' ), 'two' => $expect( $rs_order, 'two', 'recovery-standards' ) ) ),
+		array( 'discipline-dispatch', array( 'b' => array(), 'two' => $expect( $dd_order, 'two', 'discipline-dispatch' ) ) ),
+		array( 'recovery-standards-child-fixture,alpha-non-series-fixture', array( 'child' => array( 'recovery-standards-child-fixture', 0, 0, 1, get_category_link( $child ) ), 'alpha' => array( 'alpha-non-series-fixture', 0, 0, 1, get_category_link( $alpha ) ) ) ),
+	) as list( $value, $cases ) ) {
+		set_theme_mod( 'proof_series_categories', $value );
+		foreach ( $cases as $key => $expected ) {
+			$check( $expected === $nav( $key ), 'setting ' . wp_json_encode( $value ) . ': ' . $key );
+		}
+	}
+	remove_theme_mod( 'proof_series_categories' );
+
+	// The template part, in the loop.
+	$render = function( $key ) use ( &$ids ) {
+		$GLOBALS['post'] = get_post( $ids[ $key ] );
+		setup_postdata( $GLOBALS['post'] );
+		ob_start();
+		get_template_part( 'template-parts/post/series-nav' );
+		$html = ob_get_clean();
+		wp_reset_postdata();
+		$GLOBALS['post'] = null;
+		return $html;
+	};
+	$rows = function( $html ) {
+		$document = new DOMDocument();
+		libxml_use_internal_errors( true );
+		$document->loadHTML( '<?xml encoding="utf-8"?><div>' . $html . '</div>' );
+		libxml_clear_errors();
+		$xpath = new DOMXPath( $document );
+		$nav   = $xpath->query( '//nav' );
+		if ( 1 !== $nav->length ) { return array( 'navs' => $nav->length ); }
+		$out = array( 'label' => $nav->item( 0 )->getAttribute( 'aria-label' ), 'class' => $nav->item( 0 )->getAttribute( 'class' ), 'list' => $xpath->query( '//nav/ul' )->item( 0 )->getAttribute( 'class' ), 'rows' => array() );
+		foreach ( $xpath->query( '//nav/ul/li' ) as $li ) {
+			$links = $xpath->query( './/a', $li );
+			$label = $xpath->query( './p[@class="proof-item-label"]', $li );
+			$out['rows'][] = array(
+				'class' => $li->getAttribute( 'class' ),
+				'label' => $label->length ? array( $label->item( 0 )->getAttribute( 'id' ), $label->item( 0 )->textContent ) : null,
+				'links' => array_map( function( $a ) { return array( $a->parentNode->getAttribute( 'class' ), $a->getAttribute( 'class' ), $a->getAttribute( 'href' ), $a->getAttribute( 'rel' ), $a->getAttribute( 'aria-describedby' ), $a->textContent ); }, iterator_to_array( $links ) ),
+			);
+		}
+		return $out;
+	};
+	$row = function( $key, $series, $target ) use ( &$ids ) {
+		$rel = 'previous' === $key ? 'prev' : 'next';
+		return array(
+			'class' => 'proof-series-' . $key . ' proof-item proof-item--list proof-item--destination',
+			'label' => array( 'proof-series-' . $key . '-label', ( 'previous' === $key ? 'Previous in ' : 'Next in ' ) . $series ),
+			'links' => array( array( 'proof-item-title', 'proof-item-link', get_permalink( $ids[ $target ] ), $rel, 'proof-series-' . $key . '-label', get_the_title( $ids[ $target ] ) ) ),
+		);
+	};
+	$all = function( $series, $count, $url ) {
+		return array( 'class' => 'proof-series-all proof-item proof-item--list proof-item--destination', 'label' => null, 'links' => array( array( 'proof-item-title', 'proof-item-link', $url, '', '', 'All ' . $series . ' posts (' . $count . ')' ) ) );
+	};
+	$block = function( $series, $rows ) {
+		return array( 'label' => $series . ' series', 'class' => 'proof-series-nav', 'list' => 'proof-series-list proof-item-list', 'rows' => $rows );
+	};
+	$rs_all = $all( 'Recovery Standards', 8, $archive['recovery-standards'] );
+	$check( $block( 'Recovery Standards', array( $row( 'next', 'Recovery Standards', 'rs0' ), $rs_all ) ) === $rows( $render( 'rs1' ) ), 'first post: Next and the archive, no Previous' );
+	$check( $block( 'Recovery Standards', array( $row( 'previous', 'Recovery Standards', 'a' ), $row( 'next', 'Recovery Standards', 'c' ), $rs_all ) ) === $rows( $render( 'b' ) ), 'middle post: Previous, Next and the archive' );
+	$check( $block( 'Recovery Standards', array( $row( 'previous', 'Recovery Standards', 'two' ), $rs_all ) ) === $rows( $render( 'newest' ) ), 'last post: Previous and the archive, no Next' );
+	$check( $block( 'Discipline Dispatch', array( $row( 'previous', 'Discipline Dispatch', 'dd0' ), $all( 'Discipline Dispatch', 3, $archive['discipline-dispatch'] ) ) ) === $rows( $render( 'two' ) ), 'post in both series: Discipline Dispatch only' );
+	$check( '' === trim( $render( 'article' ) ) && '' === trim( $render( 'child' ) ), 'posts outside any series print nothing' );
+	set_theme_mod( 'proof_series_categories', '' );
+	$check( '' === trim( $render( 'b' ) ), 'an empty setting prints nothing' );
+	remove_theme_mod( 'proof_series_categories' );
+
+	// Hostile names and titles reaching the template through filters are escaped.
+	$hostile_title = function( $title, $id ) use ( &$ids ) { return $ids['a'] === $id ? '<img src=x onerror=alert(1)> & "A"' : $title; };
+	$hostile_terms = function( $terms ) {
+		foreach ( $terms as $index => $term ) {
+			if ( $term instanceof WP_Term && 'recovery-standards' === $term->slug ) {
+				$terms[ $index ] = clone $term;
+				$terms[ $index ]->name = '<svg onload=alert(1)> & "RS"';
+			}
+		}
+		return $terms;
+	};
+	add_filter( 'the_title', $hostile_title, 99, 2 );
+	add_filter( 'get_the_categories', $hostile_terms, 99 );
+	$html = $render( 'b' );
+	remove_filter( 'the_title', $hostile_title, 99 );
+	remove_filter( 'get_the_categories', $hostile_terms, 99 );
+	$check( false !== strpos( $html, '&lt;img src=x onerror=alert(1)&gt; &amp; &quot;A&quot;' ) && false !== strpos( $html, 'aria-label="&lt;svg onload=alert(1)&gt; &amp; &quot;RS&quot; series"' ) && false === strpos( $html, '<img' ) && false === strpos( $html, '<svg' ), 'titles and series names are escaped' );
+
+	$fixture['series'] = $ids;
+	update_option( 'proof_seo_fixture', $fixture );
+	$posts = array();
+	foreach ( $ids as $key => $id ) {
+		$posts[ $key ] = array( 'url' => get_permalink( $id ), 'title' => get_the_title( $id ) );
+	}
+	return array( 'checks' => $checks, 'status' => 'PASS', 'posts' => $posts, 'archives' => $archive );
+}
+
+/** 2.3.0: save proof_series_categories, or remove it with null. */
+function proof_seo_fixture_series_setting( $value ) {
+	if ( null === $value ) {
+		remove_theme_mod( 'proof_series_categories' );
+	} else {
+		set_theme_mod( 'proof_series_categories', $value );
+	}
+	return array( 'slugs' => proof_get_series_category_slugs() );
 }

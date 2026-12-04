@@ -208,6 +208,13 @@ try {
     const home = await request(server, '/', 'home');
     same(home.status, 200, 'Homepage: HTTP 200');
 
+    // 2.3.0: the renamed template parts resolve, and each page prints exactly
+    // what its part renders on its own in the same state.
+    const parts = await fixture(server, 'proof_seo_fixture_renamed_parts');
+    same(Object.values(parts.located), [`${parts.theme}/template-parts/home/latest-writing.php`, `${parts.theme}/template-parts/work/recent-published.php`, ''], 'Renamed parts: both resolve in the theme, and latest-work.php is gone');
+    check(parts.latest_writing.includes('<h2 id="proof-identity-latest-work-title">Latest Writing</h2>') && savedHtml('home').includes(parts.latest_writing.trim()), 'Homepage: Latest Writing is template-parts/home/latest-writing.php, byte for byte');
+    check(parts.recent_published.includes('<h2>Recent Published Work</h2>') && savedHtml('the-work').includes(parts.recent_published.trim()) && savedHtml('work-template').includes(parts.recent_published.trim()), 'The Work: Recent Published Work is template-parts/work/recent-published.php, byte for byte');
+
     // Contact form styles key on a body class chosen by the Contact address, not a page ID.
     const bodyClasses = label => (savedHtml(label).match(/<body\b[^>]*\bclass="([^"]*)"/)?.[1] ?? '').split(/\s+/);
     check(bodyClasses('contact').includes('proof-contact-page-body'), 'Contact: form-style body class');
@@ -280,14 +287,15 @@ try {
     const buildWriteHtml = homeHtml.slice(homeOrder[1], homeOrder[4]);
     same((homeHtml.match(/id="proof-identity-latest-work-title"/g) || []).length, 1, 'Homepage: one Latest Writing section');
     check(buildWriteHtml.includes('<h2 id="proof-identity-building-title">What I’m Building</h2>') && buildWriteHtml.includes('<h2 id="proof-identity-latest-work-title">Latest Writing</h2>'), 'Build / Write: both column headings, Latest Writing keeping its ID');
-    same([...buildWriteHtml.matchAll(/<li class="proof-identity-project-item">([\s\S]*?)<\/li>/g)].map(([, item]) => [
-      item.match(/<h3 class="proof-identity-project-title">([^<]*)<\/h3>/)?.[1], item.match(/<p class="proof-identity-project-description">([^<]*)<\/p>/)?.[1], cardLinks(item),
+    same([...buildWriteHtml.matchAll(/<li class="proof-identity-project-item proof-item proof-item--list proof-item--links">([\s\S]*?)<\/li>/g)].map(([, item]) => [
+      item.match(/<h3 class="proof-identity-project-title proof-item-title">([^<]*)<\/h3>/)?.[1], item.match(/<p class="proof-identity-project-description proof-item-description">([^<]*)<\/p>/)?.[1], cardLinks(item),
     ]), [
       ['Fixture Web Application', 'A synthetic web application card with a linked note whose description runs past the homepage limit, so the homepage trims it to twenty-five words while&hellip;', fixtureLinks[0]],
       ['Fixture Browser Game', 'A synthetic browser game whose only URL is its GitHub repository.', fixtureLinks[1]],
       ['Fixture Recovery Notes', 'A synthetic project without any URLs.', fixtureLinks[2]],
     ], 'Build / Write: the first three project cards, descriptions trimmed to 25 words, with their links');
-    same([...buildWriteHtml.matchAll(/<a class="proof-identity-latest-link" href="([^"]*)">/g)].map(([, href]) => href), buildWrite.posts, 'Build / Write: the three newest posts, newest first');
+    same([...buildWriteHtml.matchAll(/<h3 class="proof-identity-latest-title proof-item-title"><a class="proof-identity-latest-link proof-item-link" href="([^"]*)">/g)].map(([, href]) => href), buildWrite.posts, 'Build / Write: the three newest posts, newest first');
+    same([...buildWriteHtml.matchAll(/<li class="proof-identity-latest-item proof-item proof-item--list proof-item--destination">([\s\S]*?)<\/li>/g)].map(([, item]) => (item.match(/<a\b/g) || []).length), [1, 1, 1], 'Build / Write: each Latest Writing row has one link');
     same([...buildWriteHtml.matchAll(/<p class="proof-identity-build-write-more"><a href="([^"]*)">([^<]*)<\/a><\/p>/g)].map(([, href, text]) => [text, href]),
       [['All projects', site('/projects/')], ['All writing', site('/the-work/')]], 'Build / Write: All projects and All writing links');
     check(homeHtml.includes(openToWork('proof-identity-section proof-identity-opportunities', 'proof-identity-section-heading', 'proof-identity-opportunities-title')), 'Homepage: Open to Work markup exactly as in 2.1.0');
@@ -296,15 +304,16 @@ try {
     }
     same((await request(server, '/projects/', 'projects-build-write')).status, 200, 'Build / Write Projects page: HTTP 200');
     const projectsHtml = savedHtml('projects-build-write');
-    same([...projectsHtml.matchAll(/<article class="proof-project-card">([\s\S]*?)<\/article>/g)].map(([, card]) => [card.match(/<h3>([^<]*)<\/h3>/)?.[1], cardLinks(card), (card.match(/<p class="proof-project-card-links">/g) || []).length]),
+    const projectCards = [...projectsHtml.matchAll(/<article class="proof-project-card proof-item proof-item--card proof-item--links">([\s\S]*?)<\/article>/g)].map(([, card]) => card);
+    same(projectCards.map(card => [card.match(/<h3 class="proof-item-title">([^<]*)<\/h3>/)?.[1], cardLinks(card), (card.match(/<p class="proof-project-card-links">/g) || []).length]),
       [['Fixture Web Application', fixtureLinks[0], 1], ['Fixture Browser Game', fixtureLinks[1], 1], ['Fixture Recovery Notes', fixtureLinks[2], 0], ['Fixture WordPress Plugin', fixtureLinks[3], 1]],
       'Projects: plain card titles, each card URL and source URL labeled, no link row without URLs');
-    check(!/<h3>\s*<a\b/.test(projectsHtml) && projectsHtml.includes('trims it to twenty-five words while the Projects page keeps all of it.'), 'Projects: titles are not links and descriptions are not trimmed');
+    check(projectCards.length === 4 && projectCards.every(card => !/<h3\b[^>]*>\s*<a\b/.test(card)) && projectsHtml.includes('trims it to twenty-five words while the Projects page keeps all of it.'), 'Projects: titles are not links and descriptions are not trimmed');
     const projectsOrder = ['<section class="proof-project-cards proof-block"', openToWork('proof-project-open-to-work proof-block', 'proof-section-heading', 'proof-project-open-to-work-heading'), '<section class="proof-project-writing proof-block"']
       .map(marker => projectsHtml.indexOf(marker));
     check(projectsOrder.every((position, index) => position > 0 && (index === 0 || position > projectsOrder[index - 1])), 'Projects page one: Open to Work, with the homepage copy and links, between the cards and Project Notes');
     same((await request(server, '/projects/page/2/', 'projects-build-write-page-2')).status, 200, 'Build / Write Projects page two: HTTP 200');
-    check(!savedHtml('projects-build-write-page-2').includes('proof-project-open-to-work') && !savedHtml('projects-build-write-page-2').includes('class="proof-project-card"'), 'Projects page two: no cards and no Open to Work');
+    check(!savedHtml('projects-build-write-page-2').includes('proof-project-open-to-work') && !/class="proof-project-card[ "]/.test(savedHtml('projects-build-write-page-2')), 'Projects page two: no cards and no Open to Work');
     same((await fixture(server, 'proof_seo_fixture_build_write_cleanup')).status, 'PASS', 'Build / Write: fixture posts removed and settings restored');
 
     // A search without results offers the 404 page's search form and recovery routes.
@@ -314,7 +323,7 @@ try {
     same(noMatch.ids, [], 'Search without results: no articles');
     check(savedHtml('search-no-results').includes('Nothing matched your search.'), 'Search without results: message');
     const routes = label => savedHtml(label).match(/<section class="proof-block">\s*<div class="proof-section-heading">\s*<h2>Get Back on Track<\/h2>[\s\S]*?<\/section>/)?.[0];
-    const routeLinks = [...(routes('not-found') ?? '').matchAll(/<h3><a href="([^"]+)">([^<]+)<\/a><\/h3>/g)].map(([, href, text]) => [text, href]);
+    const routeLinks = [...(routes('not-found') ?? '').matchAll(/<h3 class="proof-item-title"><a class="proof-item-link" href="([^"]+)">([^<]+)<\/a><\/h3>/g)].map(([, href, text]) => [text, href]);
     same(routeLinks.map(([text]) => text), ['Start Here', 'Articles', 'Recovery Standards', 'Discipline Dispatch', 'Recovery Beyond AA', 'About Jim Lunsford'], '404: six recovery routes');
     same(routes('search-no-results'), routes('not-found'), 'Search without results: the 404 recovery routes, unchanged');
     const searchForm = (label, wrapper) => savedHtml(label).match(new RegExp(`<div class="${wrapper}">\\s*(<form[\\s\\S]*?</form>)`))?.[1]
@@ -366,7 +375,7 @@ try {
         const heading = 'Projects';
         check(html.includes(`<h1 class="proof-page-title">${heading}</h1>`), `${label}: heading`);
         check(html.includes('>Project Notes</h2>'), `${label}: retained listing`);
-        same((html.match(/class="proof-project-card"/g) || []).length, page === 1 ? 4 : 0, `${label}: curated cards`);
+        same((html.match(/class="proof-project-card[ "]/g) || []).length, page === 1 ? 4 : 0, `${label}: curated cards`);
         same(html.includes('id="proof-project-cards-heading"'), page === 1, `${label}: curated section`);
         same(html.includes('<h2 id="proof-project-open-to-work-heading">Open to Work</h2>'), page === 1, `${label}: Open to Work on page one only`);
         same(html.includes('class="proof-archive-description"'), page === 1, `${label}: introduction`);
@@ -424,7 +433,7 @@ try {
       same((await request(server, route, label)).status, 200, `${label}: HTTP 200`);
       const html = savedHtml(label);
       const section = html.match(/<section class="proof-work-browse proof-block">([\s\S]*?)<\/section>/)?.[1] ?? '';
-      const cards = [...section.matchAll(/<article class="proof-route-card proof-work-browse-card">\s*<h3><a href="([^"]*)">([^<]*)<\/a><\/h3>\s*<p class="proof-work-browse-count">([^<]*)<\/p>\s*(?:<p>([^<]*)<\/p>\s*)?<\/article>/g)]
+      const cards = [...section.matchAll(/<article class="proof-route-card proof-work-browse-card proof-item proof-item--card proof-item--destination">\s*<h3 class="proof-item-title"><a class="proof-item-link" href="([^"]*)">([^<]*)<\/a><\/h3>\s*<p class="proof-work-browse-count proof-item-meta">([^<]*)<\/p>\s*(?:<p class="proof-item-description">([^<]*)<\/p>\s*)?<\/article>/g)]
         .map(([, href, name, count, description]) => ({ href, name, count, description: description ?? '' }));
       same((section.match(/<h2>Browse all writing<\/h2>/g) || []).length, 1, `${label}: one Browse all writing heading`);
       same((section.match(/<article\b/g) || []).length, cards.length, `${label}: every card has a linked h3 name and a count`);
@@ -438,6 +447,82 @@ try {
       check(!/<(script|img|form)\b|onerror=|\[mailpoet/i.test(section), `${label}: no stored markup or shortcode in the index`);
       const order = ['proof-work-start-here', 'proof-work-browse', 'proof-home-problems'].map(name => html.indexOf(`<section class="${name}`));
       check(order[0] > 0 && order[0] < order[1] && order[1] < order[2], `${label}: index follows Start Here and precedes the problem routes`);
+    }
+
+    // 2.3.0: previous and next inside a series. Its posts are added last, after
+    // the writing index above has counted the categories.
+    const series = await fixture(server, 'proof_seo_fixture_series');
+    same(series.status, 'PASS', 'Series: real WordPress setting, selection, order, template and escaping');
+    check(series.checks >= 45, 'Series: exercises the setting, first, middle and last posts, ties, two series, non-series primary categories, child categories and unpublished posts');
+    console.log(`PASS: ${series.checks} real WordPress series checks.`);
+    const seriesNav = label => {
+      const html = savedHtml(label);
+      const nav = html.match(/<nav class="proof-series-nav" aria-label="([^"]*)">([\s\S]*?)<\/nav>/);
+      if (!nav) return null;
+      return {
+        name: nav[1],
+        rows: [...nav[2].matchAll(/<li class="([^"]*)">([\s\S]*?)<\/li>/g)].map(([, kind, row]) => ({
+          kind, label: row.match(/<p class="proof-item-label" id="([^"]*)">([^<]*)<\/p>/)?.slice(1) ?? null,
+          links: [...row.matchAll(/<p class="proof-item-title"><a\b([^>]*)>([^<]*)<\/a><\/p>/g)].map(([, tag, text]) => ({ ...attrs(tag), text })),
+          anchors: (row.match(/<a\b/g) || []).length,
+        })),
+      };
+    };
+    const seriesRow = (key, name, target) => ({
+      kind: `proof-series-${key} proof-item proof-item--list proof-item--destination`,
+      label: [`proof-series-${key}-label`, `${key === 'previous' ? 'Previous' : 'Next'} in ${name}`],
+      links: [{ class: 'proof-item-link', href: series.posts[target].url, rel: key === 'previous' ? 'prev' : 'next', 'aria-describedby': `proof-series-${key}-label`, text: series.posts[target].title }],
+      anchors: 1,
+    });
+    const seriesAll = (name, slug, count) => ({
+      kind: 'proof-series-all proof-item proof-item--list proof-item--destination', label: null,
+      links: [{ class: 'proof-item-link', href: series.archives[slug], text: `All ${name} posts (${count})` }], anchors: 1,
+    });
+    const rs = ['Recovery Standards', 'recovery-standards', 8];
+    const seriesCases = [
+      ['first', 'rs1', 'Recovery Standards', [seriesRow('next', 'Recovery Standards', 'rs0'), seriesAll(...rs)]],
+      ['middle', 'b', 'Recovery Standards', [seriesRow('previous', 'Recovery Standards', 'a'), seriesRow('next', 'Recovery Standards', 'c'), seriesAll(...rs)]],
+      ['tie', 'c', 'Recovery Standards', [seriesRow('previous', 'Recovery Standards', 'b'), seriesRow('next', 'Recovery Standards', 'alpha'), seriesAll(...rs)]],
+      ['last', 'newest', 'Recovery Standards', [seriesRow('previous', 'Recovery Standards', 'two'), seriesAll(...rs)]],
+      ['non-series-primary', 'alpha', 'Recovery Standards', [seriesRow('previous', 'Recovery Standards', 'c'), seriesRow('next', 'Recovery Standards', 'two'), seriesAll(...rs)]],
+      ['two-series', 'two', 'Discipline Dispatch', [seriesRow('previous', 'Discipline Dispatch', 'dd0'), seriesAll('Discipline Dispatch', 'discipline-dispatch', 3)]],
+      ['outside', 'article', null, null],
+      ['child-category', 'child', null, null],
+      ['note', 'note', null, null],
+    ];
+    for (const [name, key, seriesName, rows] of seriesCases) {
+      const label = `series-${name}`;
+      same((await request(server, new URL(series.posts[key].url).pathname, label)).status, 200, `${label}: HTTP 200`);
+      const nav = seriesNav(label);
+      if (!rows) { same(nav, null, `${label}: no series navigation outside a series`); continue; }
+      same(nav, { name: `${seriesName} series`, rows }, `${label}: ${seriesName} series rows, one link each, labeled and in order`);
+      const html = savedHtml(label);
+      const at = ['<div class="proof-entry-content">', '<nav class="proof-series-nav"', '<section class="proof-post-footer-block proof-about-writing">'].map(marker => html.indexOf(marker));
+      check(at[0] > 0 && at[0] < at[1] && at[1] < at[2] && /<\/div>\s*<nav class="proof-series-nav"/.test(html), `${label}: after the post content, before About This Writing`);
+      same((html.match(/<nav class="proof-series-nav"/g) || []).length, 1, `${label}: one series block`);
+    }
+    // The archive link goes to the series archive, which lists the series posts.
+    same((await request(server, new URL(series.archives['recovery-standards']).pathname, 'series-archive')).status, 200, 'Series archive: HTTP 200');
+    for (const key of ['rs1', 'rs0', 'a', 'b', 'c', 'alpha', 'two', 'newest']) {
+      check(savedHtml('series-archive').includes(`<a class="proof-item-link" href="${series.posts[key].url}">`), `Series archive lists ${key}`);
+    }
+    // An empty setting turns the feature off; removing it turns it back on.
+    for (const [value, slugs] of [['', []], ['discipline-dispatch', ['discipline-dispatch']], [null, ['recovery-standards', 'discipline-dispatch']]]) {
+      same((await fixture(server, 'proof_seo_fixture_series_setting', [JSON.stringify(value)])).slugs, slugs, `Series setting ${JSON.stringify(value)}: series slugs`);
+      const label = `series-setting-${value === null ? 'default' : value || 'empty'}`;
+      await request(server, new URL(series.posts.b.url).pathname, label);
+      same(seriesNav(label)?.name ?? null, value === null ? 'Recovery Standards series' : null, `${label}: Recovery Standards post ${value === null ? 'shows' : 'hides'} its series block`);
+      await request(server, new URL(series.posts.two.url).pathname, `${label}-two`);
+      same(seriesNav(`${label}-two`)?.name ?? null, value === '' ? null : 'Discipline Dispatch series', `${label}: post in both series ${value === '' ? 'hides' : 'shows'} Discipline Dispatch`);
+    }
+
+    // 2.3.0: every saved page: no "Read more" link, and no single-destination
+    // item with more than its title link.
+    for (const { label } of ledger.filter(entry => entry.label)) {
+      const html = savedHtml(label);
+      check(!/read more/i.test(html.replace(/<script\b[\s\S]*?<\/script>/gi, '')), `${label}: no Read more`);
+      const items = [...html.matchAll(/<(article|li)\b[^>]*\bclass="[^"]*\bproof-item--destination\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/g)];
+      check(items.every(([, , item]) => (item.match(/<a\b/g) || []).length === 1 && /<(h3|p) class="([\w-]+ )?proof-item-title"><a class="([\w-]+ )?proof-item-link" href=/.test(item)), `${label}: every single-destination item has one link, its title`);
     }
   } finally { await server[Symbol.asyncDispose](); }
 

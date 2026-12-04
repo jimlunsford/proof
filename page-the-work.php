@@ -52,7 +52,7 @@ get_header();
 
 			<?php
 			set_query_var( 'proof_latest_query', $proof_latest_query );
-			get_template_part( 'template-parts/home/latest-writing' );
+			get_template_part( 'template-parts/work/recent-published' );
 			set_query_var( 'proof_latest_query', null );
 			wp_reset_postdata();
 			?>

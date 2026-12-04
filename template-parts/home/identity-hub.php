@@ -72,15 +72,13 @@ $social_links           = proof_get_identity_social_links();
 				</div>
 			<?php endif; ?>
 
-			<ul class="proof-identity-link-list">
+			<ul class="proof-identity-link-list proof-item-list">
 				<?php foreach ( $destinations as $destination ) : ?>
-					<li class="proof-identity-destination-item">
-						<a class="proof-identity-destination-link" href="<?php echo esc_url( $destination['url'] ); ?>">
-							<span class="proof-identity-destination-title"><?php echo esc_html( $destination['title'] ); ?></span>
-							<?php if ( ! empty( $destination['description'] ) ) : ?>
-								<span class="proof-identity-destination-description"><?php echo wp_kses( $destination['description'], proof_card_description_allowed_html() ); ?></span>
-							<?php endif; ?>
-						</a>
+					<li class="proof-identity-destination-item proof-item proof-item--list proof-item--destination">
+						<h3 class="proof-identity-destination-title proof-item-title"><a class="proof-identity-destination-link proof-item-link" href="<?php echo esc_url( $destination['url'] ); ?>"><?php echo esc_html( $destination['title'] ); ?></a></h3>
+						<?php if ( ! empty( $destination['description'] ) ) : ?>
+							<p class="proof-identity-destination-description proof-item-description"><?php echo wp_kses( $destination['description'], proof_card_description_allowed_html() ); ?></p>
+						<?php endif; ?>
 					</li>
 				<?php endforeach; ?>
 			</ul>

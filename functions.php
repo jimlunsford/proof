@@ -122,31 +122,32 @@ function proof_get_identity_hub_critical_css() {
 		.proof-identity-section-heading{margin-bottom:1.15rem;}
 		.proof-identity-section h2,.proof-identity-section-heading h2{margin:0;font-size:clamp(1.35rem,2.4vw,1.75rem);line-height:1.12;letter-spacing:-.025em;}
 		.proof-identity-section-heading p{max-width:58ch;margin:.65rem 0 0;color:var(--proof-secondary,#4a4a4a);line-height:1.62;}
-		.proof-identity-link-list{display:grid;gap:.7rem;margin:0;padding:0;list-style:none;}
 		.proof-identity-social-list{display:flex;flex-wrap:wrap;gap:.55rem .75rem;margin:0;padding:0;list-style:none;}
-		.proof-identity-destination-item,.proof-identity-social-item{margin:0;padding:0;list-style:none;}
-		.proof-identity-destination-link{position:relative;display:grid;gap:.4rem;padding:1rem 2.35rem 1rem 1rem;border:1px solid var(--proof-soft-border,#d7d7cf);color:var(--proof-text,#171717);text-decoration:none;background:var(--proof-surface,#fff);}
-		.proof-identity-destination-link:after{content:"\\2192";position:absolute;top:1rem;right:1rem;font-weight:700;color:var(--proof-muted,#646464);}
-		
-		.proof-identity-destination-link:hover,.proof-identity-destination-link:focus{border-color:var(--proof-text,#171717);color:var(--proof-link,#0d67c6);}
-		.proof-identity-destination-title{display:block;font-weight:700;line-height:1.22;}
-		.proof-identity-destination-description{display:block;max-width:66ch;margin:0;font-size:.96rem;line-height:1.55;color:var(--proof-secondary,#4a4a4a);}
-		.proof-identity-destination-link:hover .proof-identity-destination-description,.proof-identity-destination-link:focus .proof-identity-destination-description{color:var(--proof-text,#171717);}
-		.proof-identity-latest-list{margin:0;padding:0;border-top:1px solid var(--proof-soft-border,#d7d7cf);list-style:none;}
-		.proof-identity-latest-item{margin:0;padding:0;border-bottom:1px solid var(--proof-soft-border,#d7d7cf);list-style:none;}
-		.proof-identity-latest-link{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;padding:1rem 2.35rem 1rem .15rem;color:var(--proof-text,#171717);text-decoration:none;}
-		.proof-identity-latest-link:after{content:"\2192";position:absolute;top:50%;right:.15rem;transform:translateY(-50%);font-weight:700;color:var(--proof-muted,#646464);}
-		.proof-identity-latest-label{display:block;color:var(--proof-muted,#646464);font-size:.76rem;font-weight:700;line-height:1.25;letter-spacing:.075em;text-transform:uppercase;}
-		.proof-identity-latest-copy{display:grid;gap:.28rem;min-width:0;}
-		.proof-identity-latest-title{display:block;font-size:1.03rem;font-weight:700;line-height:1.28;}
-		.proof-identity-latest-description{display:block;max-width:62ch;color:var(--proof-secondary,#4a4a4a);font-size:.94rem;line-height:1.5;}
+		.proof-identity-social-item{margin:0;padding:0;list-style:none;}
+		.proof-item{--proof-item-gap:.6rem;position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--proof-item-gap);margin:0;padding:1rem 0 0;border-top:1px solid var(--proof-soft-border,#d7d7cf);background:transparent;list-style:none;overflow-wrap:break-word;}
+		.proof-item--list{--proof-item-gap:.35rem;padding-bottom:1rem;}
+		.proof-item-list{margin:0;padding:0;list-style:none;}
+		.proof-item-title{margin:0;color:var(--proof-text,#171717);font-weight:700;}
+		.proof-item--card .proof-item-title{font-size:clamp(1.2rem,2vw,1.65rem);line-height:1.15;letter-spacing:-.02em;}
+		.proof-item--list .proof-item-title{font-size:1.03rem;line-height:1.28;}
+		.proof-item--destination .proof-item-title{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:1rem;}
+		.proof-item--destination .proof-item-title::after{content:"\\2192";color:var(--proof-muted,#646464);font-weight:700;}
+		.proof-item--destination:hover .proof-item-title::after,.proof-item--destination:focus-within .proof-item-title::after{color:var(--proof-text,#171717);}
+		.proof-item-link,.proof-item-link:hover,.proof-item-link:focus{color:var(--proof-text,#171717);text-decoration:none;}
+		.proof-item-link::after{content:"";position:absolute;inset:0;}
+		.proof-item-link:hover,.proof-item-link:focus-visible{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em;}
+		.proof-item-link:focus-visible{outline:none;}
+		.proof-item-link:focus-visible::after{outline:2px solid var(--proof-link,#0d67c6);outline-offset:6px;}
+		.proof-item-meta,.proof-item-label{margin:0;color:var(--proof-muted,#646464);font-size:.8125rem;line-height:1.45;}
+		.proof-item-meta{display:flex;flex-wrap:wrap;gap:0 1rem;}
+		.proof-item-label{font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+		.proof-item-description{max-width:66ch;margin:0;color:var(--proof-secondary,#4a4a4a);font-size:1rem;line-height:1.6;}
+		.proof-item-description p{margin:0;}
+		.proof-item-description p+p{margin-top:.65em;}
+		.proof-item .proof-project-card-links{margin:.2rem 0 0;}
+		.proof-project-card-links{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;font-size:1rem;font-weight:700;}
+		.proof-identity-latest-copy{display:contents;}
 		.proof-identity-build-write{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:2.5rem;overflow-wrap:break-word;}
-		.proof-identity-project-list{margin:0;padding:0;border-top:1px solid var(--proof-soft-border,#d7d7cf);list-style:none;}
-		.proof-identity-project-item{margin:0;padding:1rem .15rem;border-bottom:1px solid var(--proof-soft-border,#d7d7cf);list-style:none;}
-		.proof-identity-project-title{margin:0;color:var(--proof-text,#171717);font-size:1.03rem;font-weight:700;line-height:1.28;}
-		.proof-identity-project-description{max-width:62ch;margin:.28rem 0 0;color:var(--proof-secondary,#4a4a4a);font-size:.94rem;line-height:1.5;}
-		.proof-project-card-links{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;font-weight:700;}
-		.proof-identity-project-item .proof-project-card-links{margin:.55rem 0 0;font-size:.94rem;}
 		.proof-identity-build-write-more{margin:1rem 0 0;font-size:.94rem;font-weight:700;}
 		@media (max-width:880px){.proof-identity-build-write{grid-auto-flow:row;}}
 		.proof-identity-image-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;padding:2.5rem 0 0;}
@@ -156,7 +157,7 @@ function proof_get_identity_hub_critical_css() {
 		.proof-identity-social h2{margin-bottom:.9rem;}
 		.proof-identity-social-link{display:inline-flex;align-items:center;min-height:2.25rem;padding:.35rem .65rem;border:1px solid var(--proof-soft-border,#d7d7cf);color:var(--proof-text,#171717);font-size:.95rem;font-weight:700;text-decoration:none;background:var(--proof-surface,#fff);}
 		.proof-identity-social-link:hover,.proof-identity-social-link:focus{border-color:var(--proof-text,#171717);color:var(--proof-link,#0d67c6);}
-		@media (max-width:720px){.proof-identity-home{width:min(calc(100% - 2rem),880px);padding-top:1.9rem;padding-bottom:3rem;}.proof-front-header-hidden .proof-identity-home{padding-top:1.7rem;}.proof-identity-card{padding-bottom:2rem;}.proof-identity-profile{grid-template-columns:1fr;justify-items:center;text-align:center;gap:1rem;}.proof-identity-avatar{width:clamp(9.5rem,46vw,11.75rem);margin-left:auto;margin-right:auto;}.proof-identity-copy{width:100%;text-align:center;}.proof-identity-name{font-size:clamp(2.3rem,13vw,3.25rem);}.proof-identity-line{margin-top:.6rem;margin-left:auto;margin-right:auto;font-size:clamp(1.05rem,4.5vw,1.2rem);line-height:1.34;}.proof-identity-bio{margin-top:1.05rem;text-align:left;}.proof-identity-actions{gap:.8rem;}.proof-identity-actions .proof-button{width:100%;}.proof-identity-actions.proof-identity-hero-actions{width:100%;}.proof-identity-section{padding-top:2.3rem;}.proof-identity-latest-link{padding:.95rem 2.2rem .95rem 0;}.proof-identity-project-item{padding:.95rem 0;}.proof-identity-image-strip{grid-template-columns:repeat(2,minmax(0,1fr));}.proof-identity-destination-link{padding:1rem 2.2rem 1rem 1rem;}.proof-identity-social-list{display:flex;flex-wrap:wrap;gap:.55rem .65rem;}.proof-identity-social-link{display:inline-flex;width:auto;justify-content:center;min-height:2.15rem;}.proof-footer{padding:1.65rem 0 2.1rem;}.proof-footer-meta{font-size:.88rem;line-height:1.55;}.proof-footer-social,.proof-footer-copyright,.proof-footer-links,.proof-footer-sites,.proof-footer-note{margin:.28rem 0;}}
+		@media (max-width:720px){.proof-identity-home{width:min(calc(100% - 2rem),880px);padding-top:1.9rem;padding-bottom:3rem;}.proof-front-header-hidden .proof-identity-home{padding-top:1.7rem;}.proof-identity-card{padding-bottom:2rem;}.proof-identity-profile{grid-template-columns:1fr;justify-items:center;text-align:center;gap:1rem;}.proof-identity-avatar{width:clamp(9.5rem,46vw,11.75rem);margin-left:auto;margin-right:auto;}.proof-identity-copy{width:100%;text-align:center;}.proof-identity-name{font-size:clamp(2.3rem,13vw,3.25rem);}.proof-identity-line{margin-top:.6rem;margin-left:auto;margin-right:auto;font-size:clamp(1.05rem,4.5vw,1.2rem);line-height:1.34;}.proof-identity-bio{margin-top:1.05rem;text-align:left;}.proof-identity-actions{gap:.8rem;}.proof-identity-actions .proof-button{width:100%;}.proof-identity-actions.proof-identity-hero-actions{width:100%;}.proof-identity-section{padding-top:2.3rem;}.proof-identity-image-strip{grid-template-columns:repeat(2,minmax(0,1fr));}.proof-identity-social-list{display:flex;flex-wrap:wrap;gap:.55rem .65rem;}.proof-identity-social-link{display:inline-flex;width:auto;justify-content:center;min-height:2.15rem;}.proof-footer{padding:1.65rem 0 2.1rem;}.proof-footer-meta{font-size:.88rem;line-height:1.55;}.proof-footer-social,.proof-footer-copyright,.proof-footer-links,.proof-footer-sites,.proof-footer-note{margin:.28rem 0;}}
 		@media (max-width:640px){.proof-identity-actions.proof-identity-hero-actions{grid-auto-flow:row;}}
 		@media (max-width:420px){.proof-identity-name{font-size:clamp(2.15rem,14vw,2.8rem);}.proof-identity-line{font-size:1.04rem;}}
 	';
@@ -282,6 +283,30 @@ function proof_sanitize_checkbox_input( $checked ) {
 	return ( isset( $checked ) && true === (bool) $checked );
 }
 
+/**
+ * Since 2.3.0: proof_series_categories holds category slugs separated by
+ * commas. Each entry is reduced to a valid slug with sanitize_title(); empty
+ * entries and repeats are dropped, and the result is saved as "a,b". An empty
+ * result turns series navigation off.
+ */
+function proof_sanitize_series_categories( $value ) {
+	if ( ! is_scalar( $value ) ) {
+		return '';
+	}
+
+	$slugs = array();
+
+	foreach ( explode( ',', (string) $value ) as $entry ) {
+		$slug = sanitize_title( $entry );
+
+		if ( '' !== $slug && ! in_array( $slug, $slugs, true ) ) {
+			$slugs[] = $slug;
+		}
+	}
+
+	return implode( ',', $slugs );
+}
+
 function proof_customize_register( $wp_customize ) {
 	$wp_customize->add_section(
 		'proof_theme_options',
@@ -400,6 +425,15 @@ function proof_customize_register( $wp_customize ) {
 		array(
 			'title'    => __( 'Single Posts: Author Block', 'proof' ),
 			'priority' => 41,
+		)
+	);
+
+	$wp_customize->add_section(
+		'proof_single_post_series',
+		array(
+			'title'       => __( 'Single Posts: Series', 'proof' ),
+			'description' => __( 'A post in one of these categories shows the previous and next posts in that category, by publish date, and a link to all of its posts.', 'proof' ),
+			'priority'    => 42,
 		)
 	);
 
@@ -614,6 +648,24 @@ function proof_customize_register( $wp_customize ) {
 			)
 		);
 	}
+
+	$wp_customize->add_setting(
+		'proof_series_categories',
+		array(
+			'default'           => proof_get_series_categories_default(),
+			'sanitize_callback' => 'proof_sanitize_series_categories',
+		)
+	);
+
+	$wp_customize->add_control(
+		'proof_series_categories',
+		array(
+			'section'     => 'proof_single_post_series',
+			'label'       => __( 'Series category slugs', 'proof' ),
+			'type'        => 'text',
+			'description' => __( 'Category slugs separated by commas, such as recovery-standards,discipline-dispatch. Leave blank to turn series navigation off.', 'proof' ),
+		)
+	);
 
 	$wp_customize->add_setting(
 		'proof_author_block_image_id',
@@ -865,7 +917,7 @@ function proof_customize_register( $wp_customize ) {
 				'section'     => 'proof_front_page_start_here',
 				'label'       => sprintf( __( '%s description', 'proof' ), $card_name ),
 				'type'        => 'textarea',
-				'description' => __( 'Basic links are allowed in this field.', 'proof' ),
+				'description' => __( 'Basic links are allowed in this field. When the card has a URL, the whole card is one link, so links inside this description are shown as text.', 'proof' ),
 			)
 		);
 

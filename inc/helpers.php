@@ -1470,6 +1470,113 @@ function proof_get_primary_category( $post_id = 0 ) {
 	return null;
 }
 
+/**
+ * Series navigation, since 2.3.0. A series is a category whose slug is listed
+ * in the proof_series_categories setting.
+ */
+function proof_get_series_categories_default() {
+	return 'recovery-standards,discipline-dispatch';
+}
+
+function proof_get_series_category_slugs() {
+	$value = proof_sanitize_series_categories( get_theme_mod( 'proof_series_categories', proof_get_series_categories_default() ) );
+
+	return '' === $value ? array() : explode( ',', $value );
+}
+
+/**
+ * The series a post belongs to: its primary category when that is a series,
+ * otherwise the first of its categories that is one. Null when it is in none,
+ * or when the setting is empty.
+ */
+function proof_get_post_series( $post_id = 0 ) {
+	$post_id = $post_id ? absint( $post_id ) : get_the_ID();
+	$slugs   = proof_get_series_category_slugs();
+
+	if ( ! $post_id || empty( $slugs ) ) {
+		return null;
+	}
+
+	$primary = proof_get_primary_category( $post_id );
+
+	if ( $primary instanceof WP_Term && in_array( $primary->slug, $slugs, true ) ) {
+		return $primary;
+	}
+
+	foreach ( get_the_category( $post_id ) as $category ) {
+		if ( $category instanceof WP_Term && in_array( $category->slug, $slugs, true ) ) {
+			return $category;
+		}
+	}
+
+	return null;
+}
+
+/**
+ * Previous and next for a published post inside its one series. The order is
+ * the publish date, oldest first, with the post ID breaking ties, among the
+ * series category's own published posts: posts filed only in a child category
+ * do not count, and a post that is also in another series never leads there.
+ * get_adjacent_post() is not used, because with in_same_term it follows every
+ * category the post shares.
+ *
+ * Returns an empty array when there is nothing to show; otherwise 'series'
+ * (the WP_Term), 'previous' and 'next' (post IDs, 0 for none), 'count' and
+ * 'url' (the category archive).
+ */
+function proof_get_series_navigation( $post_id = 0 ) {
+	$post_id = $post_id ? absint( $post_id ) : get_the_ID();
+	$post    = $post_id ? get_post( $post_id ) : null;
+
+	if ( ! $post || 'post' !== $post->post_type || 'publish' !== $post->post_status ) {
+		return array();
+	}
+
+	$series = proof_get_post_series( $post->ID );
+
+	if ( ! $series ) {
+		return array();
+	}
+
+	$ids = array_map(
+		'intval',
+		get_posts(
+			array(
+				'post_type'              => 'post',
+				'post_status'            => 'publish',
+				'category__in'           => array( (int) $series->term_id ),
+				'orderby'                => array(
+					'date' => 'ASC',
+					'ID'   => 'ASC',
+				),
+				'posts_per_page'         => -1,
+				'fields'                 => 'ids',
+				'ignore_sticky_posts'    => true,
+				'no_found_rows'          => true,
+				'suppress_filters'       => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		)
+	);
+
+	$position = array_search( (int) $post->ID, $ids, true );
+
+	if ( false === $position ) {
+		return array();
+	}
+
+	$url = get_category_link( $series );
+
+	return array(
+		'series'   => $series,
+		'previous' => $position > 0 ? $ids[ $position - 1 ] : 0,
+		'next'     => $position < count( $ids ) - 1 ? $ids[ $position + 1 ] : 0,
+		'count'    => count( $ids ),
+		'url'      => is_string( $url ) ? $url : '',
+	);
+}
+
 function proof_the_posts_grid( $query ) {
 	if ( ! $query->have_posts() ) {
 		echo '<p>' . esc_html__( 'Nothing published here yet.', 'proof' ) . '</p>';

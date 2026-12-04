@@ -15,9 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<div class="proof-route-grid">
 		<?php foreach ( proof_get_problem_routes() as $route ) : ?>
-			<article class="proof-route-card">
-				<h3><a href="<?php echo esc_url( $route['url'] ); ?>"><?php echo esc_html( $route['title'] ); ?></a></h3>
-				<p><?php echo esc_html( $route['description'] ); ?></p>
+			<article class="proof-route-card proof-item proof-item--card proof-item--destination">
+				<h3 class="proof-item-title"><a class="proof-item-link" href="<?php echo esc_url( $route['url'] ); ?>"><?php echo esc_html( $route['title'] ); ?></a></h3>
+				<p class="proof-item-description"><?php echo esc_html( $route['description'] ); ?></p>
 			</article>
 		<?php endforeach; ?>
 	</div>
