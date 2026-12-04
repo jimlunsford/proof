@@ -687,6 +687,222 @@ try {
 		}
 	}
 
+	// 2.3.0: one shared item for every place to go and everything to read, on
+	// every page type that uses it, at 1365 and 390 pixels, with and without
+	// JavaScript. A single-destination item's title is its only link, stretched
+	// over the item and marked with an arrow: the whole item is clickable, hover
+	// and keyboard focus underline the title, and keyboard focus rings the item.
+	// A multi-link item has a plain title and keeps every link in the project
+	// card link row. Grids stay grids, lists stay single columns.
+	const sharedPages = [
+		['home', '/', 200], ['the-work', '/the-work/', 200], ['projects', '/projects/', 200], ['category', '/category/articles/', 200],
+		['not-found', '/proof-missing-browser-page/', 404], ['search-empty', '/?s=proof-no-match-browser', 200], ['series', '/recovery-standards-fixture-2/', 200],
+	];
+	// Each pattern's own class, and the variant and link model it became.
+	const sharedPatterns = {
+		'proof-route-card': 'card destination', 'proof-start-card': 'card destination', 'proof-pillar-card': 'card links', 'proof-feed-item': 'card destination',
+		'proof-project-card': 'card links', 'proof-identity-project-item': 'list links', 'proof-identity-destination-item': 'list destination',
+		'proof-identity-latest-item': 'list destination', 'proof-series-previous': 'list destination', 'proof-series-next': 'list destination', 'proof-series-all': 'list destination',
+	};
+	const pillarLinks = [
+		['Higher Standards', ['Start Here: Raise Your Standards', 'How to Raise Your Standards in Recovery', 'What Are Recovery Standards?']],
+		['Discipline', ['What Discipline Really Is', 'The Discipline Loop', 'The Discipline Dispatch']],
+		['Self-Trust', ['How to Rebuild Self-Trust in Recovery', 'Ownership in Recovery', 'Recovery Standard: Self-Trust Is Built']],
+		['Identity Rebuild', ['How to Rebuild Your Identity After Addiction', 'Why Life Feels Empty After Early Recovery', 'Identity After Rock Bottom']],
+		['Recovery Without Dependency', ['Start Here: What Is Recovery Beyond AA?', 'Recovery Beyond AA', 'False Success and Real Failure']],
+	];
+	const recoveryRoutes = ['Start Here', 'Articles', 'Recovery Standards', 'Discipline Dispatch', 'Recovery Beyond AA', 'About Jim Lunsford'];
+	const sharedState = patterns => {
+		const text = element => element ? element.textContent.replace(/\s+/g, ' ').trim() : null;
+		const css = (element, pseudo) => getComputedStyle(element, pseudo);
+		const box = element => element.getBoundingClientRect();
+		const selector = Object.keys(patterns).map(name => `.${name}`).join(', ');
+		return {
+			js: document.documentElement.classList.contains('js'),
+			unshared: [...document.querySelectorAll(selector)].filter(element => !element.classList.contains('proof-item')).map(element => element.className),
+			readMore: [...document.querySelectorAll('a')].filter(link => /read more/i.test(link.textContent)).length,
+			overflow: document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth,
+			grids: [...document.querySelectorAll('.proof-route-grid, .proof-start-grid, .proof-pillar-grid, .proof-project-grid, .proof-post-feed')].filter(grid => grid.querySelector(':scope > .proof-item'))
+				.map(grid => [grid.className, css(grid).display, css(grid).gridTemplateColumns.split(' ').length]),
+			lists: [...document.querySelectorAll('.proof-item-list')].map(list => [list.className, [...list.children].every(child => child.classList.contains('proof-item') && Math.abs(box(child).left - box(list).left) < 0.5 && Math.abs(box(child).width - box(list).width) < 0.5)]),
+			items: [...document.querySelectorAll('.proof-item')].map(item => {
+				const own = Object.keys(patterns).find(name => item.classList.contains(name)) ?? null;
+				const title = item.querySelector('.proof-item-title');
+				const link = title?.querySelector(':scope > a.proof-item-link') ?? null;
+				const style = css(item);
+				const overlay = link && css(link, '::after');
+				return {
+					own, kind: ['card', 'list', 'destination', 'links'].filter(name => item.classList.contains(`proof-item--${name}`)).join(' '),
+					title: text(title),
+					links: [...item.querySelectorAll('a')].map(a => [text(a), a.href, a === link ? 'title' : a.parentElement.classList.contains('proof-project-card-links') ? 'row' : 'other']),
+					name: link && (link.getAttribute('aria-label') ?? text(link)),
+					titleStyle: title && [css(title).color, css(title).fontWeight, css(title).fontSize],
+					linkStyle: link && [css(link).color, css(link).textDecorationLine, css(link).outlineStyle],
+					arrow: title && css(title, '::after').content,
+					overlay: overlay && [overlay.position, overlay.top, overlay.right, overlay.bottom, overlay.left, link.offsetParent === item],
+					rule: [style.borderTopWidth, style.borderTopStyle, style.borderTopColor],
+					plain: [style.borderRightStyle, style.borderBottomStyle, style.borderLeftStyle, style.boxShadow, style.backgroundColor, style.borderRadius],
+					descriptions: [...item.querySelectorAll('.proof-item-description, .proof-item-description p')].map(element => [css(element).fontSize, css(element).color]),
+					meta: [...item.querySelectorAll('.proof-item-meta, .proof-item-label')].map(element => [element.classList.contains('proof-item-label') ? 'label' : 'meta', css(element).fontSize, css(element).color, css(element).textTransform]),
+				};
+			}),
+		};
+	};
+	// Points inside a single-destination item, away from its title text, that
+	// must all reach the title link.
+	const sharedHits = () => [...document.querySelectorAll('.proof-item--destination')].map(item => {
+		item.scrollIntoView({ block: 'center', behavior: 'instant' });
+		const link = item.querySelector('.proof-item-title > a.proof-item-link');
+		const { left, top, right, bottom, width, height } = item.getBoundingClientRect();
+		const points = [[left + 4, top + 4], [right - 4, top + 4], [left + width / 2, top + height / 2], [left + 4, bottom - 4], [right - 4, bottom - 4]];
+		const description = item.querySelector('.proof-item-description, .proof-item-meta, .proof-item-label');
+		if (description) {
+			const inner = description.getBoundingClientRect();
+			points.push([inner.left + inner.width / 2, inner.top + inner.height / 2]);
+		}
+		return points.every(([x, y]) => {
+			const hit = document.elementFromPoint(x, y);
+			return !!link && !!hit && (hit === link || link.contains(hit));
+		});
+	});
+	const sharedCaptures = new Set();
+	// Instant, centered scrolling. The theme scrolls smoothly unless the reader
+	// asks for reduced motion, and an instant scroll also ends a smooth scroll
+	// that a focus change started, so the item holds still for the pointer.
+	const center = locator => locator.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+	for (const width of [1365, 390]) {
+		for (const javaScriptEnabled of [true, false]) {
+			const context = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled });
+			const page = await context.newPage();
+			const errors = [];
+			page.on('pageerror', error => errors.push(error.message));
+			const mode = javaScriptEnabled ? '' : ' without JavaScript';
+			const go = async (route, status) => {
+				const response = await page.goto(new URL(route, base).href, { waitUntil: javaScriptEnabled ? 'networkidle' : 'load' });
+				assert.equal(response.status(), status, `${route} must return ${status}`);
+				assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
+			};
+			for (const [name, route, status] of sharedPages) {
+				const label = `${width} ${name}${mode}`;
+				await go(route, status);
+				await page.mouse.move(0, 0);
+				const state = await page.evaluate(sharedState, sharedPatterns);
+				const destinations = state.items.filter(item => item.kind.endsWith('destination'));
+				const multi = state.items.filter(item => item.kind.endsWith('links'));
+				check(state.js === javaScriptEnabled, `${label}: ${javaScriptEnabled ? 'runs' : 'does not run'} JavaScript`);
+				check(state.items.length > 0 && state.unshared.length === 0 && state.items.every(item => item.own && item.kind === sharedPatterns[item.own]), `${label}: every card and list item is a shared item of its pattern's variant${state.unshared.length ? ` (not shared: ${state.unshared.join(', ')})` : ''}`);
+				check(state.readMore === 0, `${label}: no Read more link`);
+				check(destinations.every(item => equal(item.links.map(([, , where]) => where), ['title']) && item.name === item.title && item.title), `${label}: each of ${destinations.length} single-destination items has one link, its title, named by the title`);
+				check(destinations.every(item => item.arrow === '"→"' && equal(item.overlay, ['absolute', '0px', '0px', '0px', '0px', true])), `${label}: each single-destination item has an arrow and its link covers the item`);
+				check(multi.every(item => !item.links.some(([, , where]) => where !== 'row') && item.arrow === 'none' && item.overlay === null), `${label}: each of ${multi.length} multi-link items has a plain title, every link in its link row`);
+				check(state.items.every(item => equal(item.rule, ['1px', 'solid', 'rgb(215, 215, 207)']) && equal(item.plain, ['none', 'none', 'none', 'none', 'rgba(0, 0, 0, 0)', '0px'])), `${label}: items are set apart by one thin soft rule, with no boxes, shadows or backgrounds`);
+				const titleSizes = kind => [...new Set(state.items.filter(item => item.kind.startsWith(kind)).map(item => item.titleStyle[2]))];
+				const oneSize = (kind, size) => titleSizes(kind).every(value => value === size);
+				check(state.items.every(item => item.titleStyle[0] === 'rgb(23, 23, 23)' && item.titleStyle[1] === '700' && (!item.linkStyle || (item.linkStyle[0] === 'rgb(23, 23, 23)' && item.linkStyle[1] === 'none'))), `${label}: titles in the text color at 700, never blue, not underlined at rest`);
+				check(oneSize('card', width > 640 ? '26.4px' : '19.2px') && oneSize('list', '16.48px'), `${label}: one title size per variant (cards ${titleSizes('card').join(', ') || 'none'}, rows ${titleSizes('list').join(', ') || 'none'})`);
+				check(state.items.every(item => item.descriptions.every(value => equal(value, ['16px', 'rgb(74, 74, 74)'])) && item.meta.every(([kind, size, color, transform]) => size === '13px' && color === 'rgb(100, 100, 100)' && (kind === 'meta' || transform === 'uppercase'))), `${label}: descriptions in the secondary color at 16px; meta small and muted, labels uppercase`);
+				check(state.grids.every(([, display, columns]) => display === 'grid' && columns === (width > 920 ? 2 : 1)) && state.lists.every(([, single]) => single), `${label}: ${state.grids.length} grids in ${width > 920 ? 'two columns' : 'one column'}, ${state.lists.length} lists in a single column`);
+				check(!state.overflow, `${label}: no horizontal overflow`);
+				check((await page.evaluate(sharedHits)).every(Boolean), `${label}: every point of each single-destination item reaches its link`);
+
+				// Page by page: the items each page should show.
+				const own = className => state.items.filter(item => item.own === className);
+				if (name === 'home') {
+					check(own('proof-identity-destination-item').length >= 8 && own('proof-identity-latest-item').length === 3, `${label}: Start Here destinations and three Latest Writing rows are single-destination rows`);
+					check(equal(own('proof-identity-project-item').map(item => [item.title, item.links.map(([text, href]) => [text, href])]), projectCards.slice(0, 3)), `${label}: What I’m Building keeps every project link`);
+				}
+				if (name === 'the-work') {
+					check(own('proof-start-card').length === 2 && own('proof-route-card').length >= 8 && own('proof-feed-item').length >= 4, `${label}: start cards, Browse all writing, problem routes and Recent Published Work are single-destination cards`);
+					check(equal(own('proof-pillar-card').map(item => [item.title, item.links.map(([text]) => text)]), pillarLinks), `${label}: each pillar keeps its three links, in the link row`);
+				}
+				if (name === 'projects') {
+					check(equal(own('proof-project-card').map(item => [item.title, item.links.map(([text, href]) => [text, href])]), projectCards), `${label}: project cards keep every link`);
+					check(own('proof-feed-item').length > 0, `${label}: Project Notes are single-destination cards`);
+				}
+				if (name === 'category') check(equal(own('proof-feed-item').map(item => item.title), [1, 2, 3, 4, 5, 6].map(number => `Articles fixture ${number}`)), `${label}: the six Articles posts are single-destination cards`);
+				if (['not-found', 'search-empty'].includes(name)) check(equal(own('proof-route-card').map(item => item.title), recoveryRoutes), `${label}: six recovery routes are single-destination cards`);
+				if (name === 'series') {
+					check(equal(own('proof-series-previous').concat(own('proof-series-next'), own('proof-series-all')).map(item => [item.title, item.links[0][1]]), [
+						['Recovery Standards fixture 3', site('/recovery-standards-fixture-3/')], ['Recovery Standards fixture 1', site('/recovery-standards-fixture-1/')], ['All Recovery Standards posts (3)', site('/category/recovery-standards/')],
+					]), `${label}: the series block shows the older post, the newer post and the archive with its count`);
+					check(equal(own('proof-series-previous').concat(own('proof-series-next')).map(item => item.meta.map(([kind]) => kind)), [['label'], ['label']]), `${label}: Previous and Next carry their labels`);
+				}
+
+				// Hover anywhere on a single-destination item underlines its title;
+				// keyboard focus shows a ring around the item and underlines the
+				// title; a click away from the title follows the link. The first item
+				// of each pattern on the page whose link stays on the disposable
+				// site: the suite never follows a link off it (the fixture's first
+				// Start Here destination is an off-site Microblog link).
+				const seen = new Set();
+				const indexes = [];
+				const onSite = item => item.links.some(([, href, role]) => role === 'title' && new URL(href).origin === base.origin);
+				state.items.forEach((item, index) => { if (item.kind.endsWith('destination') && !seen.has(item.own) && onSite(item)) { seen.add(item.own); indexes.push(index); } });
+				check(destinations.every(item => seen.has(item.own)), `${label}: every single-destination pattern has an item that links within the site to check`);
+				for (const index of indexes) {
+					const item = page.locator('.proof-item').nth(index);
+					const link = item.locator('.proof-item-title > a.proof-item-link');
+					const own = state.items[index].own;
+					await center(item);
+					const area = await item.boundingBox();
+					await page.mouse.move(area.x + area.width - 6, area.y + area.height - 6);
+					const hover = await link.evaluate(element => [getComputedStyle(element).textDecorationLine, getComputedStyle(element).color, getComputedStyle(element.parentElement, '::after').color]);
+					check(equal(hover, ['underline', 'rgb(23, 23, 23)', 'rgb(23, 23, 23)']), `${label}: hovering a ${own} away from its title underlines the title and darkens the arrow`);
+					await page.mouse.move(0, 0);
+					await link.focus();
+					await page.keyboard.press('Shift+Tab');
+					await page.keyboard.press('Tab');
+					const focus = await link.evaluate(element => {
+						const own = getComputedStyle(element), ring = getComputedStyle(element, '::after');
+						return [element === document.activeElement, element.matches(':focus-visible'), own.outlineStyle, own.textDecorationLine, ring.outlineStyle, ring.outlineWidth, ring.outlineColor, ring.outlineOffset];
+					});
+					check(equal(focus, [true, true, 'none', 'underline', 'solid', '2px', 'rgb(13, 103, 198)', '6px']), `${label}: Tab focus on a ${own} rings the whole item in the link blue and underlines the title`);
+					const capture = `${name}-${own}-${width}`;
+					if (output && javaScriptEnabled && !sharedCaptures.has(capture) && ['proof-identity-latest-item', 'proof-feed-item', 'proof-route-card', 'proof-series-next'].includes(own)) {
+						sharedCaptures.add(capture);
+						// Centered, so the whole ring is in the viewport.
+						await center(item);
+						const ring = await item.boundingBox();
+						const x = Math.max(0, ring.x - 16), y = Math.max(0, ring.y - 16);
+						await page.screenshot({ path: path.join(output, `focus-${capture}.png`), clip: { x, y, width: Math.min(width - x, ring.width + 32), height: Math.min(900 - y, ring.height + 32) } });
+					}
+					await page.keyboard.press('Shift+Tab');
+					const href = await link.getAttribute('href');
+					await center(item);
+					const target = await item.boundingBox();
+					await Promise.all([page.waitForEvent('load'), page.mouse.click(target.x + 6, target.y + target.height - 6)]);
+					check(page.url() === new URL(href, base).href, `${label}: a click on a ${own} away from its title opens ${new URL(href, base).pathname}${new URL(href, base).search}`);
+					await go(route, status);
+				}
+				if (output && javaScriptEnabled) await page.screenshot({ path: path.join(output, `shared-${name}-${width}.png`), fullPage: true });
+			}
+			// The series block at the ends of the series: no Previous on the
+			// oldest post, no Next on the newest.
+			for (const [route, rows] of [
+				['/recovery-standards-fixture-3/', [['proof-series-next', 'Recovery Standards fixture 2'], ['proof-series-all', 'All Recovery Standards posts (3)']]],
+				['/recovery-standards-fixture-1/', [['proof-series-previous', 'Recovery Standards fixture 2'], ['proof-series-all', 'All Recovery Standards posts (3)']]],
+				['/articles-fixture-1/', []],
+			]) {
+				await go(route, 200);
+				const series = await page.evaluate(() => {
+					const nav = document.querySelector('nav.proof-series-nav');
+					const after = (first, second) => !!first && !!second && !!(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+					return nav && {
+						name: nav.getAttribute('aria-label'),
+						rows: [...nav.querySelectorAll('li')].map(row => [row.classList[0], row.querySelector('.proof-item-title').textContent.trim()]),
+						placed: after(document.querySelector('.proof-entry-content'), nav) && after(nav, document.querySelector('.proof-about-writing')) && !document.querySelector('.proof-entry-content').contains(nav),
+						overflow: document.documentElement.scrollWidth > innerWidth,
+					};
+				});
+				const label = `${width} ${route}${mode}`;
+				if (!rows.length) { check(series === null, `${label}: a post outside any series shows no series block`); continue; }
+				check(series.name === 'Recovery Standards series' && equal(series.rows, rows) && series.placed && !series.overflow, `${label}: ${rows[0][0] === 'proof-series-next' ? 'the oldest post has no Previous' : 'the newest post has no Next'}; the block sits between the post content and About This Writing`);
+			}
+			check(errors.length === 0, `${width} shared items${mode}: no browser JavaScript exceptions`);
+			await context.close();
+		}
+	}
+
 	// Smooth in-page scrolling only when the reader has not asked for reduced motion.
 	for (const reducedMotion of ['no-preference', 'reduce']) {
 		const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, reducedMotion });

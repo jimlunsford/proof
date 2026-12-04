@@ -28,16 +28,16 @@ if ( empty( $cards ) && ! $latest_query->have_posts() ) {
 				<h2 id="proof-identity-building-title"><?php esc_html_e( 'What I’m Building', 'proof' ); ?></h2>
 			</div>
 
-			<ul class="proof-identity-project-list">
+			<ul class="proof-identity-project-list proof-item-list">
 				<?php foreach ( $cards as $card ) : ?>
 					<?php $summary = proof_get_project_card_summary( $card ); ?>
-					<li class="proof-identity-project-item">
+					<li class="proof-identity-project-item proof-item proof-item--list proof-item--links">
 						<?php if ( ! empty( $card['title'] ) ) : ?>
-							<h3 class="proof-identity-project-title"><?php echo esc_html( $card['title'] ); ?></h3>
+							<h3 class="proof-identity-project-title proof-item-title"><?php echo esc_html( $card['title'] ); ?></h3>
 						<?php endif; ?>
 
 						<?php if ( '' !== $summary ) : ?>
-							<p class="proof-identity-project-description"><?php echo esc_html( $summary ); ?></p>
+							<p class="proof-identity-project-description proof-item-description"><?php echo esc_html( $summary ); ?></p>
 						<?php endif; ?>
 
 						<?php get_template_part( 'template-parts/projects/card-links', null, array( 'card' => $card ) ); ?>

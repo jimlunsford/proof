@@ -112,7 +112,7 @@ try {
 		proof_latest_check( $expected === proof_latest_ids(), $name . ' must be eligible in publication order.' );
 		$dom = proof_latest_dom( proof_latest_render() );
 		proof_latest_check( min( 3, count( $eligible ) ) === $dom->query( '//li' )->length, 'Render exactly the available posts, capped at the homepage count of three.' );
-		proof_latest_check( $name === $dom->query( '//span[@class="proof-identity-latest-label"]' )->item( 0 )->textContent, 'Use the real category label for ' . $name );
+		proof_latest_check( $name === $dom->query( '//p[@class="proof-identity-latest-label proof-item-label"]' )->item( 0 )->textContent, 'Use the real category label for ' . $name );
 	}
 	proof_latest_check( in_array( $eligible[3], proof_get_home_featured_ids(), true ), 'Projects fixture must also exercise the existing featured-post exclusion.' );
 	proof_latest_check( in_array( $eligible[3], proof_latest_ids(), true ), 'Featured Projects post must remain in Latest Work.' );
@@ -175,15 +175,19 @@ try {
 	$dom = proof_latest_dom( $before_legacy );
 	proof_latest_check( 'Latest Writing' === $dom->query( '//h2' )->item( 0 )->textContent, 'Exact visible heading.' );
 	proof_latest_check( 1 === $dom->query( '//section[@aria-labelledby="proof-identity-latest-work-title"]//h2[@id="proof-identity-latest-work-title"]' )->length, 'Section has an accessible heading.' );
-	$links = $dom->query( '//li/a[@class="proof-identity-latest-link"]' );
+	// 2.3.0: each entry is a shared single-destination row. The post title is
+	// its only link, so the link's accessible name is the post title.
+	$links = $dom->query( '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]/div[@class="proof-identity-latest-copy"]/h3[@class="proof-identity-latest-title proof-item-title"]/a[@class="proof-identity-latest-link proof-item-link"]' );
 	proof_latest_check( 3 === $links->length && 4 === $dom->query( '//a' )->length && 0 === $dom->query( '//a//a' )->length, 'Exactly one accessible link per list entry, plus All writing, without nested anchors.' );
+	proof_latest_check( 1 === $dom->query( '//ul[@class="proof-identity-latest-list proof-item-list"]' )->length && 0 === $dom->query( '//li//a[not(@class="proof-identity-latest-link proof-item-link")]' )->length, 'The shared list holds no link but the post titles.' );
+	proof_latest_check( false === stripos( $before_legacy, 'Read more' ), 'No Read more link.' );
 	proof_latest_check( 1 === $dom->query( '//section/p[@class="proof-identity-build-write-more"]/a[@href="' . proof_get_the_work_url() . '"][.="All writing"]' )->length, 'All writing links to The Work.' );
 	proof_latest_check( array_slice( $expected, 0, 3 ) === array_map( 'intval', wp_list_pluck( proof_get_identity_latest_work_query( proof_get_identity_build_write_count() )->posts, 'ID' ) ), 'The homepage asks the query helper for the three newest posts.' );
 	proof_latest_check( array_slice( $expected, 0, 2 ) === array_map( 'intval', wp_list_pluck( proof_get_identity_latest_work_query( 2 )->posts, 'ID' ) ), 'The query helper takes a count.' );
 	foreach ( array_slice( $expected, 0, 3 ) as $index => $id ) {
 		$link = $links->item( $index );
 		proof_latest_check( get_permalink( $id ) === $link->getAttribute( 'href' ) && $id === url_to_postid( $link->getAttribute( 'href' ) ), 'Link resolves to its actual published post.' );
-		proof_latest_check( get_the_title( $id ) === $dom->query( './/span[@class="proof-identity-latest-title"]', $link )->item( 0 )->textContent, 'Display the published title in query order.' );
+		proof_latest_check( get_the_title( $id ) === $link->textContent && get_the_title( $id ) === $link->parentNode->textContent, 'Display the published title in query order, as the link\'s whole text.' );
 	}
 
 	// Inject hostile filtered values at rendering boundaries, after WP storage sanitization.
@@ -220,7 +224,7 @@ try {
 	remove_filter( 'post_link', $url_filter, 99 );
 	wp_update_post( array( 'ID' => $new_id, 'post_excerpt' => implode( ' ', array_fill( 0, 40, 'word' ) ) ) );
 	$dom = proof_latest_dom( proof_latest_render() );
-	proof_latest_check( implode( ' ', array_fill( 0, 28, 'word' ) ) . '…' === $dom->query( '//span[@class="proof-identity-latest-description"]' )->item( 0 )->textContent, 'Excerpts stay short with a correctly rendered ellipsis.' );
+	proof_latest_check( implode( ' ', array_fill( 0, 28, 'word' ) ) . '…' === $dom->query( '//p[@class="proof-identity-latest-description proof-item-description"]' )->item( 0 )->textContent, 'Excerpts stay short with a correctly rendered ellipsis.' );
 
 	proof_latest_check( $GLOBALS['post'] === $outer_post && get_the_ID() === $page_id, 'Template restores the outer post and template ID.' );
 	proof_latest_check( $GLOBALS['wp_query'] === $outer_query && $GLOBALS['wp_the_query'] === $outer_query && 0 === $outer_query->current_post, 'Secondary loop preserves main query identity and position.' );

@@ -20,8 +20,8 @@ if ( empty( $proof_writing_categories ) ) {
 
 	<div class="proof-route-grid">
 		<?php foreach ( $proof_writing_categories as $proof_writing_category ) : ?>
-			<article class="proof-route-card proof-work-browse-card">
-				<h3><a href="<?php echo esc_url( $proof_writing_category['url'] ); ?>"><?php echo esc_html( $proof_writing_category['name'] ); ?></a></h3>
+			<article class="proof-route-card proof-work-browse-card proof-item proof-item--card proof-item--destination">
+				<h3 class="proof-item-title"><a class="proof-item-link" href="<?php echo esc_url( $proof_writing_category['url'] ); ?>"><?php echo esc_html( $proof_writing_category['name'] ); ?></a></h3>
 				<?php
 				$proof_writing_count = sprintf(
 					/* translators: %s: number of published posts in the category. */
@@ -29,9 +29,9 @@ if ( empty( $proof_writing_categories ) ) {
 					number_format_i18n( $proof_writing_category['count'] )
 				);
 				?>
-				<p class="proof-work-browse-count"><?php echo esc_html( $proof_writing_count ); ?></p>
+				<p class="proof-work-browse-count proof-item-meta"><?php echo esc_html( $proof_writing_count ); ?></p>
 				<?php if ( '' !== $proof_writing_category['description'] ) : ?>
-					<p><?php echo esc_html( $proof_writing_category['description'] ); ?></p>
+					<p class="proof-item-description"><?php echo esc_html( $proof_writing_category['description'] ); ?></p>
 				<?php endif; ?>
 			</article>
 		<?php endforeach; ?>

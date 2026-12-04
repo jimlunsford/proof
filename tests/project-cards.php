@@ -139,5 +139,6 @@ $page = file_get_contents( dirname( __DIR__ ) . '/page-projects.php' );
 check( strpos( $page, 'proof-project-cards' ) < strpos( $page, "'template-parts/site/open-to-work', null, array( 'context' => 'projects' )" ) && strpos( $page, "'template-parts/site/open-to-work'" ) < strpos( $page, 'proof-project-writing' ), 'Projects: Open to Work after the cards and before Project Notes' );
 $writing = strpos( $page, '<section class="proof-project-writing' );
 check( strpos( $page, '<?php else : ?>' ) < strpos( $page, "'template-parts/site/open-to-work'" ) && strrpos( substr( $page, 0, $writing ), '<?php endif; ?>' ) > strpos( $page, "'template-parts/site/open-to-work'" ), 'Projects: Open to Work in the page-one branch only' );
-check( ! preg_match( '#<h3>\s*<(a|\?php if)#', $page ) && false !== strpos( $page, '<h3><?php echo esc_html( $card[\'title\'] ); ?></h3>' ), 'Projects: card titles are plain text' );
+check( ! preg_match( '#<h3\b[^>]*>\s*<(a|\?php if)#', $page ) && false !== strpos( $page, '<h3 class="proof-item-title"><?php echo esc_html( $card[\'title\'] ); ?></h3>' ), 'Projects: card titles are plain text' );
+check( false !== strpos( $page, '<article class="proof-project-card proof-item proof-item--card proof-item--links">' ) && false !== strpos( $build_write, '<li class="proof-identity-project-item proof-item proof-item--list proof-item--links">' ), 'Project cards on both pages are shared multi-link items' );
 echo 'PASS: ' . $checks . " project card, Open to Work and section order checks.\n";

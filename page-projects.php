@@ -41,13 +41,13 @@ get_header();
 
 					<div class="proof-project-grid">
 						<?php foreach ( proof_get_visible_project_cards() as $card ) : ?>
-							<article class="proof-project-card">
+							<article class="proof-project-card proof-item proof-item--card proof-item--links">
 								<?php if ( ! empty( $card['title'] ) ) : ?>
-									<h3><?php echo esc_html( $card['title'] ); ?></h3>
+									<h3 class="proof-item-title"><?php echo esc_html( $card['title'] ); ?></h3>
 								<?php endif; ?>
 
 								<?php if ( ! empty( $card['description'] ) ) : ?>
-									<div class="proof-project-card-description">
+									<div class="proof-project-card-description proof-item-description">
 										<?php echo wp_kses_post( wpautop( $card['description'] ) ); ?>
 									</div>
 								<?php endif; ?>

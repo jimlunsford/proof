@@ -34,6 +34,7 @@ jobs:
           php tests/law-enforcement-category.php
           php tests/projects-pagination-seo.php
           php tests/project-cards.php
+          php tests/shared-items.php
 
   integration:
     name: WordPress/SEO HTTP (${{ matrix.stack }})

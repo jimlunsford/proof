@@ -407,11 +407,6 @@ html:not(.js) .proof-primary-menu {
 	color: var(--proof-muted);
 }
 
-.proof-kicker-linked a {
-	text-decoration: none;
-	color: var(--proof-muted);
-}
-
 .proof-page-title,
 .proof-home-title {
 	margin: 0;
@@ -522,35 +517,181 @@ html:not(.js) .proof-primary-menu {
 	gap: 1rem 1.5rem;
 }
 
-.proof-start-card,
-.proof-route-card,
-.proof-pillar-card,
-.proof-project-card,
 .proof-context-block,
-.proof-feed-item,
 .proof-utility-layout {
 	padding: 0;
 	background: transparent;
 }
 
-.proof-start-card h3,
-.proof-route-card h3,
-.proof-pillar-card h3,
-.proof-project-card h3,
-.proof-feed-title {
-	margin: 0 0 0.55rem;
+.proof-context-block p {
+	margin: 0.65rem 0 0;
+}
+
+/*
+ * 2.3.0: one component for every place to go and everything to read.
+ *
+ * A .proof-item is a card in one of the grids below (.proof-item--card) or a
+ * row in a single column (.proof-item--list), set apart by a thin top rule.
+ * Titles use the text color at weight 700, one size per variant; meta is
+ * small and muted; descriptions use the secondary color at one size.
+ *
+ * A .proof-item--destination goes to one place. Its title is its only link
+ * (.proof-item-link), stretched over the whole item and marked with an arrow.
+ * Hover and focus underline the title, and keyboard focus rings the item.
+ *
+ * A .proof-item--links item has a plain title, and its links sit in the
+ * .proof-project-card-links row below.
+ *
+ * The homepage repeats this block in proof_get_identity_hub_critical_css()
+ * (functions.php); tests/shared-items.php checks that the two match.
+ */
+.proof-item {
+	--proof-item-gap: 0.6rem;
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: var(--proof-item-gap);
+	margin: 0;
+	padding: 1rem 0 0;
+	border-top: 1px solid var(--proof-soft-border);
+	background: transparent;
+	list-style: none;
+	overflow-wrap: break-word;
+}
+
+.proof-item--list {
+	--proof-item-gap: 0.35rem;
+	padding-bottom: 1rem;
+}
+
+.proof-item-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.proof-item-title {
+	margin: 0;
+	color: var(--proof-text);
+	font-weight: 700;
+}
+
+.proof-item--card .proof-item-title {
 	font-size: clamp(1.2rem, 2vw, 1.65rem);
 	line-height: 1.15;
 	letter-spacing: -0.02em;
 }
 
-.proof-start-card p,
-.proof-route-card p,
-.proof-pillar-card p,
-.proof-project-card p,
-.proof-feed-excerpt p,
-.proof-context-block p {
-	margin: 0.65rem 0 0;
+.proof-item--list .proof-item-title {
+	font-size: 1.03rem;
+	line-height: 1.28;
+}
+
+.proof-item--destination .proof-item-title {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	column-gap: 1rem;
+}
+
+.proof-item--destination .proof-item-title::after {
+	content: "\2192";
+	color: var(--proof-muted);
+	font-weight: 700;
+}
+
+.proof-item--destination:hover .proof-item-title::after,
+.proof-item--destination:focus-within .proof-item-title::after {
+	color: var(--proof-text);
+}
+
+.proof-item-link,
+.proof-item-link:hover,
+.proof-item-link:focus {
+	color: var(--proof-text);
+	text-decoration: none;
+}
+
+.proof-item-link::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.proof-item-link:hover,
+.proof-item-link:focus-visible {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.12em;
+}
+
+.proof-item-link:focus-visible {
+	outline: none;
+}
+
+.proof-item-link:focus-visible::after {
+	outline: 2px solid var(--proof-link);
+	outline-offset: 6px;
+}
+
+.proof-item-meta,
+.proof-item-label {
+	margin: 0;
+	color: var(--proof-muted);
+	font-size: 0.8125rem;
+	line-height: 1.45;
+}
+
+.proof-item-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1rem;
+}
+
+.proof-item-label {
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.proof-item-description {
+	max-width: 66ch;
+	margin: 0;
+	color: var(--proof-secondary);
+	font-size: 1rem;
+	line-height: 1.6;
+}
+
+.proof-item-description p {
+	margin: 0;
+}
+
+.proof-item-description p + p {
+	margin-top: 0.65em;
+}
+
+.proof-item .proof-project-card-links {
+	margin: 0.2rem 0 0;
+}
+
+/*
+ * A multi-link item's links, in one row below the description: project cards
+ * on the Projects page and in the homepage's What I'm Building column (the
+ * card URL, then the source URL, since 2.2.0) and, since 2.3.0, the pillars on
+ * The Work.
+ */
+.proof-project-card-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 1.25rem;
+	font-size: 1rem;
+	font-weight: 700;
+}
+
+/* Latest Writing keeps this wrapper for anything that targets it; layout ignores it. */
+.proof-identity-latest-copy {
+	display: contents;
 }
 
 .proof-start-grid,
@@ -560,11 +701,6 @@ html:not(.js) .proof-primary-menu {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 1.75rem 2rem;
-}
-
-.proof-pillar-card ul {
-	margin: 1rem 0 0;
-	padding-left: 1.15rem;
 }
 
 .proof-post-feed {
@@ -577,36 +713,12 @@ html:not(.js) .proof-primary-menu {
 	margin-top: 0.5rem;
 }
 
-.proof-feed-item {
-	padding-top: 0.25rem;
-}
-
-.proof-feed-title a {
-	color: var(--proof-text);
-	text-decoration: none;
-}
-
-.proof-feed-title a:hover,
-.proof-feed-title a:focus {
-	color: var(--proof-link);
-}
-
-.proof-feed-meta,
 .proof-post-meta-inline {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.75rem 1.1rem;
 	font-size: 0.85rem;
 	color: var(--proof-muted);
-}
-
-.proof-feed-meta {
-	margin-bottom: 0.85rem;
-}
-
-.proof-read-more {
-	margin-top: 1rem;
-	font-weight: 700;
 }
 
 .proof-single-layout {
@@ -714,6 +826,11 @@ html:not(.js) .proof-primary-menu {
 	margin-top: 0.35rem;
 }
 
+/* 2.3.0: previous and next inside a series, between the post content and About This Writing. */
+.proof-series-nav {
+	margin-top: 2rem;
+}
+
 .proof-post-footer-block {
 	margin-top: 2rem;
 	padding-top: 1.25rem;
@@ -803,22 +920,6 @@ html:not(.js) .proof-primary-menu {
 	margin-bottom: 0;
 }
 
-.proof-project-card-description p:first-child {
-	margin-top: 0;
-}
-
-/*
- * Since 2.2.0 a card title is plain text. Its links (the card URL, then the
- * source URL) sit in one row below the description, on the Projects page and
- * in the homepage's What I'm Building column.
- */
-.proof-project-card-links {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.35rem 1.25rem;
-	font-weight: 700;
-}
-
 .proof-projects-copy {
 	width: 100%;
 }
@@ -856,13 +957,6 @@ html:not(.js) .proof-primary-menu {
 
 .proof-work-page > .proof-entry-content:first-of-type {
 	border-top: 0;
-}
-
-/* Browse all writing reuses the route cards; each card adds its post count. */
-.proof-route-card .proof-work-browse-count {
-	margin-top: 0;
-	color: var(--proof-muted);
-	font-size: 0.85rem;
 }
 
 
@@ -1286,39 +1380,12 @@ html:not(.js) .proof-primary-menu {
 	color: var(--proof-text);
 }
 
-.proof-current-work-card-link,
-.proof-follow-along-card-link {
-	font-weight: 700;
-}
-
 /* Design system polish. */
-.proof-start-card,
-.proof-route-card,
-.proof-pillar-card,
-.proof-project-card,
-.proof-feed-item {
-	border-top: 1px solid var(--proof-soft-border);
-	padding-top: 1rem;
-}
-
 .proof-context-block {
 	border-top: 1px solid var(--proof-soft-border);
 	padding-top: 1rem;
 }
 
-.proof-start-card h3,
-.proof-route-card h3,
-.proof-pillar-card h3,
-.proof-project-card h3,
-.proof-feed-title {
-	font-weight: 700;
-}
-
-.proof-start-card p,
-.proof-route-card p,
-.proof-pillar-card p,
-.proof-project-card p,
-.proof-feed-excerpt p,
 .proof-context-block p,
 .proof-section-intro,
 .proof-home-intro,
@@ -1470,14 +1537,6 @@ html:not(.js) .proof-primary-menu {
 	line-height: 1.62;
 }
 
-.proof-identity-link-list {
-	display: grid;
-	gap: 0.7rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
 .proof-identity-social-list {
 	display: flex;
 	flex-wrap: wrap;
@@ -1487,143 +1546,10 @@ html:not(.js) .proof-primary-menu {
 	list-style: none;
 }
 
-.proof-identity-destination-item,
 .proof-identity-social-item {
 	margin: 0;
 	padding: 0;
 	list-style: none;
-}
-
-.proof-identity-destination-link {
-	position: relative;
-	display: grid;
-	gap: 0.4rem;
-	padding: 1rem 2.35rem 1rem 1rem;
-	border: 1px solid var(--proof-soft-border);
-	background: var(--proof-surface);
-	color: var(--proof-text);
-	text-decoration: none;
-}
-
-.proof-identity-destination-link::after {
-	content: "\2192";
-	position: absolute;
-	top: 1rem;
-	right: 1rem;
-	font-weight: 700;
-	color: var(--proof-muted);
-}
-
-.proof-identity-destination-link:hover,
-.proof-identity-destination-link:focus {
-	border-color: var(--proof-text);
-	color: var(--proof-link);
-}
-
-.proof-identity-destination-link:hover::after,
-.proof-identity-destination-link:focus::after {
-	color: var(--proof-link);
-}
-
-.proof-identity-destination-title {
-	display: block;
-	font-weight: 700;
-	line-height: 1.22;
-}
-
-.proof-identity-destination-description {
-	display: block;
-	max-width: 66ch;
-	margin: 0;
-	font-size: 0.96rem;
-	line-height: 1.55;
-	color: var(--proof-secondary);
-}
-
-.proof-identity-destination-link:hover .proof-identity-destination-description,
-.proof-identity-destination-link:focus .proof-identity-destination-description {
-	color: var(--proof-text);
-}
-
-.proof-identity-latest-list {
-	margin: 0;
-	padding: 0;
-	border-top: 1px solid var(--proof-soft-border);
-	list-style: none;
-}
-
-.proof-identity-latest-item {
-	margin: 0;
-	padding: 0;
-	border-bottom: 1px solid var(--proof-soft-border);
-	list-style: none;
-}
-
-/* Since 2.2.0 the list is a column of Build / Write, so its label sits above the title at every width. */
-.proof-identity-latest-link {
-	position: relative;
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 0.3rem;
-	padding: 1rem 2.35rem 1rem 0.15rem;
-	color: var(--proof-text);
-	text-decoration: none;
-}
-
-.proof-identity-latest-link::after {
-	content: "\2192";
-	position: absolute;
-	top: 50%;
-	right: 0.15rem;
-	transform: translateY(-50%);
-	font-weight: 700;
-	color: var(--proof-muted);
-}
-
-.proof-identity-latest-label {
-	display: block;
-	color: var(--proof-muted);
-	font-size: 0.76rem;
-	font-weight: 700;
-	line-height: 1.25;
-	letter-spacing: 0.075em;
-	text-transform: uppercase;
-}
-
-.proof-identity-latest-copy {
-	display: grid;
-	gap: 0.28rem;
-	min-width: 0;
-}
-
-.proof-identity-latest-title {
-	display: block;
-	font-size: 1.03rem;
-	font-weight: 700;
-	line-height: 1.28;
-}
-
-.proof-identity-latest-description {
-	display: block;
-	max-width: 62ch;
-	color: var(--proof-secondary);
-	font-size: 0.94rem;
-	line-height: 1.5;
-}
-
-.proof-identity-latest-link:hover,
-.proof-identity-latest-link:focus {
-	color: var(--proof-link);
-}
-
-.proof-identity-latest-link:hover::after,
-.proof-identity-latest-link:focus::after {
-	color: var(--proof-link);
-}
-
-.proof-identity-latest-link:hover .proof-identity-latest-description,
-.proof-identity-latest-link:focus .proof-identity-latest-description {
-	color: var(--proof-text);
 }
 
 /*
@@ -1638,41 +1564,6 @@ html:not(.js) .proof-primary-menu {
 	grid-auto-columns: minmax(0, 1fr);
 	column-gap: 2.5rem;
 	overflow-wrap: break-word;
-}
-
-.proof-identity-project-list {
-	margin: 0;
-	padding: 0;
-	border-top: 1px solid var(--proof-soft-border);
-	list-style: none;
-}
-
-.proof-identity-project-item {
-	margin: 0;
-	padding: 1rem 0.15rem;
-	border-bottom: 1px solid var(--proof-soft-border);
-	list-style: none;
-}
-
-.proof-identity-project-title {
-	margin: 0;
-	color: var(--proof-text);
-	font-size: 1.03rem;
-	font-weight: 700;
-	line-height: 1.28;
-}
-
-.proof-identity-project-description {
-	max-width: 62ch;
-	margin: 0.28rem 0 0;
-	color: var(--proof-secondary);
-	font-size: 0.94rem;
-	line-height: 1.5;
-}
-
-.proof-identity-project-item .proof-project-card-links {
-	margin: 0.55rem 0 0;
-	font-size: 0.94rem;
 }
 
 .proof-identity-build-write-more {
@@ -1816,20 +1707,8 @@ html:not(.js) .proof-primary-menu {
 		padding-top: 2.3rem;
 	}
 
-	.proof-identity-latest-link {
-		padding: 0.95rem 2.2rem 0.95rem 0;
-	}
-
-	.proof-identity-project-item {
-		padding: 0.95rem 0;
-	}
-
 	.proof-identity-image-strip {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.proof-identity-destination-link {
-		padding: 1rem 2.2rem 1rem 1rem;
 	}
 
 	.proof-identity-social-list {

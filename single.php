@@ -32,6 +32,8 @@ get_header();
 						?>
 					</div>
 
+					<?php get_template_part( 'template-parts/post/series-nav' ); ?>
+
 					<?php get_template_part( 'template-parts/post/about-writing' ); ?>
 
 					<?php get_template_part( 'template-parts/post/sources-support' ); ?>
