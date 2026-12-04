@@ -6,7 +6,9 @@ Proof is designed for [JimLunsford.com](https://jimlunsford.com/). The latest so
 
 ## Homepage and Customizer
 
-The homepage is an identity and discovery page. Start Here links direct readers into the site's major areas. Published Books appears after Start Here and before Latest Work. Open to Work follows Latest Work, then optional imagery and Follow.
+The homepage is an identity and discovery page. Start Here links direct readers into the site's major areas. Published Books appears after Start Here and before Latest Writing. Open to Work follows Latest Writing, then optional imagery and Follow.
+
+Since 2.1.0 the homepage shows the same masthead as every other page, above the identity hub. **Appearance > Customize > Homepage: Identity > Hide the normal site header on the front page** (`proof_identity_hide_front_nav`) now defaults to off; before 2.1.0 it defaulted to on. Proof never writes this setting: a site that has not saved it shows the masthead, and a saved value is kept, so a site that saved it on still hides the masthead on the front page only. When it is on, `proof_is_front_header_hidden()` is true, `header.php` skips the masthead, and the body gets the `proof-front-nav-minimal` and `proof-front-header-hidden` classes, which give the identity hub its own top spacing (3.75rem, or 1.7rem at 720px and below) in `theme.css` and the critical CSS. With the masthead shown, the hub keeps its regular top padding (3rem, or 1.9rem at 720px and below).
 
 The opportunities copy and links live in `template-parts/home/opportunities.php`. Employment is the primary message, followed by selected project work, speaking, training, and recovery or rebuilding conversations. Follow defaults to that heading and an empty Contact URL, avoiding a repeated contact link beside the opportunities section. Existing social setting identities and saved overrides remain intact; no database settings are migrated or deleted.
 
@@ -30,6 +32,8 @@ The identity hub's critical CSS (`proof_get_identity_hub_critical_css()` in `fun
 The cover IDs are JimLunsford.com defaults, not portable assets or required IDs for another installation. Before a separately authorized installation, verify the four attachments still exist and inspect saved overrides. Reverting to 2.0.16 restores its two-entry rendering; any new `three` and `four` values remain stored and unused until the newer theme is active again. Preserve theme mods and retain the previous theme package for rollback.
 
 ## Automatic Latest Work
+
+The section's visible heading is "Latest Writing" since 2.1.0. Its code, element IDs (`proof-identity-latest-work-title`), template part (`template-parts/home/latest-work.php`) and setting names keep the Latest Work name.
 
 `proof_get_identity_latest_work_query()` selects up to five published WordPress posts, ordered by original publication date, newest first. Every category, including Projects and featured posts, is eligible. Sticky status and later edits do not override that publication ordering.
 
@@ -65,7 +69,16 @@ Publishing an eligible article changes the selection automatically; unpublishing
 
 ## Navigation and search
 
-The masthead keeps one menu model at every width: the Menu button opens the primary menu as an overlay, Search inside the menu opens the search panel and focuses its field, Escape closes either and returns focus to a visible control, and a click elsewhere closes them. `assets/js/navigation.js` provides this behavior; it has no dependencies and initializes on `DOMContentLoaded`.
+The masthead has two layouts for the primary menu, chosen by `assets/js/navigation.js`, which has no dependencies and initializes on `DOMContentLoaded`:
+
+- **Inline.** Above 640px, a menu without submenus is shown as a row of links with a visible Search button, to the right of the site title. The script adds `is-inline` to `.proof-masthead`, measures the row, and keeps it only if the row ends inside the masthead; otherwise it removes the class before the next paint. It measures again when the window is resized and once fonts have loaded. Until the script runs, the masthead shows the Menu button, so on a slow first visit the links can appear a moment after the page. The links and Search never wrap (`white-space: nowrap`), so a row that does not fit is never shown wrapped onto a second line or over the title. Search is part of the row: if it does not fit, the whole menu moves behind the Menu button.
+- **Menu button disclosure.** A menu with any submenu (the walker prints a nested `ul`), a flat menu that does not fit beside the title, and every menu at 640px and below. The Menu button opens the primary menu as an overlay, and Search inside it opens the search panel.
+
+Whether a flat menu fits depends on the length of its labels, the site title and tagline, and the reader's font and window. With the five planned links (Writing, Books & Frameworks, Projects, About, Work With Jim) and the default tagline, the test browser keeps them inline in windows at least 1,002 pixels wide; narrower windows get the Menu button. Adding a link or lengthening a label or the tagline raises that width, and a submenu always selects the Menu button.
+
+In both layouts, the Search button opens the search panel and focuses its field, Escape closes the menu or the panel and returns focus to a visible control (the inline Search button, otherwise the Menu button), and a click elsewhere closes them. If the window narrows while focus is on an inline link, focus moves to the Menu button. WordPress marks the current page's menu item with `current-menu-item` and `aria-current="page"`; Proof underlines that link in the rule color in every layout.
+
+Edit the menu under **Appearance > Menus** (primary location). Proof does not read the menu's name or item count; only whether it has submenus and whether it fits.
 
 The inline script at the top of `header.php` adds a `js` class to `<html>`. It carries `data-no-optimize="1"` so an optimizer does not defer or combine it. Without that class, the `html:not(.js)` rules in `theme.css` show the menu as a row of links in the masthead's normal flow, hide the Menu and Search buttons, and show a plain Search link to the search page (`/?s=`) in their place. That is what readers see with JavaScript off.
 
@@ -81,7 +94,11 @@ Archive introductions (`.proof-archive-description`: category archives, topic hu
 
 ## The Work
 
-`/the-work/` uses `page-the-work.php`, either through the page slug `the-work` or by assigning the template. Its Recent Published Work list is not paginated, so `inc/the-work-pagination.php` returns a true 404 for `/the-work/page/N/` (N of 2 or more), as `inc/projects-pagination-seo.php` does for invalid Projects pages: no canonical guessing and no redirect. Page one and its canonical are unchanged. The same applies to any page that uses The Work template.
+`/the-work/` uses `page-the-work.php`, either through the page slug `the-work` or by assigning the template.
+
+Since 2.1.0 the page has a "Browse all writing" section after the Start Here cards and before the problem routes, from `template-parts/work/browse-all.php`. `proof_get_writing_categories()` in `inc/helpers.php` lists every category with at least one published post, leaving out the configured Projects category (`proof_projects_writing_category_slug`, `projects` by default) and any categories beneath it, whose posts the Projects page lists. Categories are ordered by published post count, most first, then by name. Each card shows the linked category name, its post count and its description from **Posts > Categories**, as plain text trimmed to 28 words like excerpts; a category without a description shows only its name and count. New categories appear automatically once they have a published post, and a category whose posts are all drafts, scheduled or private stays out. Edit names and descriptions in WordPress, not in the theme. The section uses the route-card grid of the problem routes below it.
+
+Its Recent Published Work list is not paginated, so `inc/the-work-pagination.php` returns a true 404 for `/the-work/page/N/` (N of 2 or more), as `inc/projects-pagination-seo.php` does for invalid Projects pages: no canonical guessing and no redirect. Page one and its canonical are unchanged. The same applies to any page that uses The Work template.
 
 ## Contact
 
@@ -105,7 +122,8 @@ Nested Gutenberg excerpt cleanup excludes known subscription forms and CTAs with
 - `inc/helpers.php`: Shared helpers, excerpts, and content selection.
 - `inc/projects-pagination-seo.php`: Projects-specific metadata and pagination handling.
 - `inc/the-work-pagination.php`: The Work's 404 for nonexistent listing pages.
-- `assets/js/navigation.js`: Menu and search disclosure behavior.
+- `assets/js/navigation.js`: Inline menu fit, and the Menu and search disclosure behavior.
+- `template-parts/work/browse-all.php`: The Work's Browse all writing index.
 - `template-parts/site/recovery-routes.php`: Recovery routes shared by the 404 page and searches without results.
 - `page-resume.php`: Résumé layout and automatic Proof of Work rendering.
 - `template-parts/site/footer-meta.php`: Shared footer links and metadata.

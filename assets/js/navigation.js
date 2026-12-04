@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
+	const masthead = document.querySelector('.proof-masthead');
 	const menuToggle = document.querySelector('.proof-menu-toggle');
 	const nav = document.querySelector('.proof-primary-nav');
 	const navSearchToggle = document.querySelector('.proof-nav-search-link');
@@ -89,4 +90,31 @@ document.addEventListener('DOMContentLoaded', function () {
 			event.preventDefault();
 		}
 	});
+
+	// Above 640px, a menu without submenus shows inline when its links and Search
+	// fit on one line beside the site title. Lay it out inline, measure, and keep
+	// that layout only if nothing overflows; this all happens before the next paint.
+	// Otherwise the Menu button disclosure above stays in use.
+	const wide = window.matchMedia('(min-width: 641px)');
+	const fitMenu = function () {
+		const wasInline = masthead.classList.contains('is-inline');
+		const hadFocus = nav.contains(document.activeElement);
+		masthead.classList.add('is-inline');
+		const fits = wide.matches && nav.getBoundingClientRect().right <= nav.parentElement.getBoundingClientRect().right + 0.5;
+		masthead.classList.toggle('is-inline', fits);
+		if (fits !== wasInline) {
+			closeMenu();
+			if (hadFocus && !fits) {
+				menuToggle.focus();
+			}
+		}
+	};
+
+	if (masthead && !nav.querySelector('ul ul')) {
+		fitMenu();
+		window.addEventListener('resize', fitMenu);
+		if (document.fonts) {
+			document.fonts.ready.then(fitMenu);
+		}
+	}
 });

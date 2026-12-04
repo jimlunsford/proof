@@ -230,6 +230,24 @@ try {
     const searchUrl = new URL('/?s=', server.serverUrl).href;
     check(savedHtml('article').includes(`<a class="proof-nav-search-fallback" href="${searchUrl}">Search</a>`), 'Article: no-JavaScript Search link');
 
+    // 2.1.0: the homepage shows the masthead unless proof_identity_hide_front_nav
+    // is saved as true, and its latest list is headed "Latest Writing".
+    const hasMasthead = label => savedHtml(label).includes('<header id="masthead" class="site-header proof-masthead">');
+    check(hasMasthead('home') && !bodyClasses('home').includes('proof-front-header-hidden') && !bodyClasses('home').includes('proof-front-nav-minimal'), 'Homepage: masthead shown by default');
+    check(savedHtml('home').includes(`<a class="proof-nav-search-fallback" href="${searchUrl}">Search</a>`), 'Homepage: masthead carries the primary navigation');
+    check(savedHtml('home').includes('<h2 id="proof-identity-latest-work-title">Latest Writing</h2>') && !savedHtml('home').includes('>Latest Work</h2>'), 'Homepage: Latest Writing heading keeps its ID');
+    for (const [state, hidden] of [['hidden', true], ['shown', false], ['default', false]]) {
+      const setting = await fixture(server, 'proof_seo_fixture_front_header', [`'${state}'`]);
+      check(setting.registered && setting.default === false, `${state}: Customizer setting proof_identity_hide_front_nav defaults to false`);
+      same(setting.saved, state === 'default' ? null : hidden, `${state}: saved setting value`);
+      await request(server, '/', `home-header-${state}`);
+      same(hasMasthead(`home-header-${state}`), !hidden, `${state}: homepage masthead ${hidden ? 'hidden' : 'shown'}`);
+      same(['proof-front-nav-minimal', 'proof-front-header-hidden'].map(name => bodyClasses(`home-header-${state}`).includes(name)), [hidden, hidden], `${state}: header-hidden body classes`);
+      check(inlineCss(`home-header-${state}`).includes('.proof-front-header-hidden .proof-identity-home{padding-top:3.75rem;}'), `${state}: hidden-header spacing rule still printed`);
+      await request(server, '/unrelated-note/', `article-header-${state}`);
+      check(hasMasthead(`article-header-${state}`), `${state}: other pages keep the masthead`);
+    }
+
     // A search without results offers the 404 page's search form and recovery routes.
     same((await request(server, '/proof-missing-fixture/', 'not-found')).status, 404, 'Unknown address: HTTP 404');
     const noMatch = await request(server, '/?s=proof-no-match-fixture', 'search-no-results');
@@ -330,6 +348,37 @@ try {
     same(resumeFeed.status, 'PASS', 'Resume feed publication transitions and eligibility');
     check(resumeFeed.checks >= 20, 'Resume feed exercises filtering, replacement, excerpts, and empty results');
     console.log(`PASS: ${resumeFeed.checks} real WordPress resume feed checks.`);
+
+    // 2.1.0: The Work's "Browse all writing" index. Its categories are added last
+    // so no earlier listing or archive above changes.
+    const writing = await fixture(server, 'proof_seo_fixture_add_writing_categories');
+    const writingIndex = await fixture(server, 'proof_seo_fixture_writing_index');
+    same(writingIndex.status, 'PASS', 'Writing index: real WordPress selection, order, cleanup and escaping');
+    check(writingIndex.checks >= 17, 'Writing index: exercises order, exclusions, descriptions, configuration and escaping');
+    console.log(`PASS: ${writingIndex.checks} real WordPress writing index checks.`);
+    const expectedIndex = [
+      ['Law Enforcement Corrections', '14 posts'], ['Articles', '3 posts'], ['Discipline Dispatch', '2 posts'],
+      ['Recovery Standards', '2 posts'], ['Notes', '1 post'],
+    ];
+    for (const [route, label] of [['/the-work/', 'the-work-index'], ['/work-template-fixture/', 'work-template-index']]) {
+      same((await request(server, route, label)).status, 200, `${label}: HTTP 200`);
+      const html = savedHtml(label);
+      const section = html.match(/<section class="proof-work-browse proof-block">([\s\S]*?)<\/section>/)?.[1] ?? '';
+      const cards = [...section.matchAll(/<article class="proof-route-card proof-work-browse-card">\s*<h3><a href="([^"]*)">([^<]*)<\/a><\/h3>\s*<p class="proof-work-browse-count">([^<]*)<\/p>\s*(?:<p>([^<]*)<\/p>\s*)?<\/article>/g)]
+        .map(([, href, name, count, description]) => ({ href, name, count, description: description ?? '' }));
+      same((section.match(/<h2>Browse all writing<\/h2>/g) || []).length, 1, `${label}: one Browse all writing heading`);
+      same((section.match(/<article\b/g) || []).length, cards.length, `${label}: every card has a linked h3 name and a count`);
+      same(cards.map(card => [card.name, card.count]), expectedIndex, `${label}: categories with published posts, most first, then by name`);
+      same(cards.map(card => card.href), expectedIndex.map(([name]) => writing.links[name]), `${label}: category archive links`);
+      for (const excluded of ['Projects', 'Project child fixture', 'Empty writing fixture', 'Draft writing fixture', 'Future writing fixture', 'Uncategorized']) {
+        check(!section.includes(`>${excluded}</a>`), `${label}: ${excluded} not listed`);
+      }
+      same(cards[1].description, 'Long-form writing that teaches one idea &amp; its practice.', `${label}: plain-text description`);
+      same(cards[3].description, `Direct writing &amp; standards ${'word '.repeat(24).trim()}&hellip;`, `${label}: stored markup removed and description trimmed`);
+      check(!/<(script|img|form)\b|onerror=|\[mailpoet/i.test(section), `${label}: no stored markup or shortcode in the index`);
+      const order = ['proof-work-start-here', 'proof-work-browse', 'proof-home-problems'].map(name => html.indexOf(`<section class="${name}`));
+      check(order[0] > 0 && order[0] < order[1] && order[1] < order[2], `${label}: index follows Start Here and precedes the problem routes`);
+    }
   } finally { await server[Symbol.asyncDispose](); }
 
   // Run the SAME canonical assertion against the actual original failing tree.

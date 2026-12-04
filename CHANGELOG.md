@@ -1,5 +1,15 @@
 # Proof version history
 
+## 2.1.0
+
+- Show the primary menu inline in the masthead above 640px when the menu has no submenus and its links and a visible Search button fit on one line beside the site title. `navigation.js` lays the row out, measures it before the next paint, and keeps it only if nothing overflows; it measures again when the window is resized and once fonts have loaded. A menu with submenus, or one that does not fit, keeps the Menu button disclosure, and phones (640px and below) always use the Menu button. The inline Search button opens the existing search panel and focuses its field; Escape closes it and returns focus to Search, and a click elsewhere closes it. Without JavaScript the 2.0.23 in-flow menu is unchanged.
+- Underline the current page's menu item, which WordPress marks with `current-menu-item` and `aria-current="page"`, in the rule color, in every menu mode.
+- Show the masthead on the homepage by default: `proof_identity_hide_front_nav` now defaults to false. Saved values are untouched, and a saved true still hides the masthead with the same spacing as before. Remove CSS that hid parts of the masthead under `proof-front-nav-minimal`; that class is only present when the masthead is not printed, so the rules never matched.
+- Retitle the homepage's Latest Work section "Latest Writing". Its element IDs, setting names and post selection are unchanged.
+- Add "Browse all writing" to The Work, between Start Here and the problem routes. It lists every category with published posts except the configured Projects category and any categories beneath it, each with its linked name, post count and description (plain text, trimmed to 28 words like excerpts), most posts first and then by name. It reuses the route cards; a new category appears once it has a published post.
+- Extend the disposable tests. The browser fixture's primary menu is now a 23-item menu with submenus, like the live menu, and a cookie selects a five-link flat menu like the planned one. New checks cover header modes at six widths, inline Search and keyboard order, resizing, current-page marking, the no-JavaScript layout for both menus, the homepage header setting, the Latest Writing heading and the writing index.
+- Pull request open for review; not merged or deployed.
+
 ## 2.0.23
 
 - Without JavaScript, show the primary menu as a row of links in the masthead's normal flow instead of an open overlay that could cover the title. Hide the Menu and Search buttons, which need JavaScript, and add a plain Search link to the search page (`/?s=`) in their place. If `navigation.js` fails to load, the head script removes the `js` class so readers get the same layout. With JavaScript the menu works as before.

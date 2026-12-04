@@ -228,6 +228,14 @@ function proof_get_contact_url() {
 	return home_url( '/contact-jim-lunsford/' );
 }
 
+/**
+ * Whether the front page hides the site masthead. Since 2.1.0 the setting
+ * defaults to false, so the homepage shows the masthead unless it is set.
+ */
+function proof_is_front_header_hidden() {
+	return is_front_page() && (bool) get_theme_mod( 'proof_identity_hide_front_nav', false );
+}
+
 function proof_get_identity_name() {
 	$default = 'Jim Lunsford';
 	return trim( get_theme_mod( 'proof_identity_name', $default ) );
@@ -946,6 +954,56 @@ function proof_get_problem_routes() {
 	unset( $route );
 
 	return array_values( $routes );
+}
+
+/**
+ * The Work's "Browse all writing" index: every category with published posts,
+ * except the configured Projects category and any categories beneath it. Most
+ * posts first, then by name. New categories appear once they have a post.
+ *
+ * @return array[] Each entry has name, url, description (plain text, trimmed
+ *                 like excerpts) and count (the category's published posts).
+ */
+function proof_get_writing_categories() {
+	$args = array(
+		'taxonomy'     => 'category',
+		'hide_empty'   => true,
+		'hierarchical' => false,
+	);
+
+	$projects = get_category_by_slug( proof_get_projects_writing_category_slug() );
+	if ( $projects instanceof WP_Term ) {
+		$args['exclude_tree'] = array( (int) $projects->term_id );
+	}
+
+	$terms = get_terms( $args );
+	if ( is_wp_error( $terms ) || empty( $terms ) ) {
+		return array();
+	}
+
+	usort(
+		$terms,
+		function ( $a, $b ) {
+			if ( (int) $a->count !== (int) $b->count ) {
+				return (int) $b->count - (int) $a->count;
+			}
+
+			$by_name = strnatcasecmp( $a->name, $b->name );
+			return 0 !== $by_name ? $by_name : (int) $a->term_id - (int) $b->term_id;
+		}
+	);
+
+	$categories = array();
+	foreach ( $terms as $term ) {
+		$categories[] = array(
+			'name'        => $term->name,
+			'url'         => get_category_link( $term ),
+			'description' => wp_trim_words( proof_clean_excerpt_source( $term->description ), 28, '&hellip;' ),
+			'count'       => (int) $term->count,
+		);
+	}
+
+	return $categories;
 }
 
 function proof_get_lane_data() {

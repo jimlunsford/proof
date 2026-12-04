@@ -173,7 +173,7 @@ try {
 	proof_latest_check( $before_legacy === proof_latest_render(), 'A saved blank heading cannot hide Latest Work.' );
 
 	$dom = proof_latest_dom( $before_legacy );
-	proof_latest_check( 'Latest Work' === $dom->query( '//h2' )->item( 0 )->textContent, 'Exact visible heading.' );
+	proof_latest_check( 'Latest Writing' === $dom->query( '//h2' )->item( 0 )->textContent, 'Exact visible heading.' );
 	proof_latest_check( 1 === $dom->query( '//section[@aria-labelledby="proof-identity-latest-work-title"]//h2[@id="proof-identity-latest-work-title"]' )->length, 'Section has an accessible heading.' );
 	$links = $dom->query( '//li/a[@class="proof-identity-latest-link"]' );
 	proof_latest_check( 5 === $links->length && 5 === $dom->query( '//a' )->length && 0 === $dom->query( '//a//a' )->length, 'Exactly one accessible link per list entry, without nested anchors.' );
