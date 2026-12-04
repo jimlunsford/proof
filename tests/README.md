@@ -12,7 +12,7 @@ Proof has quick offline checks and deeper disposable WordPress integration and b
 | Law Enforcement, offline | `php tests/law-enforcement-category.php` | Stubbed category query and template contracts |
 | Projects pagination/SEO, offline | `php tests/projects-pagination-seo.php` | Route mapping and metadata transformations using fixture arrays |
 | Project cards, offline | `php tests/project-cards.php` | Card defaults and keys, source URLs, link labels and accessible names, visible-card selection, the shared Open to Work part, and template order |
-| Latest Work, WordPress | `PROOF_TEST_WP_ROOT=/path/to/disposable/wordpress php tests/homepage-latest-work.php` | Actual post selection, publication dates, featured/sticky behavior, statuses, query restoration, the query helper's count |
+| Latest Writing, WordPress | `PROOF_TEST_WP_ROOT=/path/to/disposable/wordpress php tests/homepage-latest-writing.php` | Actual post selection, publication dates, featured/sticky behavior, statuses, query restoration, the query helper's count |
 | Excerpts, WordPress | `PROOF_TEST_WP_ROOT=/path/to/disposable/wordpress php tests/excerpts.php` | Password access, public summaries, nested Gutenberg blocks, shortcode handling |
 | Résumé feed, WordPress | `npm --prefix tests/seo-integration test` | Automatic four-article selection, publication transitions, eligibility, excerpts, and outer-loop preservation within the HTTP runner |
 | WordPress + SEO Framework HTTP | `npm --prefix tests/seo-integration test` | Real HTTP status, canonical, robots, Open Graph, schema, redirects, membership, The Work pagination 404s, search recovery routes, page-scoped CSS and body classes, the homepage header setting, The Work's writing index, the project card source URL setting, Build / Write, and Open to Work on Projects |
@@ -45,11 +45,11 @@ The test-only `wp-config.php` must establish:
 The suites refuse to run when that flag is absent, the environment is not local, the Proof checkout is not active, or existing content is present. They create and remove synthetic posts, categories, and other test state in that **disposable database**.
 
 ```sh
-PROOF_TEST_WP_ROOT=/absolute/path/to/disposable/wordpress php tests/homepage-latest-work.php
+PROOF_TEST_WP_ROOT=/absolute/path/to/disposable/wordpress php tests/homepage-latest-writing.php
 PROOF_TEST_WP_ROOT=/absolute/path/to/disposable/wordpress php tests/excerpts.php
 ```
 
-The Latest Work suite (the section is headed "Latest Writing" since 2.1.0) covers publication order, featured and sticky posts, category eligibility, unpublished statuses, live query restoration, saved legacy settings, and rendering. Since 2.2.0 it renders the three posts that Build / Write's Latest Writing column shows, with its All writing link, and checks that the query helper takes a count and still selects five when given none.
+The Latest Writing suite (`tests/homepage-latest-writing.php`, named `homepage-latest-work.php` before 2.3.0, when the template it renders was renamed) covers publication order, featured and sticky posts, category eligibility, unpublished statuses, live query restoration, saved legacy settings, and rendering. Since 2.2.0 it renders the three posts that Build / Write's Latest Writing column shows, with its All writing link, and checks that the query helper takes a count and still selects five when given none.
 
 The excerpt suite covers missing, incorrect, and valid native password cookies; public excerpts; relevant listing surfaces; protected deck/source fields; nested block filtering; safe shortcode removal; and presentation escaping.
 

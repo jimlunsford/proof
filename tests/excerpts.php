@@ -101,14 +101,14 @@ try {
 	$hub_page = proof_excerpt_fixture( array( 'post_type' => 'page', 'post_name' => 'identity-rebuild-after-addiction' ) );
 	$posts_query = array( 'post_type' => 'post', 'post_status' => 'publish', 'post__in' => array( $protected, $public ) );
 	$surfaces = array(
-		'Latest Work' => array( 'template-parts/home/latest-work.php', array( 'page_id' => $projects_page ) ),
+		'Latest Writing' => array( 'template-parts/home/latest-writing.php', array( 'page_id' => $projects_page ) ),
 		'category' => array( 'category.php', array( 'category_name' => 'excerpt-checks' ) ),
 		'Projects' => array( 'page-projects.php', array( 'page_id' => $projects_page ) ),
 		'generic archive' => array( 'archive.php', $posts_query ),
 		'search' => array( 'search.php', array( 's' => 'Excerpt fixture', 'post_type' => 'post' ) ),
 		'curated featured cards' => array( 'template-parts/archive/featured-posts.php', $posts_query, array( 'proof_featured_ids' => array( $protected, $public ) ) ),
 		'topic hub cards' => array( 'templates/template-topic-hub.php', array( 'page_id' => $hub_page ) ),
-		'Recent Published Work' => array( 'template-parts/home/latest-writing.php', $posts_query, array( 'proof_latest_query' => new WP_Query( $posts_query ) ) ),
+		'Recent Published Work' => array( 'template-parts/work/recent-published.php', $posts_query, array( 'proof_latest_query' => new WP_Query( $posts_query ) ) ),
 	);
 	require_once ABSPATH . WPINC . '/class-phpass.php';
 	$hasher = new PasswordHash( 8, true ); // The same cookie format used by wp-login.php's postpass action.
@@ -203,7 +203,7 @@ try {
 	proof_excerpt_check( 'word word word&hellip;' === proof_get_clean_excerpt( $public, 3 ), 'Caller word limit is unchanged' );
 	wp_update_post( array( 'ID' => $public, 'post_excerpt' => 'Readable &amp; useful &lt;img src=x onerror=alert(1)&gt;' ) );
 	proof_excerpt_check( 'Readable & useful' === proof_get_clean_excerpt( $public ), 'Native word trimming removes decoded markup before presentation' );
-	foreach ( array( 'template-parts/home/latest-work.php', 'template-parts/archive/post-feed.php' ) as $path ) {
+	foreach ( array( 'template-parts/home/latest-writing.php', 'template-parts/archive/post-feed.php' ) as $path ) {
 		$html = proof_excerpt_render( $path, array( 'p' => $public ) );
 		proof_excerpt_check( false !== strpos( $html, 'Readable &amp; useful' ) && false === strpos( $html, '<img src=x' ) && false === strpos( $html, 'onerror' ), "$path preserves escaped public presentation" );
 	}

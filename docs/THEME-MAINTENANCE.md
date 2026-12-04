@@ -33,13 +33,13 @@ The cover IDs are JimLunsford.com defaults, not portable assets or required IDs 
 
 ## Build / Write
 
-Since 2.2.0 `template-parts/home/build-write.php` follows the hero with two columns. What I'm Building lists the first three cards of `proof_get_visible_project_cards()`, which are the cards the Projects page shows, in its order. Each shows its title, its description as plain text trimmed to 25 words by `proof_get_project_card_summary()`, and its link row (see Projects below), and the column ends with All projects. Latest Writing is `template-parts/home/latest-work.php`, given the section's query, and ends with All writing, which leads to `proof_get_the_work_url()`. `proof_get_identity_build_write_count()` sets the three.
+Since 2.2.0 `template-parts/home/build-write.php` follows the hero with two columns. What I'm Building lists the first three cards of `proof_get_visible_project_cards()`, which are the cards the Projects page shows, in its order. Each shows its title, its description as plain text trimmed to 25 words by `proof_get_project_card_summary()`, and its link row (see Projects below), and the column ends with All projects. Latest Writing is `template-parts/home/latest-writing.php` (named `latest-work.php` before 2.3.0), given the section's query, and ends with All writing, which leads to `proof_get_the_work_url()`. `proof_get_identity_build_write_count()` sets the three.
 
 Above 880px the columns are equal and side by side, each at least 400px wide in the 880px identity container. At 880px and below they stack, building first. A column with nothing to show is not printed and the other spans the section; with neither, the section is omitted.
 
 ## Automatic Latest Work
 
-The section's visible heading is "Latest Writing" since 2.1.0. Its code, element IDs (`proof-identity-latest-work-title`), template part (`template-parts/home/latest-work.php`) and setting names keep the Latest Work name. Since 2.2.0 it is Build / Write's right-hand column instead of a section after Published Books, and each post's category label sits above its title at every width.
+The section's visible heading is "Latest Writing" since 2.1.0. Its code, element IDs (`proof-identity-latest-work-title`) and setting names keep the Latest Work name. Since 2.3.0 its template part is `template-parts/home/latest-writing.php`; before that it was `template-parts/home/latest-work.php`. Since 2.2.0 it is Build / Write's right-hand column instead of a section after Published Books, and each post's category label sits above its title at every width.
 
 `proof_get_identity_latest_work_query( $count )` selects up to `$count` published WordPress posts (five when no count is given; the homepage asks for three), ordered by original publication date, newest first. Every category, including Projects and featured posts, is eligible. Sticky status and later edits do not override that publication ordering.
 
@@ -106,7 +106,7 @@ Archive introductions (`.proof-archive-description`: category archives, topic hu
 
 Since 2.1.0 the page has a "Browse all writing" section after the Start Here cards and before the problem routes, from `template-parts/work/browse-all.php`. `proof_get_writing_categories()` in `inc/helpers.php` lists every category with at least one published post, leaving out the configured Projects category (`proof_projects_writing_category_slug`, `projects` by default) and any categories beneath it, whose posts the Projects page lists. Categories are ordered by published post count, most first, then by name. Each card shows the linked category name, its post count and its description from **Posts > Categories**, as plain text trimmed to 28 words like excerpts; a category without a description shows only its name and count. New categories appear automatically once they have a published post, and a category whose posts are all drafts, scheduled or private stays out. Edit names and descriptions in WordPress, not in the theme. The section uses the route-card grid of the problem routes below it.
 
-Its Recent Published Work list is not paginated, so `inc/the-work-pagination.php` returns a true 404 for `/the-work/page/N/` (N of 2 or more), as `inc/projects-pagination-seo.php` does for invalid Projects pages: no canonical guessing and no redirect. Page one and its canonical are unchanged. The same applies to any page that uses The Work template.
+Its Recent Published Work list comes from `template-parts/work/recent-published.php`, which was `template-parts/home/latest-writing.php` before 2.3.0. It is not paginated, so `inc/the-work-pagination.php` returns a true 404 for `/the-work/page/N/` (N of 2 or more), as `inc/projects-pagination-seo.php` does for invalid Projects pages: no canonical guessing and no redirect. Page one and its canonical are unchanged. The same applies to any page that uses The Work template.
 
 ## Contact
 
@@ -132,6 +132,8 @@ Nested Gutenberg excerpt cleanup excludes known subscription forms and CTAs with
 - `inc/the-work-pagination.php`: The Work's 404 for nonexistent listing pages.
 - `assets/js/navigation.js`: Inline menu fit, and the Menu and search disclosure behavior.
 - `template-parts/work/browse-all.php`: The Work's Browse all writing index.
+- `template-parts/work/recent-published.php`: The Work's Recent Published Work.
+- `template-parts/home/latest-writing.php`: The homepage's Latest Writing column.
 - `template-parts/site/recovery-routes.php`: Recovery routes shared by the 404 page and searches without results.
 - `page-resume.php`: Résumé layout and automatic Proof of Work rendering.
 - `template-parts/site/footer-meta.php`: Shared footer links and metadata.

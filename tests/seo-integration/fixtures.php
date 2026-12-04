@@ -527,7 +527,7 @@ function proof_seo_fixture_build_write() {
 	$check( array( 'Build write newest 1', 'Build write newest 2', 'Build write newest 3' ) === $texts( $xpath, '//span[@class="proof-identity-latest-title"]' ) && array( 'Notes', 'Notes', 'Notes' ) === $texts( $xpath, '//span[@class="proof-identity-latest-label"]' ), 'post titles and category labels' );
 	$check( array( array( 'All projects', home_url( '/projects/' ) ), array( 'All writing', home_url( '/the-work/' ) ) ) === array_map( function( $link ) { return array( trim( $link->textContent ), $link->getAttribute( 'href' ) ); }, iterator_to_array( $xpath->query( '//p[@class="proof-identity-build-write-more"]/a' ) ) ), 'All projects and All writing links' );
 	$check( $created === array_slice( wp_list_pluck( proof_get_identity_latest_work_query()->posts, 'ID' ), 0, 3 ) && 5 === count( proof_get_identity_latest_work_query()->posts ) && array_slice( $created, 0, 2 ) === wp_list_pluck( proof_get_identity_latest_work_query( 2 )->posts, 'ID' ), 'the query helper selects five by default and takes a count' );
-	$check( 3 === $dom( $render( 'template-parts/home/latest-work' ) )->query( '//li' )->length, 'Latest Writing on its own shows three posts' );
+	$check( 3 === $dom( $render( 'template-parts/home/latest-writing' ) )->query( '//li' )->length, 'Latest Writing on its own shows three posts' );
 
 	// Empty columns are left out; with neither, nothing is printed.
 	$cards_shown = function( $shown ) use ( $cards ) {
@@ -539,7 +539,7 @@ function proof_seo_fixture_build_write() {
 	$cards_shown( true );
 	add_filter( 'posts_pre_query', $no_posts, 10, 2 );
 	$check( array( 'proof-identity-section proof-identity-building' ) === $columns( $dom( $render( 'template-parts/home/build-write' ) ) ), 'without posts, only What I’m Building' );
-	$check( '' === trim( $render( 'template-parts/home/latest-work' ) ), 'Latest Writing on its own prints nothing without posts' );
+	$check( '' === trim( $render( 'template-parts/home/latest-writing' ) ), 'Latest Writing on its own prints nothing without posts' );
 	$cards_shown( false );
 	$check( '' === trim( $render( 'template-parts/home/build-write' ) ), 'without either, no section' );
 	remove_filter( 'posts_pre_query', $no_posts, 10 );

@@ -49,5 +49,5 @@ if ( empty( $cards ) && ! $latest_query->have_posts() ) {
 		</section>
 	<?php endif; ?>
 
-	<?php get_template_part( 'template-parts/home/latest-work', null, array( 'query' => $latest_query ) ); ?>
+	<?php get_template_part( 'template-parts/home/latest-writing', null, array( 'query' => $latest_query ) ); ?>
 </div>

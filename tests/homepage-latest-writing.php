@@ -64,7 +64,7 @@ function proof_latest_ids() {
 
 function proof_latest_render() {
 	ob_start();
-	include dirname( __DIR__ ) . '/template-parts/home/latest-work.php';
+	include dirname( __DIR__ ) . '/template-parts/home/latest-writing.php';
 	return ob_get_clean();
 }
 

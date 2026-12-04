@@ -128,13 +128,13 @@ $at = function( $needle ) use ( $hub ) { $position = strpos( $hub, $needle ); ch
 $hero_end = strpos( $hub, '</section>', $at( 'class="proof-identity-card"' ) );
 check( $hero_end < $at( "'template-parts/home/build-write'" ) && $at( "'template-parts/home/build-write'" ) < $at( 'proof-identity-destinations' ), 'Build / Write follows the hero and precedes Start Here' );
 check( $at( 'proof-identity-destinations' ) < $at( "'template-parts/home/published-books'" ) && $at( "'template-parts/home/published-books'" ) < $at( "'template-parts/site/open-to-work'" ), 'Published Books, then Open to Work' );
-check( false === strpos( $hub, "'template-parts/home/latest-work'" ) && false === strpos( $hub, "'template-parts/home/opportunities'" ), 'No separate Latest Writing or old Open to Work section' );
+check( false === strpos( $hub, "'template-parts/home/latest-writing'" ) && false === strpos( $hub, "'template-parts/home/latest-work'" ) && false === strpos( $hub, "'template-parts/home/opportunities'" ), 'No separate Latest Writing or old Open to Work section' );
 check( 2 === substr_count( $hub, 'class="proof-button proof-button-primary"' ) && false === strpos( $hub, 'proof-button-secondary' ), 'Both hero buttons use the filled primary style' );
 foreach ( array( 'label', 'url' ) as $field ) {
  check( false !== strpos( $hub, 'proof_get_identity_primary_button_' . $field . '()' ) && false !== strpos( $hub, 'proof_get_identity_secondary_button_' . $field . '()' ), 'Hero buttons keep their ' . $field . ' settings' );
 }
 $build_write = file_get_contents( dirname( __DIR__ ) . '/template-parts/home/build-write.php' );
-check( strpos( $build_write, 'proof-identity-building' ) < strpos( $build_write, "'template-parts/home/latest-work'" ), 'Building is the first column' );
+check( strpos( $build_write, 'proof-identity-building' ) < strpos( $build_write, "'template-parts/home/latest-writing'" ), 'Building is the first column' );
 $page = file_get_contents( dirname( __DIR__ ) . '/page-projects.php' );
 check( strpos( $page, 'proof-project-cards' ) < strpos( $page, "'template-parts/site/open-to-work', null, array( 'context' => 'projects' )" ) && strpos( $page, "'template-parts/site/open-to-work'" ) < strpos( $page, 'proof-project-writing' ), 'Projects: Open to Work after the cards and before Project Notes' );
 $writing = strpos( $page, '<section class="proof-project-writing' );
