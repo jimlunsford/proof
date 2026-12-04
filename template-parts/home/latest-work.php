@@ -1,13 +1,18 @@
 <?php
 /**
- * Five newest published posts for the identity hub front page.
+ * Latest Writing: the newest published posts, as the right-hand column of the
+ * homepage's Build / Write section (template-parts/home/build-write.php),
+ * which passes its query. Included on its own, it selects the same number of
+ * posts. The heading keeps its proof-identity-latest-work-title ID.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$latest_work_query = proof_get_identity_latest_work_query();
+$latest_work_query = isset( $args['query'] ) && $args['query'] instanceof WP_Query
+	? $args['query']
+	: proof_get_identity_latest_work_query( proof_get_identity_build_write_count() );
 
 if ( ! $latest_work_query->have_posts() ) {
 	return;
@@ -41,5 +46,7 @@ if ( ! $latest_work_query->have_posts() ) {
 			</li>
 		<?php endwhile; ?>
 	</ul>
+
+	<p class="proof-identity-build-write-more"><a href="<?php echo esc_url( proof_get_the_work_url() ); ?>"><?php esc_html_e( 'All writing', 'proof' ); ?></a></p>
 </section>
 <?php wp_reset_postdata(); ?>

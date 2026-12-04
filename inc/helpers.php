@@ -115,6 +115,11 @@ function proof_get_projects_start_here_url() {
 	return esc_url( get_theme_mod( 'proof_projects_start_here_url', $default ) );
 }
 
+/**
+ * Project card defaults. The keys are persistent setting identities, not
+ * project names: saved values may hold different projects than the keys
+ * suggest. Never rename them.
+ */
 function proof_get_project_card_defaults() {
 	return array(
 		'bonumark_stream' => array(
@@ -123,6 +128,7 @@ function proof_get_project_card_defaults() {
 			'description' => 'A microblog and short-form publishing system for people who want their thoughts, updates, photos, and notes on a site they control instead of trapped inside social networks.',
 			'link_label'  => '',
 			'url'         => '',
+			'source_url'  => '',
 		),
 		'carceris' => array(
 			'enabled'     => true,
@@ -130,6 +136,7 @@ function proof_get_project_card_defaults() {
 			'description' => 'A corrections-focused tool shaped by real jail experience and practical facility needs. It is being built for clear records, usable workflows, accountability, and pressure-tested use.',
 			'link_label'  => '',
 			'url'         => '',
+			'source_url'  => '',
 		),
 		'bonumark' => array(
 			'enabled'     => false,
@@ -137,6 +144,7 @@ function proof_get_project_card_defaults() {
 			'description' => 'A portable publishing system built around Markdown, clean content, ownership, and shared-hosting usability. The goal is clean publishing without unnecessary dependence.',
 			'link_label'  => '',
 			'url'         => '',
+			'source_url'  => '',
 		),
 		'capsarium' => array(
 			'enabled'     => false,
@@ -144,6 +152,7 @@ function proof_get_project_card_defaults() {
 			'description' => 'A configurable, people-centered record and note system for clients, inmates, coaching contacts, referrals, and other human-centered work.',
 			'link_label'  => '',
 			'url'         => '',
+			'source_url'  => '',
 		),
 	);
 }
@@ -157,11 +166,120 @@ function proof_get_project_cards() {
 		$card['description'] = trim( get_theme_mod( 'proof_project_' . $card_key . '_description', $card['description'] ) );
 		$card['link_label']  = trim( get_theme_mod( 'proof_project_' . $card_key . '_link_label', $card['link_label'] ) );
 		$card['url']         = esc_url( get_theme_mod( 'proof_project_' . $card_key . '_url', $card['url'] ) );
+		$card['source_url']  = esc_url( get_theme_mod( 'proof_project_' . $card_key . '_source_url', $card['source_url'] ) );
 	}
 
 	unset( $card );
 
 	return $cards;
+}
+
+/**
+ * The project cards the Projects page shows, in its order: enabled cards with
+ * a title or a description. The homepage's What I'm Building column shows the
+ * first proof_get_identity_build_write_count() of them.
+ *
+ * @param int $limit Most cards to return; 0 returns them all.
+ * @return array[] Cards from proof_get_project_cards(), keyed by card key.
+ */
+function proof_get_visible_project_cards( $limit = 0 ) {
+	$cards = array_filter(
+		proof_get_project_cards(),
+		function( $card ) {
+			return ! empty( $card['enabled'] ) && ( ! empty( $card['title'] ) || ! empty( $card['description'] ) );
+		}
+	);
+	$limit = absint( $limit );
+
+	return $limit ? array_slice( $cards, 0, $limit, true ) : $cards;
+}
+
+/**
+ * Whether a URL is on github.com, where a project's source usually lives.
+ *
+ * @param string $url URL.
+ * @return bool
+ */
+function proof_is_github_url( $url ) {
+	$host = strtolower( (string) wp_parse_url( (string) $url, PHP_URL_HOST ) );
+
+	return in_array( $host, array( 'github.com', 'www.github.com' ), true );
+}
+
+/**
+ * A project card's links, in display order. The card's URL comes first,
+ * labeled with its saved link label, or "Visit site" when that label is
+ * empty. When that URL is on github.com and the card has no source URL, the
+ * fallback label is "Source" instead, because the URL already leads to the
+ * source. The source URL follows, labeled "Source". A link without a URL is
+ * left out, so a card without URLs has no links.
+ *
+ * @param array $card A card from proof_get_project_cards().
+ * @return array[] Each link has url, label (the visible text) and name (the
+ *                 accessible name: the label, then the card title).
+ */
+function proof_get_project_card_links( $card ) {
+	$field = function( $key ) use ( $card ) {
+		return isset( $card[ $key ] ) ? trim( (string) $card[ $key ] ) : '';
+	};
+	$url        = $field( 'url' );
+	$source_url = $field( 'source_url' );
+	$link_label = $field( 'link_label' );
+	$title      = $field( 'title' );
+	$links      = array();
+
+	if ( '' !== $url ) {
+		if ( '' !== $link_label ) {
+			$label = $link_label;
+		} elseif ( '' === $source_url && proof_is_github_url( $url ) ) {
+			$label = __( 'Source', 'proof' );
+		} else {
+			$label = __( 'Visit site', 'proof' );
+		}
+
+		$links[] = array(
+			'url'   => $url,
+			'label' => $label,
+		);
+	}
+
+	if ( '' !== $source_url ) {
+		$links[] = array(
+			'url'   => $source_url,
+			'label' => __( 'Source', 'proof' ),
+		);
+	}
+
+	foreach ( $links as &$link ) {
+		/* translators: 1: link label, such as "Source", 2: project title */
+		$link['name'] = '' !== $title ? sprintf( __( '%1$s: %2$s', 'proof' ), $link['label'], $title ) : $link['label'];
+	}
+
+	unset( $link );
+
+	return $links;
+}
+
+/**
+ * A card description as plain text, trimmed to about 25 words, for the
+ * homepage's What I'm Building column. The Projects page shows it in full.
+ *
+ * @param array $card  A card from proof_get_project_cards().
+ * @param int   $words Word limit.
+ * @return string Plain text, ending in an ellipsis entity when trimmed.
+ */
+function proof_get_project_card_summary( $card, $words = 25 ) {
+	$text = isset( $card['description'] ) ? proof_clean_excerpt_source( $card['description'] ) : '';
+
+	return '' === $text ? '' : wp_trim_words( $text, absint( $words ), '&hellip;' );
+}
+
+/**
+ * How many projects and posts the homepage's Build / Write section shows in
+ * each column.
+ */
+function proof_get_identity_build_write_count() {
+	return 3;
 }
 
 
@@ -554,15 +672,21 @@ function proof_get_identity_published_books() {
 }
 
 /**
- * Homepage Latest Work includes every category and featured post.
- * Keep this separate from the curated exclusions used by other feeds.
+ * Newest published posts for the homepage's Latest Writing column, by
+ * original publication date. Every category and featured post is eligible and
+ * sticky status is ignored. Keep this separate from the curated exclusions
+ * used by other feeds.
+ *
+ * @param int $count Most posts to select. The homepage asks for
+ *                   proof_get_identity_build_write_count() (three).
+ * @return WP_Query
  */
-function proof_get_identity_latest_work_query() {
+function proof_get_identity_latest_work_query( $count = 5 ) {
 	return new WP_Query(
 		array(
 			'post_type'           => 'post',
 			'post_status'         => 'publish',
-			'posts_per_page'      => 5,
+			'posts_per_page'      => max( 1, absint( $count ) ),
 			'orderby'             => 'date',
 			'order'               => 'DESC',
 			'ignore_sticky_posts' => true,

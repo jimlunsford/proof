@@ -807,7 +807,15 @@ html:not(.js) .proof-primary-menu {
 	margin-top: 0;
 }
 
-.proof-project-card-link {
+/*
+ * Since 2.2.0 a card title is plain text. Its links (the card URL, then the
+ * source URL) sit in one row below the description, on the Projects page and
+ * in the homepage's What I'm Building column.
+ */
+.proof-project-card-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 1.25rem;
 	font-weight: 700;
 }
 
@@ -1413,6 +1421,21 @@ html:not(.js) .proof-primary-menu {
 	margin-top: 1.35rem;
 }
 
+/*
+ * 2.2.0: the hero's two buttons share one width: the longer label's above
+ * 720px, half the column each from 641px to 720px, and the full column,
+ * stacked, at 640px and below. A lone button keeps its own width. The
+ * compound selector outranks .proof-identity-actions in the critical CSS,
+ * which prints after this file.
+ */
+.proof-identity-actions.proof-identity-hero-actions {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	width: fit-content;
+	max-width: 100%;
+}
+
 .proof-button-secondary {
 	background: var(--proof-surface);
 	color: var(--proof-text);
@@ -1536,11 +1559,12 @@ html:not(.js) .proof-primary-menu {
 	list-style: none;
 }
 
+/* Since 2.2.0 the list is a column of Build / Write, so its label sits above the title at every width. */
 .proof-identity-latest-link {
 	position: relative;
 	display: grid;
-	grid-template-columns: minmax(7.5rem, 0.26fr) minmax(0, 1fr);
-	gap: 0.45rem 1.2rem;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.3rem;
 	padding: 1rem 2.35rem 1rem 0.15rem;
 	color: var(--proof-text);
 	text-decoration: none;
@@ -1558,7 +1582,6 @@ html:not(.js) .proof-primary-menu {
 
 .proof-identity-latest-label {
 	display: block;
-	padding-top: 0.18rem;
 	color: var(--proof-muted);
 	font-size: 0.76rem;
 	font-weight: 700;
@@ -1601,6 +1624,67 @@ html:not(.js) .proof-primary-menu {
 .proof-identity-latest-link:hover .proof-identity-latest-description,
 .proof-identity-latest-link:focus .proof-identity-latest-description {
 	color: var(--proof-text);
+}
+
+/*
+ * 2.2.0: Build / Write, right after the hero. What I'm Building and Latest
+ * Writing are two equal columns above 880px, where each is at least 400px
+ * wide, and stack at 880px and below, building first. A column with nothing
+ * to show is not printed; the other then spans the section.
+ */
+.proof-identity-build-write {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	column-gap: 2.5rem;
+	overflow-wrap: break-word;
+}
+
+.proof-identity-project-list {
+	margin: 0;
+	padding: 0;
+	border-top: 1px solid var(--proof-soft-border);
+	list-style: none;
+}
+
+.proof-identity-project-item {
+	margin: 0;
+	padding: 1rem 0.15rem;
+	border-bottom: 1px solid var(--proof-soft-border);
+	list-style: none;
+}
+
+.proof-identity-project-title {
+	margin: 0;
+	color: var(--proof-text);
+	font-size: 1.03rem;
+	font-weight: 700;
+	line-height: 1.28;
+}
+
+.proof-identity-project-description {
+	max-width: 62ch;
+	margin: 0.28rem 0 0;
+	color: var(--proof-secondary);
+	font-size: 0.94rem;
+	line-height: 1.5;
+}
+
+.proof-identity-project-item .proof-project-card-links {
+	margin: 0.55rem 0 0;
+	font-size: 0.94rem;
+}
+
+.proof-identity-build-write-more {
+	margin: 1rem 0 0;
+	font-size: 0.94rem;
+	font-weight: 700;
+}
+
+@media (max-width: 880px) {
+	.proof-identity-build-write {
+		grid-auto-flow: row;
+	}
 }
 
 .proof-identity-image-strip {
@@ -1724,18 +1808,20 @@ html:not(.js) .proof-primary-menu {
 		width: 100%;
 	}
 
+	.proof-identity-actions.proof-identity-hero-actions {
+		width: 100%;
+	}
+
 	.proof-identity-section {
 		padding-top: 2.3rem;
 	}
 
 	.proof-identity-latest-link {
-		grid-template-columns: 1fr;
-		gap: 0.3rem;
 		padding: 0.95rem 2.2rem 0.95rem 0;
 	}
 
-	.proof-identity-latest-label {
-		padding-top: 0;
+	.proof-identity-project-item {
+		padding: 0.95rem 0;
 	}
 
 	.proof-identity-image-strip {
@@ -1760,6 +1846,12 @@ html:not(.js) .proof-primary-menu {
 	}
 }
 
+@media (max-width: 640px) {
+	.proof-identity-actions.proof-identity-hero-actions {
+		grid-auto-flow: row;
+	}
+}
+
 @media (max-width: 420px) {
 	.proof-identity-name {
 		font-size: clamp(2.15rem, 14vw, 2.8rem);
@@ -1771,16 +1863,6 @@ html:not(.js) .proof-primary-menu {
 }
 
 /* Projects archive consistency pass. */
-.proof-project-card h3 a {
-	color: var(--proof-text);
-	text-decoration: none;
-}
-
-.proof-project-card h3 a:hover,
-.proof-project-card h3 a:focus {
-	color: var(--proof-link);
-}
-
 .proof-project-writing .proof-section-heading p {
 	color: var(--proof-text);
 }
@@ -1791,6 +1873,27 @@ html:not(.js) .proof-primary-menu {
 
 .proof-project-writing-all a {
 	font-weight: 700;
+}
+
+/*
+ * 2.2.0: Open to Work on page one of Projects, between the cards and Project
+ * Notes. template-parts/site/open-to-work.php supplies the homepage's copy and
+ * links; these rules give them the homepage's spacing and link row.
+ */
+.proof-project-open-to-work .proof-section-heading {
+	margin-bottom: 1.15rem;
+}
+
+.proof-project-open-to-work .proof-section-heading p {
+	max-width: 62ch;
+	margin: 0.65rem 0 0;
+	color: var(--proof-secondary);
+	line-height: 1.62;
+}
+
+.proof-project-open-to-work .proof-identity-actions {
+	align-items: center;
+	gap: 1rem 1.5rem;
 }
 
 /* Resume page. */

@@ -1,6 +1,6 @@
 <?php
 /**
- * Compact book discovery between Start Here and Latest Work.
+ * Compact book discovery between Start Here and Open to Work.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

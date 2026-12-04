@@ -117,6 +117,7 @@ function proof_get_identity_hub_critical_css() {
 		.proof-identity-line{max-width:52ch;margin:.65rem 0 0;font-size:clamp(1.05rem,2.1vw,1.25rem);font-weight:700;line-height:1.33;color:var(--proof-text,#171717);text-wrap:balance;}
 		.proof-identity-bio{max-width:62ch;margin:1.35rem 0 0;color:var(--proof-text,#171717);line-height:1.68;}
 		.proof-identity-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.35rem;}
+		.proof-identity-actions.proof-identity-hero-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:fit-content;max-width:100%;}
 		.proof-identity-section{padding:2.5rem 0 0;}
 		.proof-identity-section-heading{margin-bottom:1.15rem;}
 		.proof-identity-section h2,.proof-identity-section-heading h2{margin:0;font-size:clamp(1.35rem,2.4vw,1.75rem);line-height:1.12;letter-spacing:-.025em;}
@@ -133,12 +134,21 @@ function proof_get_identity_hub_critical_css() {
 		.proof-identity-destination-link:hover .proof-identity-destination-description,.proof-identity-destination-link:focus .proof-identity-destination-description{color:var(--proof-text,#171717);}
 		.proof-identity-latest-list{margin:0;padding:0;border-top:1px solid var(--proof-soft-border,#d7d7cf);list-style:none;}
 		.proof-identity-latest-item{margin:0;padding:0;border-bottom:1px solid var(--proof-soft-border,#d7d7cf);list-style:none;}
-		.proof-identity-latest-link{position:relative;display:grid;grid-template-columns:minmax(7.5rem,.26fr) minmax(0,1fr);gap:.45rem 1.2rem;padding:1rem 2.35rem 1rem .15rem;color:var(--proof-text,#171717);text-decoration:none;}
+		.proof-identity-latest-link{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;padding:1rem 2.35rem 1rem .15rem;color:var(--proof-text,#171717);text-decoration:none;}
 		.proof-identity-latest-link:after{content:"\2192";position:absolute;top:50%;right:.15rem;transform:translateY(-50%);font-weight:700;color:var(--proof-muted,#646464);}
-		.proof-identity-latest-label{display:block;padding-top:.18rem;color:var(--proof-muted,#646464);font-size:.76rem;font-weight:700;line-height:1.25;letter-spacing:.075em;text-transform:uppercase;}
+		.proof-identity-latest-label{display:block;color:var(--proof-muted,#646464);font-size:.76rem;font-weight:700;line-height:1.25;letter-spacing:.075em;text-transform:uppercase;}
 		.proof-identity-latest-copy{display:grid;gap:.28rem;min-width:0;}
 		.proof-identity-latest-title{display:block;font-size:1.03rem;font-weight:700;line-height:1.28;}
 		.proof-identity-latest-description{display:block;max-width:62ch;color:var(--proof-secondary,#4a4a4a);font-size:.94rem;line-height:1.5;}
+		.proof-identity-build-write{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:2.5rem;overflow-wrap:break-word;}
+		.proof-identity-project-list{margin:0;padding:0;border-top:1px solid var(--proof-soft-border,#d7d7cf);list-style:none;}
+		.proof-identity-project-item{margin:0;padding:1rem .15rem;border-bottom:1px solid var(--proof-soft-border,#d7d7cf);list-style:none;}
+		.proof-identity-project-title{margin:0;color:var(--proof-text,#171717);font-size:1.03rem;font-weight:700;line-height:1.28;}
+		.proof-identity-project-description{max-width:62ch;margin:.28rem 0 0;color:var(--proof-secondary,#4a4a4a);font-size:.94rem;line-height:1.5;}
+		.proof-project-card-links{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;font-weight:700;}
+		.proof-identity-project-item .proof-project-card-links{margin:.55rem 0 0;font-size:.94rem;}
+		.proof-identity-build-write-more{margin:1rem 0 0;font-size:.94rem;font-weight:700;}
+		@media (max-width:880px){.proof-identity-build-write{grid-auto-flow:row;}}
 		.proof-identity-image-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;padding:2.5rem 0 0;}
 		.proof-identity-strip-item{aspect-ratio:1;overflow:hidden;border:1px solid var(--proof-soft-border,#d7d7cf);background:var(--proof-surface,#fff);}
 		.proof-identity-strip-image{width:100%!important;height:100%!important;object-fit:cover;display:block;}
@@ -146,7 +156,8 @@ function proof_get_identity_hub_critical_css() {
 		.proof-identity-social h2{margin-bottom:.9rem;}
 		.proof-identity-social-link{display:inline-flex;align-items:center;min-height:2.25rem;padding:.35rem .65rem;border:1px solid var(--proof-soft-border,#d7d7cf);color:var(--proof-text,#171717);font-size:.95rem;font-weight:700;text-decoration:none;background:var(--proof-surface,#fff);}
 		.proof-identity-social-link:hover,.proof-identity-social-link:focus{border-color:var(--proof-text,#171717);color:var(--proof-link,#0d67c6);}
-		@media (max-width:720px){.proof-identity-home{width:min(calc(100% - 2rem),880px);padding-top:1.9rem;padding-bottom:3rem;}.proof-front-header-hidden .proof-identity-home{padding-top:1.7rem;}.proof-identity-card{padding-bottom:2rem;}.proof-identity-profile{grid-template-columns:1fr;justify-items:center;text-align:center;gap:1rem;}.proof-identity-avatar{width:clamp(9.5rem,46vw,11.75rem);margin-left:auto;margin-right:auto;}.proof-identity-copy{width:100%;text-align:center;}.proof-identity-name{font-size:clamp(2.3rem,13vw,3.25rem);}.proof-identity-line{margin-top:.6rem;margin-left:auto;margin-right:auto;font-size:clamp(1.05rem,4.5vw,1.2rem);line-height:1.34;}.proof-identity-bio{margin-top:1.05rem;text-align:left;}.proof-identity-actions{gap:.8rem;}.proof-identity-actions .proof-button{width:100%;}.proof-identity-section{padding-top:2.3rem;}.proof-identity-latest-link{grid-template-columns:1fr;gap:.3rem;padding:.95rem 2.2rem .95rem 0;}.proof-identity-latest-label{padding-top:0;}.proof-identity-image-strip{grid-template-columns:repeat(2,minmax(0,1fr));}.proof-identity-destination-link{padding:1rem 2.2rem 1rem 1rem;}.proof-identity-social-list{display:flex;flex-wrap:wrap;gap:.55rem .65rem;}.proof-identity-social-link{display:inline-flex;width:auto;justify-content:center;min-height:2.15rem;}.proof-footer{padding:1.65rem 0 2.1rem;}.proof-footer-meta{font-size:.88rem;line-height:1.55;}.proof-footer-social,.proof-footer-copyright,.proof-footer-links,.proof-footer-sites,.proof-footer-note{margin:.28rem 0;}}
+		@media (max-width:720px){.proof-identity-home{width:min(calc(100% - 2rem),880px);padding-top:1.9rem;padding-bottom:3rem;}.proof-front-header-hidden .proof-identity-home{padding-top:1.7rem;}.proof-identity-card{padding-bottom:2rem;}.proof-identity-profile{grid-template-columns:1fr;justify-items:center;text-align:center;gap:1rem;}.proof-identity-avatar{width:clamp(9.5rem,46vw,11.75rem);margin-left:auto;margin-right:auto;}.proof-identity-copy{width:100%;text-align:center;}.proof-identity-name{font-size:clamp(2.3rem,13vw,3.25rem);}.proof-identity-line{margin-top:.6rem;margin-left:auto;margin-right:auto;font-size:clamp(1.05rem,4.5vw,1.2rem);line-height:1.34;}.proof-identity-bio{margin-top:1.05rem;text-align:left;}.proof-identity-actions{gap:.8rem;}.proof-identity-actions .proof-button{width:100%;}.proof-identity-actions.proof-identity-hero-actions{width:100%;}.proof-identity-section{padding-top:2.3rem;}.proof-identity-latest-link{padding:.95rem 2.2rem .95rem 0;}.proof-identity-project-item{padding:.95rem 0;}.proof-identity-image-strip{grid-template-columns:repeat(2,minmax(0,1fr));}.proof-identity-destination-link{padding:1rem 2.2rem 1rem 1rem;}.proof-identity-social-list{display:flex;flex-wrap:wrap;gap:.55rem .65rem;}.proof-identity-social-link{display:inline-flex;width:auto;justify-content:center;min-height:2.15rem;}.proof-footer{padding:1.65rem 0 2.1rem;}.proof-footer-meta{font-size:.88rem;line-height:1.55;}.proof-footer-social,.proof-footer-copyright,.proof-footer-links,.proof-footer-sites,.proof-footer-note{margin:.28rem 0;}}
+		@media (max-width:640px){.proof-identity-actions.proof-identity-hero-actions{grid-auto-flow:row;}}
 		@media (max-width:420px){.proof-identity-name{font-size:clamp(2.15rem,14vw,2.8rem);}.proof-identity-line{font-size:1.04rem;}}
 	';
 }
@@ -336,8 +347,9 @@ function proof_customize_register( $wp_customize ) {
 	$wp_customize->add_section(
 		'proof_projects_cards',
 		array(
-			'title'    => __( 'Projects Page: Cards', 'proof' ),
-			'priority' => 36,
+			'title'       => __( 'Projects Page: Cards', 'proof' ),
+			'description' => __( 'The Projects page lists every card with Show Card checked and a title or description. The homepage shows the first three of them beside the latest writing.', 'proof' ),
+			'priority'    => 36,
 		)
 	);
 
@@ -948,7 +960,7 @@ function proof_customize_register( $wp_customize ) {
 				'section'     => 'proof_projects_cards',
 				'label'       => sprintf( __( 'Card %d link label', 'proof' ), $card_number ),
 				'type'        => 'text',
-				'description' => __( 'Optional. Shows only when a URL is also set.', 'proof' ),
+				'description' => __( 'Optional. The text of the link to the card URL, which shows only when the URL is set. Left blank, it reads “Visit site”, or “Source” when the URL is on github.com and the card has no source URL.', 'proof' ),
 			)
 		);
 
@@ -966,6 +978,25 @@ function proof_customize_register( $wp_customize ) {
 				'section' => 'proof_projects_cards',
 				'label'   => sprintf( __( 'Card %d URL', 'proof' ), $card_number ),
 				'type'    => 'url',
+			)
+		);
+
+		// Since 2.2.0. proof_sanitize_url_input() applies esc_url_raw().
+		$wp_customize->add_setting(
+			'proof_project_' . $card_key . '_source_url',
+			array(
+				'default'           => $card['source_url'],
+				'sanitize_callback' => 'proof_sanitize_url_input',
+			)
+		);
+
+		$wp_customize->add_control(
+			'proof_project_' . $card_key . '_source_url',
+			array(
+				'section'     => 'proof_projects_cards',
+				'label'       => sprintf( __( 'Card %d source URL', 'proof' ), $card_number ),
+				'type'        => 'url',
+				'description' => __( 'Optional. Where the source code lives. Shown after the card URL as “Source”.', 'proof' ),
 			)
 		);
 	}

@@ -111,7 +111,7 @@ try {
 		$expected = array_slice( array_reverse( $eligible ), 0, 5 );
 		proof_latest_check( $expected === proof_latest_ids(), $name . ' must be eligible in publication order.' );
 		$dom = proof_latest_dom( proof_latest_render() );
-		proof_latest_check( min( 5, count( $eligible ) ) === $dom->query( '//li' )->length, 'Render exactly the available posts, capped at five.' );
+		proof_latest_check( min( 3, count( $eligible ) ) === $dom->query( '//li' )->length, 'Render exactly the available posts, capped at the homepage count of three.' );
 		proof_latest_check( $name === $dom->query( '//span[@class="proof-identity-latest-label"]' )->item( 0 )->textContent, 'Use the real category label for ' . $name );
 	}
 	proof_latest_check( in_array( $eligible[3], proof_get_home_featured_ids(), true ), 'Projects fixture must also exercise the existing featured-post exclusion.' );
@@ -176,8 +176,11 @@ try {
 	proof_latest_check( 'Latest Writing' === $dom->query( '//h2' )->item( 0 )->textContent, 'Exact visible heading.' );
 	proof_latest_check( 1 === $dom->query( '//section[@aria-labelledby="proof-identity-latest-work-title"]//h2[@id="proof-identity-latest-work-title"]' )->length, 'Section has an accessible heading.' );
 	$links = $dom->query( '//li/a[@class="proof-identity-latest-link"]' );
-	proof_latest_check( 5 === $links->length && 5 === $dom->query( '//a' )->length && 0 === $dom->query( '//a//a' )->length, 'Exactly one accessible link per list entry, without nested anchors.' );
-	foreach ( $expected as $index => $id ) {
+	proof_latest_check( 3 === $links->length && 4 === $dom->query( '//a' )->length && 0 === $dom->query( '//a//a' )->length, 'Exactly one accessible link per list entry, plus All writing, without nested anchors.' );
+	proof_latest_check( 1 === $dom->query( '//section/p[@class="proof-identity-build-write-more"]/a[@href="' . proof_get_the_work_url() . '"][.="All writing"]' )->length, 'All writing links to The Work.' );
+	proof_latest_check( array_slice( $expected, 0, 3 ) === array_map( 'intval', wp_list_pluck( proof_get_identity_latest_work_query( proof_get_identity_build_write_count() )->posts, 'ID' ) ), 'The homepage asks the query helper for the three newest posts.' );
+	proof_latest_check( array_slice( $expected, 0, 2 ) === array_map( 'intval', wp_list_pluck( proof_get_identity_latest_work_query( 2 )->posts, 'ID' ) ), 'The query helper takes a count.' );
+	foreach ( array_slice( $expected, 0, 3 ) as $index => $id ) {
 		$link = $links->item( $index );
 		proof_latest_check( get_permalink( $id ) === $link->getAttribute( 'href' ) && $id === url_to_postid( $link->getAttribute( 'href' ) ), 'Link resolves to its actual published post.' );
 		proof_latest_check( get_the_title( $id ) === $dom->query( './/span[@class="proof-identity-latest-title"]', $link )->item( 0 )->textContent, 'Display the published title in query order.' );
@@ -202,7 +205,7 @@ try {
 	proof_latest_check( false !== strpos( $html, '&lt;img src=x onerror=alert(1)&gt;' ), 'Unsafe title or decoded excerpt markup is escaped.' );
 	proof_latest_check( false !== strpos( $html, '&lt;svg onload=alert(1)&gt;' ), 'Category label is escaped.' );
 	proof_latest_check( 0 === $dom->query( '//img|//svg|//script|//form|//*[@onerror or @onload or @onclick]' )->length, 'No injected elements or event attributes.' );
-	proof_latest_check( 5 === $dom->query( '//a' )->length, 'Excerpt links become plain text.' );
+	proof_latest_check( 4 === $dom->query( '//a' )->length, 'Excerpt links become plain text.' );
 	proof_latest_check( false === strpos( $html, 'Discard form' ) && false === strpos( $html, '[mailpoet_form' ) && false !== strpos( $html, 'Readable &amp; useful' ), 'Existing clean-excerpt helper removes form and shortcode noise.' );
 	remove_filter( 'the_title', $title_filter, 99 );
 	remove_filter( 'get_the_categories', $category_filter, 99 );

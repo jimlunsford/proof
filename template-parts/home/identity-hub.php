@@ -1,6 +1,10 @@
 <?php
 /**
  * Identity hub front page.
+ *
+ * The hero's two buttons are equal doors into building and writing: both use
+ * the filled primary style and share one width above 640px. Build / Write
+ * follows the hero, then Start Here, Published Books and Open to Work.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -43,19 +47,21 @@ $social_links           = proof_get_identity_social_links();
 				<?php endif; ?>
 
 				<?php if ( ( $primary_button_label && $primary_button_url ) || ( $secondary_button_label && $secondary_button_url ) ) : ?>
-					<div class="proof-identity-actions" aria-label="<?php esc_attr_e( 'Primary links', 'proof' ); ?>">
+					<div class="proof-identity-actions proof-identity-hero-actions" aria-label="<?php esc_attr_e( 'Primary links', 'proof' ); ?>">
 						<?php if ( $primary_button_label && $primary_button_url ) : ?>
 							<a class="proof-button proof-button-primary" href="<?php echo esc_url( $primary_button_url ); ?>"><?php echo esc_html( $primary_button_label ); ?></a>
 						<?php endif; ?>
 
 						<?php if ( $secondary_button_label && $secondary_button_url ) : ?>
-							<a class="proof-button proof-button-secondary" href="<?php echo esc_url( $secondary_button_url ); ?>"><?php echo esc_html( $secondary_button_label ); ?></a>
+							<a class="proof-button proof-button-primary" href="<?php echo esc_url( $secondary_button_url ); ?>"><?php echo esc_html( $secondary_button_label ); ?></a>
 						<?php endif; ?>
 					</div>
 				<?php endif; ?>
 			</div>
 		</div>
 	</section>
+
+	<?php get_template_part( 'template-parts/home/build-write' ); ?>
 
 	<?php if ( ! empty( $destinations ) ) : ?>
 		<?php $destinations_heading = proof_get_identity_destinations_heading(); ?>
@@ -83,9 +89,7 @@ $social_links           = proof_get_identity_social_links();
 
 	<?php get_template_part( 'template-parts/home/published-books' ); ?>
 
-	<?php get_template_part( 'template-parts/home/latest-work' ); ?>
-
-	<?php get_template_part( 'template-parts/home/opportunities' ); ?>
+	<?php get_template_part( 'template-parts/site/open-to-work' ); ?>
 
 	<?php if ( ! empty( $gallery_image_ids ) ) : ?>
 		<section class="proof-identity-image-strip" aria-label="<?php esc_attr_e( 'Life and work images', 'proof' ); ?>">

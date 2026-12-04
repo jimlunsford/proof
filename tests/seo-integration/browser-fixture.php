@@ -55,8 +55,38 @@ add_filter('theme_mod_nav_menu_locations', function ($locations) {
 add_filter('theme_mod_proof_identity_hide_front_nav', function ($hidden) {
 	return isset($_COOKIE['proof_fixture_hide_front_nav']) ? true : $hidden;
 });
+// 2.2.0: proof_fixture_no_projects reads every project card as hidden, and
+// proof_fixture_no_posts empties the homepage's secondary queries for posts, so each
+// Build / Write column can be checked alone and the section without either.
+foreach (['bonumark_stream', 'carceris', 'bonumark', 'capsarium'] as $key) {
+	add_filter('theme_mod_proof_project_'.$key.'_enabled', function ($enabled) {
+		return isset($_COOKIE['proof_fixture_no_projects']) ? false : $enabled;
+	});
+}
+add_filter('posts_pre_query', function ($posts, $query) {
+	return isset($_COOKIE['proof_fixture_no_posts']) && is_front_page() && !$query->is_main_query() && 'post' === $query->get('post_type') ? [] : $posts;
+}, 10, 2);
 PHP
 );
+// 2.2.0: the homepage hero buttons as saved on the live site, and four synthetic
+// project cards under the persistent keys, whose saved projects differ from the
+// key names as they do on the live site: a card URL and a source URL, a GitHub
+// card URL alone, no URLs, and a saved link label with a source URL.
+set_theme_mod('proof_identity_primary_button_label','See What I Build');
+set_theme_mod('proof_identity_primary_button_url',home_url('/projects/'));
+set_theme_mod('proof_identity_secondary_button_label','Read What I Write');
+set_theme_mod('proof_identity_secondary_button_url',home_url('/the-work/'));
+$project_cards=[
+ 'bonumark_stream'=>['Fixture Web Application','A synthetic web application card whose description runs past the homepage limit, so the homepage must trim it to about twenty-five words while the Projects page keeps every word of it intact.','','https://webapp.example/','https://github.com/proof-fixture/web-application'],
+ 'carceris'=>['Fixture Browser Game','A synthetic browser game whose only URL is its GitHub repository.','','https://github.com/proof-fixture/browser-game',''],
+ 'bonumark'=>['Fixture Recovery Notes','A synthetic project without any URLs, so it shows no link row.','','',''],
+ 'capsarium'=>['Fixture WordPress Plugin','A synthetic WordPress plugin with a saved link label and a source URL.','Plugin page','https://plugin.example/','https://github.com/proof-fixture/wordpress-plugin'],
+];
+foreach ($project_cards as $key=>[$title,$description,$label,$url,$source]) {
+ foreach (['enabled'=>true,'title'=>$title,'description'=>$description,'link_label'=>$label,'url'=>$url,'source_url'=>$source] as $field=>$value) {
+  set_theme_mod('proof_project_'.$key.'_'.$field,$value);
+ }
+}
 // Contact form styles must follow the Contact address, not page ID 9 (Contact's
 // ID on the live site). Give ID 9 to a different page that carries the same forms.
 $forms = ['post_type'=>'page','post_status'=>'publish','post_content'=>'[proof_fixture_forms]'];
@@ -76,7 +106,8 @@ $pages['the-work']=wp_insert_post(['post_type'=>'page','post_title'=>'The Work',
 for($i=0;$i<14;$i++) {
  wp_insert_post(['post_title'=>'Project fixture '.($i+1),'post_name'=>'project-fixture-'.($i+1),'post_status'=>'publish','post_category'=>[$projects['term_id']],'post_date'=>gmdate('Y-m-d H:i:s',time()-($i+1)*DAY_IN_SECONDS),'post_content'=>'<!-- wp:paragraph --><p>Useful project narrative for the disposable responsive acceptance site. This writing demonstrates the original public summary presentation.</p><!-- /wp:paragraph -->']);
 }
-wp_insert_post(['post_title'=>'Why I Loved the Work','post_name'=>'why-i-loved-the-work','post_status'=>'publish','post_category'=>[$law['term_id']],'post_content'=>'<p>A synthetic law story used only in disposable acceptance.</p>']);
+// Since 2.2.0 an hour old, so the homepage's three newest posts have distinct times.
+wp_insert_post(['post_title'=>'Why I Loved the Work','post_name'=>'why-i-loved-the-work','post_status'=>'publish','post_category'=>[$law['term_id']],'post_date'=>gmdate('Y-m-d H:i:s',time()-HOUR_IN_SECONDS),'post_content'=>'<p>A synthetic law story used only in disposable acceptance.</p>']);
 wp_update_term($law['term_id'],'category',['description'=>'Synthetic stories from years in law enforcement and corrections.']);
 // Writing categories for The Work's Browse all writing index, plus one empty
 // category. Their posts are older than the homepage's five newest, so Latest

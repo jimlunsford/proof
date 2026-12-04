@@ -1,5 +1,17 @@
 # Proof version history
 
+## 2.2.0
+
+- Give the homepage hero's two buttons equal weight. Both use the filled primary style and share one width: side by side above 640px, each as wide as the longer label (half the column each from 641px to 720px), and stacked full width at 640px and below, as before. Their settings (`proof_identity_primary_button_*`, `proof_identity_secondary_button_*`) are unchanged, and Open to Work keeps its buttons.
+- Add Build / Write directly after the hero, before Start Here. "What I’m Building" shows the first three project cards the Projects page shows, in its order: each card's title, its description as plain text trimmed to 25 words, and its links, then "All projects". "Latest Writing" shows the three newest posts in the existing format (category label, title, excerpt), then "All writing", which leads to The Work. The columns sit side by side above 880px and stack at 880px and below, building first. A column with nothing to show is left out and the other spans the section; with neither, the section is omitted.
+- Remove the separate Latest Writing section lower on the homepage; its list is now Build / Write's right-hand column. Its heading text, `proof-identity-latest-work-title` ID, `proof-identity-latest-work` class and template part are kept; the ID now sits above Start Here instead of after Published Books. `proof_get_identity_latest_work_query()` takes a count, which defaults to 5 as before; the homepage asks for 3. Each post's category label now sits above its title at every width.
+- Add a source URL to each project card: `proof_project_{key}_source_url` for the `bonumark_stream`, `carceris`, `bonumark` and `capsarium` cards, sanitized with `esc_url_raw()`, with a Customizer control after the card's URL. Card titles are now plain text. Below the description, a link row shows the card URL, labeled with the card's saved link label, or "Visit site" when that is empty, then the source URL, labeled "Source". When the card URL is on github.com and there is no source URL, its fallback label is "Source". Links without URLs are left out, so a card without URLs has no link row. Each link's accessible name adds the card title, as in "Source: Example". The card keys and saved values are unchanged. Before, the card URL linked the title and appeared in a link row only when a link label was saved.
+- Show Open to Work on page one of Projects, after the project cards and before Project Notes, with the homepage's copy and links (View Résumé, Work With Jim, Contact). Both pages print it from `template-parts/site/open-to-work.php`, which replaces `template-parts/home/opportunities.php`. The homepage section's markup is unchanged.
+- Record that 2.0.23 and 2.1.0 were merged and deployed on December 4, 2026.
+- Move the GitHub Actions workflow to `actions/checkout@v7`, `actions/setup-node@v7` and `actions/upload-artifact@v7`, which run on Node 24 instead of the retiring Node 20.
+- Extend the disposable tests: a new offline suite for card links and the shared Open to Work part; HTTP checks for the new setting, Build / Write markup and empty columns, card link rows and Open to Work on Projects; and browser checks for the hero buttons, Build / Write layout at 390, 1365 and both breakpoints, link labels, Open to Work on both pages, and both pages without JavaScript.
+- Pull request open for review; not merged or deployed.
+
 ## 2.1.0
 
 - Show the primary menu inline in the masthead above 640px when the menu has no submenus and its links and a visible Search button fit on one line beside the site title. `navigation.js` lays the row out, measures it before the next paint, and keeps it only if nothing overflows; it measures again when the window is resized and once fonts have loaded. A menu with submenus, or one that does not fit, keeps the Menu button disclosure, and phones (640px and below) always use the Menu button. The inline Search button opens the existing search panel and focuses its field; Escape closes it and returns focus to Search, and a click elsewhere closes it. Without JavaScript the 2.0.23 in-flow menu is unchanged.
@@ -8,7 +20,7 @@
 - Retitle the homepage's Latest Work section "Latest Writing". Its element IDs, setting names and post selection are unchanged.
 - Add "Browse all writing" to The Work, between Start Here and the problem routes. It lists every category with published posts except the configured Projects category and any categories beneath it, each with its linked name, post count and description (plain text, trimmed to 28 words like excerpts), most posts first and then by name. It reuses the route cards; a new category appears once it has a published post.
 - Extend the disposable tests. The browser fixture's primary menu is now a 23-item menu with submenus, like the live menu, and a cookie selects a five-link flat menu like the planned one. New checks cover header modes at six widths, inline Search and keyboard order, resizing, current-page marking, the no-JavaScript layout for both menus, the homepage header setting, the Latest Writing heading and the writing index.
-- Pull request open for review; not merged or deployed.
+- Merged through [PR #23](https://github.com/jimlunsford/proof/pull/23) and deployed to JimLunsford.com on December 4, 2026.
 
 ## 2.0.23
 
@@ -23,7 +35,7 @@
 - Give searches without results the 404 page's recovery routes, from a template part both templates share, below the existing search form.
 - Key the Contact form styles to a `proof-contact-page-body` class that Proof adds to the page at `/contact-jim-lunsford/`, instead of page ID 9. Contact renders as before, including the 2.0.18 contrast values; forms on other pages are untouched.
 - Extend the disposable HTTP and browser tests to cover each change.
-- Pull request open for review; not merged or deployed.
+- Merged through [PR #22](https://github.com/jimlunsford/proof/pull/22) and deployed to JimLunsford.com on December 4, 2026.
 
 ## 2.0.22
 

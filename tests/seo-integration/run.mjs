@@ -248,6 +248,65 @@ try {
       check(hasMasthead(`article-header-${state}`), `${state}: other pages keep the masthead`);
     }
 
+    // 2.2.0: two equal hero buttons, Build / Write right after the hero, project
+    // card links, and Open to Work on the homepage and on Projects page one.
+    const buildWrite = await fixture(server, 'proof_seo_fixture_build_write');
+    same(buildWrite.status, 'PASS', 'Build / Write: real WordPress settings, links, summaries, selection, rendering and empty states');
+    check(buildWrite.checks >= 50, 'Build / Write: exercises the source URL settings, links, summaries, selection, rendering and empty states');
+    console.log(`PASS: ${buildWrite.checks} real WordPress Build / Write checks.`);
+    const site = route => new URL(route, server.serverUrl).href;
+    const openToWork = (section, heading, id) => `<section class="${section}" aria-labelledby="${id}">\n\t<div class="${heading}">\n\t\t<h2 id="${id}">Open to Work</h2>\n`
+      + '\t\t<p>I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.</p>\n'
+      + '\t\t<p>I’m also open to selected project work, speaking, training, and recovery or rebuilding conversations.</p>\n\t</div>\n\t<div class="proof-identity-actions">\n'
+      + `\t\t<a class="proof-button proof-button-primary" href="${site('/resume/')}">View Résumé</a>\n\t\t<a href="${site('/work-with-jim/')}">Work With Jim</a>\n\t\t<a href="${site('/contact-jim-lunsford/')}">Contact</a>\n\t</div>\n</section>\n`;
+    const cardLinks = html => [...html.matchAll(/<a href="([^"]*)" aria-label="([^"]*)">([^<]*)<\/a>/g)].map(([, href, name, text]) => [text, href, name]);
+    const fixtureLinks = [
+      [['Visit site', 'https://webapp.example/', 'Visit site: Fixture Web Application'], ['Source', 'https://github.com/proof-fixture/web-application', 'Source: Fixture Web Application']],
+      [['Source', 'https://github.com/proof-fixture/browser-game', 'Source: Fixture Browser Game']],
+      [],
+      [['Plugin page', 'https://plugin.example/', 'Plugin page: Fixture WordPress Plugin'], ['Source', 'https://github.com/proof-fixture/wordpress-plugin', 'Source: Fixture WordPress Plugin']],
+    ];
+    same((await request(server, '/', 'home-build-write')).status, 200, 'Build / Write homepage: HTTP 200');
+    const homeHtml = savedHtml('home-build-write');
+    const heroActions = homeHtml.match(/<div class="proof-identity-actions proof-identity-hero-actions" aria-label="Primary links">([\s\S]*?)<\/div>/)?.[1] ?? '';
+    same([...heroActions.matchAll(/<a\b[^>]*>[^<]*<\/a>/g)].map(([tag]) => tag), [
+      `<a class="proof-button proof-button-primary" href="${site('/projects/')}">See What I Build</a>`,
+      `<a class="proof-button proof-button-primary" href="${site('/the-work/')}">Read What I Write</a>`,
+    ], 'Homepage hero: the saved buttons, both in the filled primary style');
+    const homeOrder = ['<section class="proof-identity-card"', '<div class="proof-identity-build-write">', '<section class="proof-identity-section proof-identity-building"',
+      '<section class="proof-identity-section proof-identity-latest-work"', '<section class="proof-identity-section proof-identity-destinations"', '<section class="proof-identity-section proof-identity-opportunities"']
+      .map(marker => homeHtml.indexOf(marker));
+    check(homeOrder.every((position, index) => position > 0 && (index === 0 || position > homeOrder[index - 1])), 'Homepage: hero, Build / Write (building, then writing), Start Here, then Open to Work');
+    const buildWriteHtml = homeHtml.slice(homeOrder[1], homeOrder[4]);
+    same((homeHtml.match(/id="proof-identity-latest-work-title"/g) || []).length, 1, 'Homepage: one Latest Writing section');
+    check(buildWriteHtml.includes('<h2 id="proof-identity-building-title">What I’m Building</h2>') && buildWriteHtml.includes('<h2 id="proof-identity-latest-work-title">Latest Writing</h2>'), 'Build / Write: both column headings, Latest Writing keeping its ID');
+    same([...buildWriteHtml.matchAll(/<li class="proof-identity-project-item">([\s\S]*?)<\/li>/g)].map(([, item]) => [
+      item.match(/<h3 class="proof-identity-project-title">([^<]*)<\/h3>/)?.[1], item.match(/<p class="proof-identity-project-description">([^<]*)<\/p>/)?.[1], cardLinks(item),
+    ]), [
+      ['Fixture Web Application', 'A synthetic web application card with a linked note whose description runs past the homepage limit, so the homepage trims it to twenty-five words while&hellip;', fixtureLinks[0]],
+      ['Fixture Browser Game', 'A synthetic browser game whose only URL is its GitHub repository.', fixtureLinks[1]],
+      ['Fixture Recovery Notes', 'A synthetic project without any URLs.', fixtureLinks[2]],
+    ], 'Build / Write: the first three project cards, descriptions trimmed to 25 words, with their links');
+    same([...buildWriteHtml.matchAll(/<a class="proof-identity-latest-link" href="([^"]*)">/g)].map(([, href]) => href), buildWrite.posts, 'Build / Write: the three newest posts, newest first');
+    same([...buildWriteHtml.matchAll(/<p class="proof-identity-build-write-more"><a href="([^"]*)">([^<]*)<\/a><\/p>/g)].map(([, href, text]) => [text, href]),
+      [['All projects', site('/projects/')], ['All writing', site('/the-work/')]], 'Build / Write: All projects and All writing links');
+    check(homeHtml.includes(openToWork('proof-identity-section proof-identity-opportunities', 'proof-identity-section-heading', 'proof-identity-opportunities-title')), 'Homepage: Open to Work markup exactly as in 2.1.0');
+    for (const rule of ['.proof-identity-actions.proof-identity-hero-actions{display:grid;', '.proof-identity-build-write{display:grid;', '@media (max-width:880px){.proof-identity-build-write{grid-auto-flow:row;}}', '@media (max-width:640px){.proof-identity-actions.proof-identity-hero-actions{grid-auto-flow:row;}}']) {
+      check(inlineCss('home-build-write').includes(rule), `Homepage critical CSS: ${rule}`);
+    }
+    same((await request(server, '/projects/', 'projects-build-write')).status, 200, 'Build / Write Projects page: HTTP 200');
+    const projectsHtml = savedHtml('projects-build-write');
+    same([...projectsHtml.matchAll(/<article class="proof-project-card">([\s\S]*?)<\/article>/g)].map(([, card]) => [card.match(/<h3>([^<]*)<\/h3>/)?.[1], cardLinks(card), (card.match(/<p class="proof-project-card-links">/g) || []).length]),
+      [['Fixture Web Application', fixtureLinks[0], 1], ['Fixture Browser Game', fixtureLinks[1], 1], ['Fixture Recovery Notes', fixtureLinks[2], 0], ['Fixture WordPress Plugin', fixtureLinks[3], 1]],
+      'Projects: plain card titles, each card URL and source URL labeled, no link row without URLs');
+    check(!/<h3>\s*<a\b/.test(projectsHtml) && projectsHtml.includes('trims it to twenty-five words while the Projects page keeps all of it.'), 'Projects: titles are not links and descriptions are not trimmed');
+    const projectsOrder = ['<section class="proof-project-cards proof-block"', openToWork('proof-project-open-to-work proof-block', 'proof-section-heading', 'proof-project-open-to-work-heading'), '<section class="proof-project-writing proof-block"']
+      .map(marker => projectsHtml.indexOf(marker));
+    check(projectsOrder.every((position, index) => position > 0 && (index === 0 || position > projectsOrder[index - 1])), 'Projects page one: Open to Work, with the homepage copy and links, between the cards and Project Notes');
+    same((await request(server, '/projects/page/2/', 'projects-build-write-page-2')).status, 200, 'Build / Write Projects page two: HTTP 200');
+    check(!savedHtml('projects-build-write-page-2').includes('proof-project-open-to-work') && !savedHtml('projects-build-write-page-2').includes('class="proof-project-card"'), 'Projects page two: no cards and no Open to Work');
+    same((await fixture(server, 'proof_seo_fixture_build_write_cleanup')).status, 'PASS', 'Build / Write: fixture posts removed and settings restored');
+
     // A search without results offers the 404 page's search form and recovery routes.
     same((await request(server, '/proof-missing-fixture/', 'not-found')).status, 404, 'Unknown address: HTTP 404');
     const noMatch = await request(server, '/?s=proof-no-match-fixture', 'search-no-results');
@@ -309,6 +368,7 @@ try {
         check(html.includes('>Project Notes</h2>'), `${label}: retained listing`);
         same((html.match(/class="proof-project-card"/g) || []).length, page === 1 ? 4 : 0, `${label}: curated cards`);
         same(html.includes('id="proof-project-cards-heading"'), page === 1, `${label}: curated section`);
+        same(html.includes('<h2 id="proof-project-open-to-work-heading">Open to Work</h2>'), page === 1, `${label}: Open to Work on page one only`);
         same(html.includes('class="proof-archive-description"'), page === 1, `${label}: introduction`);
         const overview = new URL('/projects/', result.url).href;
         same(html.includes(`href="${overview}">Projects overview</a>`), false, `${label}: no extra overview link`);

@@ -408,3 +408,184 @@ function proof_seo_fixture_resume_feed() {
 		update_option( 'sticky_posts', $original_sticky );
 	}
 }
+
+/**
+ * 2.2.0: real-WordPress checks of the project card source URL settings, card
+ * links and summaries, and the homepage's Build / Write section, including its
+ * empty states. On success it leaves the hero buttons as saved on the live
+ * site, four synthetic project cards and the three newest posts in place for
+ * the runner's HTTP checks; proof_seo_fixture_build_write_cleanup() removes them.
+ */
+function proof_seo_fixture_build_write() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || ! empty( $fixture['build_write'] ) ) {
+		throw new RuntimeException( 'Expected the fixture without Build / Write state.' );
+	}
+	$checks = 0;
+	$check  = function( $condition, $message ) use ( &$checks ) {
+		if ( ! $condition ) { throw new RuntimeException( 'Build / Write: ' . $message ); }
+		$checks++;
+	};
+	$render = function( $slug, $args = array() ) {
+		ob_start();
+		get_template_part( $slug, null, $args );
+		return ob_get_clean();
+	};
+	$dom = function( $html ) {
+		$document = new DOMDocument();
+		libxml_use_internal_errors( true );
+		$document->loadHTML( '<?xml encoding="utf-8"?><div>' . $html . '</div>' );
+		libxml_clear_errors();
+		return new DOMXPath( $document );
+	};
+	$texts = function( $xpath, $query ) {
+		return array_map( function( $node ) { return trim( $node->textContent ); }, iterator_to_array( $xpath->query( $query ) ) );
+	};
+	$columns = function( $xpath ) {
+		return array_map( function( $node ) { return $node->getAttribute( 'class' ); }, iterator_to_array( $xpath->query( '//div[@class="proof-identity-build-write"]/section' ) ) );
+	};
+	$card_links = function( $xpath ) {
+		return array_map( function( $item ) use ( $xpath ) {
+			return array_map( function( $link ) { return array( trim( $link->textContent ), $link->getAttribute( 'href' ), $link->getAttribute( 'aria-label' ) ); }, iterator_to_array( $xpath->query( './/p[@class="proof-project-card-links"]/a', $item ) ) );
+		}, iterator_to_array( $xpath->query( '//li[@class="proof-identity-project-item"]' ) ) );
+	};
+
+	// Settings: a source URL beside each card's URL, sanitized with esc_url_raw().
+	require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+	$customizer = new WP_Customize_Manager();
+	proof_customize_register( $customizer );
+	$controls = array_keys( $customizer->controls() );
+	$number   = 0;
+	foreach ( proof_get_project_card_defaults() as $key => $default ) {
+		$number++;
+		$id      = 'proof_project_' . $key . '_source_url';
+		$setting = $customizer->get_setting( $id );
+		$control = $customizer->get_control( $id );
+		$check( $setting && '' === $setting->default && 'proof_sanitize_url_input' === $setting->sanitize_callback, $id . ' is registered, empty by default and sanitized as a URL' );
+		$check( '' === $setting->sanitize( 'javascript:alert(1)' ) && 'https://github.com/proof-fixture/a?x=1&y=2' === $setting->sanitize( 'https://github.com/proof-fixture/a?x=1&y=2' ) && 'http://github.com/proof-fixture/b' === $setting->sanitize( 'github.com/proof-fixture/b' ), $id . ' saves what esc_url_raw() returns' );
+		$check( $control && 'proof_projects_cards' === $control->section && 'url' === $control->type && sprintf( 'Card %d source URL', $number ) === $control->label, $id . ' has a URL control labeled Card ' . $number . ' source URL' );
+		$check( array_search( $id, $controls, true ) === array_search( 'proof_project_' . $key . '_url', $controls, true ) + 1, $id . ' control directly follows the card URL control' );
+		foreach ( array( 'enabled', 'title', 'description', 'link_label', 'url' ) as $field ) {
+			$check( $customizer->get_setting( 'proof_project_' . $key . '_' . $field ), 'proof_project_' . $key . '_' . $field . ' keeps its name' );
+		}
+	}
+	foreach ( array( 'primary', 'secondary' ) as $button ) {
+		foreach ( array( 'label', 'url' ) as $field ) {
+			$id = 'proof_identity_' . $button . '_button_' . $field;
+			$check( $customizer->get_setting( $id ) && $customizer->get_control( $id ), $id . ' keeps its name' );
+		}
+	}
+
+	// The hero as saved on the live site, and four synthetic cards whose saved
+	// projects differ from their key names, as on the live site.
+	$original_mods = get_theme_mods();
+	set_theme_mod( 'proof_identity_primary_button_label', 'See What I Build' );
+	set_theme_mod( 'proof_identity_primary_button_url', home_url( '/projects/' ) );
+	set_theme_mod( 'proof_identity_secondary_button_label', 'Read What I Write' );
+	set_theme_mod( 'proof_identity_secondary_button_url', home_url( '/the-work/' ) );
+	$long  = 'A synthetic <strong>web application</strong> card with a <a href="https://webapp.example/notes/">linked note</a> whose description runs past the homepage limit, so the homepage trims it to twenty-five words while the Projects page keeps all of it.';
+	$cards = array(
+		'bonumark_stream' => array( 'Fixture Web Application', $long, '', 'https://webapp.example/', 'https://github.com/proof-fixture/web-application' ),
+		'carceris'        => array( 'Fixture Browser Game', 'A synthetic browser game whose only URL is its GitHub repository.', '', 'https://github.com/proof-fixture/browser-game', '' ),
+		'bonumark'        => array( 'Fixture Recovery Notes', 'A synthetic project without any URLs.', '', '', '' ),
+		'capsarium'       => array( 'Fixture WordPress Plugin', 'A synthetic plugin with a saved link label & a source URL.', 'Plugin page', 'https://plugin.example/', 'https://github.com/proof-fixture/wordpress-plugin' ),
+	);
+	$save_cards = function() use ( $cards ) {
+		foreach ( $cards as $key => list( $title, $description, $label, $url, $source ) ) {
+			foreach ( array( 'enabled' => true, 'title' => $title, 'description' => $description, 'link_label' => $label, 'url' => $url, 'source_url' => $source ) as $field => $value ) {
+				set_theme_mod( 'proof_project_' . $key . '_' . $field, $value );
+			}
+		}
+	};
+	$save_cards();
+	$saved = proof_get_project_cards();
+	$summary = 'A synthetic web application card with a linked note whose description runs past the homepage limit, so the homepage trims it to twenty-five words while&hellip;';
+	$check( $summary === proof_get_project_card_summary( $saved['bonumark_stream'] ), 'a long description becomes plain text, trimmed to 25 words' );
+	$check( 'A synthetic plugin with a saved link label & a source URL.' === proof_get_project_card_summary( $saved['capsarium'] ) && '' === proof_get_project_card_summary( array( 'description' => '' ) ), 'a short description is unchanged and an empty one stays empty' );
+	$check( array( 'bonumark_stream', 'carceris', 'bonumark' ) === array_keys( proof_get_visible_project_cards( proof_get_identity_build_write_count() ) ), 'the homepage takes the first three cards in Projects page order' );
+
+	// The three newest posts, with distinct publication times.
+	$created = array();
+	foreach ( array( 10, 20, 30 ) as $index => $minutes ) {
+		$created[] = proof_seo_fixture_post( 'Build write newest ' . ( $index + 1 ), 'build-write-newest-' . ( $index + 1 ), $fixture['terms']['notes'], $minutes / ( 24 * 60 ) );
+	}
+	$fixture['build_write'] = array( 'posts' => $created, 'mods' => $original_mods );
+	update_option( 'proof_seo_fixture', $fixture );
+
+	$html  = $render( 'template-parts/home/build-write' );
+	$xpath = $dom( $html );
+	$check( array( 'proof-identity-section proof-identity-building', 'proof-identity-section proof-identity-latest-work' ) === $columns( $xpath ), 'one section: building, then writing' );
+	$check( array( 'What I’m Building', 'Latest Writing' ) === $texts( $xpath, '//section/div[@class="proof-identity-section-heading"]/h2' ) && 1 === substr_count( $html, '<h2 id="proof-identity-latest-work-title">Latest Writing</h2>' ) && 1 === $xpath->query( '//section[@aria-labelledby="proof-identity-building-title"]/div/h2[@id="proof-identity-building-title"]' )->length, 'column headings, Latest Writing keeping its ID' );
+	$check( array( 'Fixture Web Application', 'Fixture Browser Game', 'Fixture Recovery Notes' ) === $texts( $xpath, '//li[@class="proof-identity-project-item"]/h3[@class="proof-identity-project-title"]' ), 'the first three cards' );
+	$check( array( html_entity_decode( $summary ), 'A synthetic browser game whose only URL is its GitHub repository.', 'A synthetic project without any URLs.' ) === $texts( $xpath, '//li[@class="proof-identity-project-item"]/p[@class="proof-identity-project-description"]' ), 'card descriptions, the long one trimmed' );
+	$check( array(
+		array( array( 'Visit site', 'https://webapp.example/', 'Visit site: Fixture Web Application' ), array( 'Source', 'https://github.com/proof-fixture/web-application', 'Source: Fixture Web Application' ) ),
+		array( array( 'Source', 'https://github.com/proof-fixture/browser-game', 'Source: Fixture Browser Game' ) ),
+		array(),
+	) === $card_links( $xpath ) && 2 === $xpath->query( '//p[@class="proof-project-card-links"]' )->length, 'link labels, destinations and accessible names; no link row without URLs' );
+	$check( array_map( 'get_permalink', $created ) === array_map( function( $link ) { return $link->getAttribute( 'href' ); }, iterator_to_array( $xpath->query( '//a[@class="proof-identity-latest-link"]' ) ) ), 'the three newest posts, newest first' );
+	$check( array( 'Build write newest 1', 'Build write newest 2', 'Build write newest 3' ) === $texts( $xpath, '//span[@class="proof-identity-latest-title"]' ) && array( 'Notes', 'Notes', 'Notes' ) === $texts( $xpath, '//span[@class="proof-identity-latest-label"]' ), 'post titles and category labels' );
+	$check( array( array( 'All projects', home_url( '/projects/' ) ), array( 'All writing', home_url( '/the-work/' ) ) ) === array_map( function( $link ) { return array( trim( $link->textContent ), $link->getAttribute( 'href' ) ); }, iterator_to_array( $xpath->query( '//p[@class="proof-identity-build-write-more"]/a' ) ) ), 'All projects and All writing links' );
+	$check( $created === array_slice( wp_list_pluck( proof_get_identity_latest_work_query()->posts, 'ID' ), 0, 3 ) && 5 === count( proof_get_identity_latest_work_query()->posts ) && array_slice( $created, 0, 2 ) === wp_list_pluck( proof_get_identity_latest_work_query( 2 )->posts, 'ID' ), 'the query helper selects five by default and takes a count' );
+	$check( 3 === $dom( $render( 'template-parts/home/latest-work' ) )->query( '//li' )->length, 'Latest Writing on its own shows three posts' );
+
+	// Empty columns are left out; with neither, nothing is printed.
+	$cards_shown = function( $shown ) use ( $cards ) {
+		foreach ( array_keys( $cards ) as $key ) { set_theme_mod( 'proof_project_' . $key . '_enabled', $shown ); }
+	};
+	$no_posts = function( $posts, $query ) { return 'post' === $query->get( 'post_type' ) ? array() : $posts; };
+	$cards_shown( false );
+	$check( array( 'proof-identity-section proof-identity-latest-work' ) === $columns( $dom( $render( 'template-parts/home/build-write' ) ) ), 'without project cards, only Latest Writing' );
+	$cards_shown( true );
+	add_filter( 'posts_pre_query', $no_posts, 10, 2 );
+	$check( array( 'proof-identity-section proof-identity-building' ) === $columns( $dom( $render( 'template-parts/home/build-write' ) ) ), 'without posts, only What I’m Building' );
+	$check( '' === trim( $render( 'template-parts/home/latest-work' ) ), 'Latest Writing on its own prints nothing without posts' );
+	$cards_shown( false );
+	$check( '' === trim( $render( 'template-parts/home/build-write' ) ), 'without either, no section' );
+	remove_filter( 'posts_pre_query', $no_posts, 10 );
+	$save_cards();
+
+	// Hidden cards and cards without a title or description are skipped.
+	set_theme_mod( 'proof_project_bonumark_stream_enabled', false );
+	$check( array( 'Fixture Browser Game', 'Fixture Recovery Notes', 'Fixture WordPress Plugin' ) === $texts( $dom( $render( 'template-parts/home/build-write' ) ), '//h3' ), 'a hidden card leaves and the fourth moves up' );
+	set_theme_mod( 'proof_project_carceris_title', '' );
+	set_theme_mod( 'proof_project_carceris_description', '' );
+	$check( array( 'Fixture Recovery Notes', 'Fixture WordPress Plugin' ) === $texts( $dom( $render( 'template-parts/home/build-write' ) ), '//h3' ), 'a card without a title or description is skipped' );
+	$save_cards();
+
+	// Hostile saved values are escaped or dropped.
+	set_theme_mod( 'proof_project_bonumark_stream_title', '<script>alert(1)</script> & "Co"' );
+	set_theme_mod( 'proof_project_bonumark_stream_description', '<img src=x onerror=alert(1)> Useful &amp; safe [mailpoet_form id="1"]' );
+	set_theme_mod( 'proof_project_bonumark_stream_url', 'javascript:alert(1)' );
+	set_theme_mod( 'proof_project_bonumark_stream_source_url', 'https://github.com/proof-fixture/a?x=1&y=" onclick="alert(1)' );
+	$html  = $render( 'template-parts/home/build-write' );
+	$xpath = $dom( $html );
+	$check( 0 === $xpath->query( '//script|//img|//*[@onerror or @onclick]' )->length && false === strpos( $html, 'javascript:' ) && false === strpos( $html, '[mailpoet' ), 'no injected elements, attributes, protocols or shortcodes' );
+	$check( '<script>alert(1)</script> & "Co"' === $texts( $xpath, '//h3' )[0] && 'Useful & safe' === $texts( $xpath, '//p[@class="proof-identity-project-description"]' )[0], 'title escaped; description reduced to plain text' );
+	$first = $card_links( $xpath )[0];
+	$check( 1 === count( $first ) && 'Source' === $first[0][0] && 0 === strpos( $first[0][1], 'https://github.com/proof-fixture/a?x=1&y=' ) && 'Source: <script>alert(1)</script> & "Co"' === $first[0][2], 'an unsafe card URL is dropped and the source link escaped' );
+	$save_cards();
+	return array(
+		'checks' => $checks,
+		'status' => 'PASS',
+		'posts'  => array_map( 'get_permalink', $created ),
+	);
+}
+
+/** Remove the Build / Write posts and restore the theme settings saved before it. */
+function proof_seo_fixture_build_write_cleanup() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( empty( $fixture['build_write'] ) ) {
+		throw new RuntimeException( 'Expected the Build / Write state.' );
+	}
+	foreach ( $fixture['build_write']['posts'] as $id ) {
+		if ( ! wp_delete_post( $id, true ) ) {
+			throw new RuntimeException( 'Could not remove a disposable Build / Write post.' );
+		}
+	}
+	update_option( 'theme_mods_' . get_option( 'stylesheet' ), $fixture['build_write']['mods'] );
+	$restored = $fixture['build_write']['mods'] === get_theme_mods();
+	unset( $fixture['build_write'] );
+	update_option( 'proof_seo_fixture', $fixture );
+	return array( 'status' => $restored ? 'PASS' : 'FAIL' );
+}

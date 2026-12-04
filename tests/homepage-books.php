@@ -109,7 +109,9 @@ check( $expected_links === proof_get_identity_destination_links(), 'Saved Start 
 $GLOBALS['proof_test_mods'] = array();
 $identity = file_get_contents( dirname( __DIR__ ) . '/template-parts/home/identity-hub.php' );
 check( strpos( $identity, 'proof-identity-destinations' ) < strpos( $identity, "'template-parts/home/published-books'" ), 'Books remain after Start Here' );
-check( strpos( $identity, "'template-parts/home/published-books'" ) < strpos( $identity, "'template-parts/home/latest-work'" ), 'Book template before Latest Work' );
+// 2.2.0: Latest Writing moved into Build / Write, above Start Here; Open to Work follows the books.
+check( strpos( $identity, "'template-parts/home/build-write'" ) < strpos( $identity, 'proof-identity-destinations' ), 'Build / Write, with Latest Writing, before Start Here' );
+check( strpos( $identity, "'template-parts/home/published-books'" ) < strpos( $identity, "'template-parts/site/open-to-work'" ), 'Book template before Open to Work' );
 $css = file_get_contents( dirname( __DIR__ ) . '/assets/css/homepage-books.css' );
 check( false !== strpos( $css, 'grid-template-columns: 112px minmax(0, 1fr)' ), 'Approved desktop book geometry' );
 check( false !== strpos( $css, '@media (max-width: 760px)' ), 'Mobile stacking breakpoint' );
