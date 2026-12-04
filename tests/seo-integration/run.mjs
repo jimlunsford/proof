@@ -191,6 +191,65 @@ try {
     missing(await request(server, `${law}page/2/`, 'law-sole-page2'), true);
     valid(await request(server, '/category/notes/', 'notes-before'), data.notes);
 
+    // 2.0.23. The extra pages are not posts, so later archive membership is unaffected.
+    data = await fixture(server, 'proof_seo_fixture_add_pages');
+    const savedHtml = label => readFileSync(join(evidence, `${label}.html`), 'utf8');
+    // The Work's Recent Published Work list (newest non-Projects posts) is not paginated.
+    for (const [route, label] of [['/the-work/', 'the-work'], ['/work-template-fixture/', 'work-template']]) {
+      valid(await request(server, route, label), [...data.notes, data.feature], 'WebPage');
+      check(savedHtml(label).includes('>Recent Published Work</h2>'), `${label}: The Work template`);
+      for (const number of [2, 3, 99]) missing(await request(server, `${route}page/${number}/`, `${label}-page-${number}`));
+    }
+
+    const article = await request(server, '/unrelated-note/', 'article');
+    same(article.status, 200, 'Article: HTTP 200');
+    const contact = await request(server, '/contact-jim-lunsford/', 'contact');
+    same(contact.status, 200, 'Contact: HTTP 200');
+    const home = await request(server, '/', 'home');
+    same(home.status, 200, 'Homepage: HTTP 200');
+
+    // Contact form styles key on a body class chosen by the Contact address, not a page ID.
+    const bodyClasses = label => (savedHtml(label).match(/<body\b[^>]*\bclass="([^"]*)"/)?.[1] ?? '').split(/\s+/);
+    check(bodyClasses('contact').includes('proof-contact-page-body'), 'Contact: form-style body class');
+    for (const label of ['home', 'article', 'the-work', 'work-template', 'law-sole', 'notes-before']) {
+      check(!bodyClasses(label).includes('proof-contact-page-body'), `${label}: no Contact form-style body class`);
+    }
+
+    // The identity hub's critical CSS is printed on the homepage only.
+    const critical = '.proof-identity-home{width:min(';
+    const inlineCss = label => savedHtml(label).match(/<style\b[^>]*\bid=["']proof-theme-inline-css["'][^>]*>([\s\S]*?)<\/style>/)?.[1] ?? '';
+    check(inlineCss('home').includes(critical), 'Homepage: identity hub critical CSS');
+    for (const label of ['article', 'contact', 'the-work', 'law-sole', 'notes-before']) {
+      check(!savedHtml(label).includes(critical), `${label}: no identity hub critical CSS`);
+    }
+
+    // The js-class script is excluded from optimizers; without JavaScript, Search is a plain link.
+    for (const label of ['home', 'article']) {
+      check(/<script data-no-optimize="1">\s*document\.documentElement\.classList\.add\('js'\);/.test(savedHtml(label)), `${label}: optimizer-excluded js class script`);
+    }
+    const searchUrl = new URL('/?s=', server.serverUrl).href;
+    check(savedHtml('article').includes(`<a class="proof-nav-search-fallback" href="${searchUrl}">Search</a>`), 'Article: no-JavaScript Search link');
+
+    // A search without results offers the 404 page's search form and recovery routes.
+    same((await request(server, '/proof-missing-fixture/', 'not-found')).status, 404, 'Unknown address: HTTP 404');
+    const noMatch = await request(server, '/?s=proof-no-match-fixture', 'search-no-results');
+    same(noMatch.status, 200, 'Search without results: HTTP 200');
+    same(noMatch.ids, [], 'Search without results: no articles');
+    check(savedHtml('search-no-results').includes('Nothing matched your search.'), 'Search without results: message');
+    const routes = label => savedHtml(label).match(/<section class="proof-block">\s*<div class="proof-section-heading">\s*<h2>Get Back on Track<\/h2>[\s\S]*?<\/section>/)?.[0];
+    const routeLinks = [...(routes('not-found') ?? '').matchAll(/<h3><a href="([^"]+)">([^<]+)<\/a><\/h3>/g)].map(([, href, text]) => [text, href]);
+    same(routeLinks.map(([text]) => text), ['Start Here', 'Articles', 'Recovery Standards', 'Discipline Dispatch', 'Recovery Beyond AA', 'About Jim Lunsford'], '404: six recovery routes');
+    same(routes('search-no-results'), routes('not-found'), 'Search without results: the 404 recovery routes, unchanged');
+    const searchForm = (label, wrapper) => savedHtml(label).match(new RegExp(`<div class="${wrapper}">\\s*(<form[\\s\\S]*?</form>)`))?.[1]
+      .replace(/proof-search-field-\d+/g, 'proof-search-field').replace(/ value="[^"]*"/, ' value=""');
+    check(searchForm('not-found', 'proof-404-search'), '404: search form');
+    same(searchForm('search-no-results', 'proof-search-results-form'), searchForm('not-found', 'proof-404-search'), 'Search without results: the 404 search form');
+    check(savedHtml('search-no-results').includes('value="proof-no-match-fixture"'), 'Search without results: form keeps the query');
+    const searchPage = await request(server, searchUrl, 'search-page');
+    same(searchPage.status, 200, 'No-JavaScript Search link destination: HTTP 200');
+    check(savedHtml('search-page').includes('<h1 class="proof-page-title">Search Results</h1>') && searchForm('search-page', 'proof-search-results-form'), 'No-JavaScript Search link destination: search page and form');
+    console.log(`SEARCH ROBOTS: no results [${noMatch.robots}], empty query [${searchPage.robots}]`);
+
     const allProjects = [];
     for (let page = 1; page <= 5; page++) {
       const route = page === 1 ? '/projects/' : `/projects/page/${page}/`;

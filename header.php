@@ -11,7 +11,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 <head>
 	<meta charset="<?php echo esc_attr( get_bloginfo( 'charset' ) ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<script>document.documentElement.classList.add('js');</script>
+	<script data-no-optimize="1">
+		document.documentElement.classList.add('js');
+		// If navigation.js cannot load, drop the class again so the menu uses its no-JS, in-flow layout.
+		window.addEventListener('error', function (event) {
+			if (event.target && 'proof-navigation-js' === event.target.id) {
+				document.documentElement.classList.remove('js');
+			}
+		}, true);
+	</script>
 	<?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>

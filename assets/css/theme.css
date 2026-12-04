@@ -23,8 +23,10 @@
 	box-sizing: border-box;
 }
 
-html {
-	scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
 }
 
 body {
@@ -32,7 +34,7 @@ body {
 	background: var(--proof-bg);
 	color: var(--proof-text);
 	font-family: var(--proof-font);
-	font-size: 18px;
+	font-size: 1.125rem;
 	line-height: 1.7;
 }
 
@@ -71,28 +73,32 @@ input[type="submit"] {
 	outline-offset: 3px;
 }
 
-/* Contact (page 9): keep plugin sizing, feedback and submission behavior. */
-.page-id-9 .ff-default {
+/*
+ * Contact: keep plugin sizing, feedback and submission behavior. Proof adds
+ * proof-contact-page-body to the Contact page by its address (see
+ * proof_body_classes()), so these rules no longer depend on a page ID.
+ */
+.proof-contact-page-body .ff-default {
 	--fluentform-border-color: var(--proof-muted);
 	--fluentform-danger: #b42318;
 }
 
 /* Outrank the later per-form Fluent Forms style without forcing inline overrides. */
-.page-id-9 .fluentform .ff-btn-submit:not(.ff_btn_no_style) {
+.proof-contact-page-body .fluentform .ff-btn-submit:not(.ff_btn_no_style) {
 	background-color: var(--proof-text);
 	color: var(--proof-surface);
 }
 
-.page-id-9 .fluentform .ff-btn-submit:not(.ff_btn_no_style):enabled:not(.disabled):is(:hover, :focus) {
+.proof-contact-page-body .fluentform .ff-btn-submit:not(.ff_btn_no_style):enabled:not(.disabled):is(:hover, :focus) {
 	background-color: var(--proof-link);
 	opacity: 1;
 }
 
-.page-id-9 .noptin-optin-form .noptin-form-field__email:not(.noptin-field--is-invalid):enabled {
+.proof-contact-page-body .noptin-optin-form .noptin-form-field__email:not(.noptin-field--is-invalid):enabled {
 	border-color: var(--proof-muted);
 }
 
-.page-id-9 :is(.ff-el-form-control, .ff-btn-submit, .noptin-form-field__email):focus-visible {
+.proof-contact-page-body :is(.ff-el-form-control, .ff-btn-submit, .noptin-form-field__email):focus-visible {
 	outline: 2px solid var(--proof-link);
 	outline-offset: 3px;
 }
@@ -137,7 +143,7 @@ input[type="submit"] {
 
 .proof-site-title {
 	font-size: 2rem;
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1.05;
 	letter-spacing: -0.02em;
 }
@@ -205,6 +211,43 @@ input[type="submit"] {
 	display: flex;
 }
 
+/*
+ * Without the js class (JavaScript off, or navigation.js failed to load; see
+ * header.php), the menu is a plain row of links in the masthead's normal flow
+ * and never overlays content. The Menu and Search controls need JavaScript, so
+ * they are hidden; a plain link to the search page replaces Search.
+ */
+html:not(.js) .proof-masthead-inner {
+	flex-wrap: wrap;
+	row-gap: 1rem;
+}
+
+html:not(.js) .proof-header-actions,
+html:not(.js) .proof-nav-search-link,
+.js .proof-nav-search-fallback {
+	display: none;
+}
+
+html:not(.js) .proof-primary-nav {
+	position: static;
+	z-index: auto;
+	flex: 1 1 100%;
+	grid-column: 1 / -1;
+	flex-flow: row wrap;
+	align-items: baseline;
+	gap: 0.35rem 1.25rem;
+	width: auto;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+html:not(.js) .proof-primary-menu {
+	flex-flow: row wrap;
+	gap: 0.35rem 1.25rem;
+	width: auto;
+}
+
 .proof-search-panel {
 	display: none;
 	position: absolute;
@@ -256,7 +299,8 @@ input[type="submit"] {
 	margin: 0;
 }
 
-.proof-primary-menu a {
+.proof-primary-menu a,
+.proof-nav-search-fallback {
 	color: var(--proof-text);
 	text-decoration: none;
 	font-size: 0.95rem;
@@ -264,7 +308,9 @@ input[type="submit"] {
 }
 
 .proof-primary-menu a:hover,
-.proof-primary-menu a:focus {
+.proof-primary-menu a:focus,
+.proof-nav-search-fallback:hover,
+.proof-nav-search-fallback:focus {
 	color: var(--proof-link);
 }
 
@@ -314,7 +360,7 @@ input[type="submit"] {
 	font-size: clamp(2rem, 4vw, 4rem);
 	line-height: 1.05;
 	letter-spacing: -0.03em;
-	font-weight: 800;
+	font-weight: 700;
 	color: var(--proof-text);
 	text-wrap: balance;
 }
@@ -397,10 +443,6 @@ input[type="submit"] {
 .proof-archive-description,
 .proof-post-deck {
 	color: var(--proof-muted);
-}
-
-.proof-archive-description {
-	max-width: 100%;
 }
 
 .proof-home-doctrine .proof-home-intro {
@@ -998,7 +1040,7 @@ input[type="submit"] {
 	}
 
 	body {
-		font-size: 17px;
+		font-size: 1.0625rem;
 	}
 
 	.proof-container {
@@ -1116,7 +1158,14 @@ input[type="submit"] {
 	.search-submit {
 		width: 100%;
 	}
+}
 
+/*
+ * Compact footer. Until 2.0.23 the homepage's inline critical CSS applied
+ * these rules up to 720px on every page; it is now front-page only, so the
+ * shared breakpoint lives here and footers render as before.
+ */
+@media (max-width: 720px) {
 	.proof-footer {
 		padding: 1.65rem 0 2.1rem;
 	}
@@ -1189,7 +1238,7 @@ input[type="submit"] {
 .proof-pillar-card h3,
 .proof-project-card h3,
 .proof-feed-title {
-	font-weight: 800;
+	font-weight: 700;
 }
 
 .proof-start-card p,
@@ -1274,7 +1323,7 @@ input[type="submit"] {
 .proof-identity-name {
 	margin: 0;
 	font-size: clamp(2.4rem, 6vw, 4rem);
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 0.96;
 	letter-spacing: -0.045em;
 	color: var(--proof-text);
@@ -1285,7 +1334,7 @@ input[type="submit"] {
 	max-width: 52ch;
 	margin: 0.65rem 0 0;
 	font-size: clamp(1.05rem, 2.1vw, 1.25rem);
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1.33;
 	color: var(--proof-text);
 	text-wrap: balance;
@@ -1379,7 +1428,7 @@ input[type="submit"] {
 	position: absolute;
 	top: 1rem;
 	right: 1rem;
-	font-weight: 800;
+	font-weight: 700;
 	color: var(--proof-muted);
 }
 
@@ -1396,7 +1445,7 @@ input[type="submit"] {
 
 .proof-identity-destination-title {
 	display: block;
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1.22;
 }
 
@@ -1444,7 +1493,7 @@ input[type="submit"] {
 	top: 50%;
 	right: 0.15rem;
 	transform: translateY(-50%);
-	font-weight: 800;
+	font-weight: 700;
 	color: var(--proof-muted);
 }
 
@@ -1453,7 +1502,7 @@ input[type="submit"] {
 	padding-top: 0.18rem;
 	color: var(--proof-muted);
 	font-size: 0.76rem;
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1.25;
 	letter-spacing: 0.075em;
 	text-transform: uppercase;
@@ -1468,7 +1517,7 @@ input[type="submit"] {
 .proof-identity-latest-title {
 	display: block;
 	font-size: 1.03rem;
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1.28;
 }
 
@@ -1541,7 +1590,7 @@ input[type="submit"] {
 	background: var(--proof-surface);
 	color: var(--proof-text);
 	font-size: 0.95rem;
-	font-weight: 800;
+	font-weight: 700;
 	text-decoration: none;
 }
 
@@ -1707,7 +1756,7 @@ input[type="submit"] {
 	max-width: none;
 	margin: 0.8rem 0 0;
 	font-size: clamp(1.12rem, 2.1vw, 1.35rem);
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1.35;
 	color: var(--proof-text);
 }
@@ -1800,7 +1849,7 @@ input[type="submit"] {
 	padding-top: 0.15rem;
 	color: var(--proof-muted);
 	font-size: 0.76rem;
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1.35;
 	letter-spacing: 0.075em;
 	text-transform: uppercase;
@@ -1881,7 +1930,7 @@ input[type="submit"] {
 	top: 50%;
 	right: 0.15rem;
 	transform: translateY(-50%);
-	font-weight: 800;
+	font-weight: 700;
 	color: var(--proof-muted);
 }
 
@@ -1892,7 +1941,7 @@ input[type="submit"] {
 }
 
 .proof-resume-proof-title {
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1.3;
 }
 

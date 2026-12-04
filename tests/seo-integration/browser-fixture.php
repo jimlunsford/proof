@@ -16,6 +16,32 @@ require_once get_template_directory().'/functions.php';
 update_option('blogname','Jim Lunsford');
 $GLOBALS['wp_rewrite']->set_permalink_structure('/%postname%/');
 update_option('blog_public',1);
+// Synthetic form markup and plugin-like CSS (a later per-form rule included)
+// stand in for Fluent Forms and Noptin, which this fixture does not install.
+file_put_contents(WPMU_PLUGIN_DIR.'/proof-disposable-forms.php', <<<'PHP'
+<?php
+add_shortcode('proof_fixture_forms', function () {
+	return '<div class="fluentform ff-default fluentform_wrapper_1"><form class="frm-fluent-form fluent_form_1" action="#" method="post">'
+		.'<div class="ff-el-group"><label for="ff-name">Name</label><input type="text" id="ff-name" class="ff-el-form-control" name="names"></div>'
+		.'<div class="ff-el-group"><label for="ff-email">Email</label><input type="email" id="ff-email" class="ff-el-form-control" name="email"></div>'
+		.'<div class="ff_submit_btn_wrapper"><button type="submit" class="ff-btn ff-btn-submit">Send</button></div></form></div>'
+		.'<form class="noptin-optin-form" action="#" method="post"><label for="noptin-email">Newsletter email</label>'
+		.'<input type="email" id="noptin-email" class="noptin-form-field__email" name="noptin_email"><button type="submit" class="noptin-form-submit">Subscribe</button></form>';
+});
+add_action('wp_head', function () {
+	echo '<style id="proof-fixture-plugin-css">.ff-default .ff-el-form-control{border:1px solid var(--fluentform-border-color,#dadbdd)}'
+		.'form.fluent_form_1 .ff-btn-submit:not(.ff_btn_no_style){background-color:#1a7efb;color:#ffffff}'
+		.'.noptin-optin-form .noptin-form-field__email{border:1px solid #c3c4c7}</style>';
+}, 100);
+PHP
+);
+// Contact form styles must follow the Contact address, not page ID 9 (Contact's
+// ID on the live site). Give ID 9 to a different page that carries the same forms.
+$forms = ['post_type'=>'page','post_status'=>'publish','post_content'=>'[proof_fixture_forms]'];
+$decoy = wp_insert_post($forms + ['import_id'=>9,'post_title'=>'Form ID fixture','post_name'=>'form-id-fixture']);
+if (9 !== (int) $decoy) { throw new RuntimeException('Page ID 9 must be free for the form ID fixture'); }
+wp_insert_post($forms + ['post_title'=>'Contact','post_name'=>'contact-jim-lunsford']);
+wp_insert_post($forms + ['post_title'=>'Newsletter fixture','post_name'=>'newsletter-fixture']);
 $projects = wp_insert_term('Projects','category',['slug'=>'projects']);
 $law = wp_insert_term('Law Enforcement & Corrections','category',['slug'=>'law-enforcement-corrections']);
 $pages=[];

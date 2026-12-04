@@ -45,6 +45,11 @@ get_header();
 		<section class="proof-block">
 			<p><?php esc_html_e( 'Nothing matched your search.', 'proof' ); ?></p>
 		</section>
+
+		<?php
+		// The search form above stays in place; add the 404 page's recovery routes.
+		get_template_part( 'template-parts/site/recovery-routes' );
+		?>
 	<?php endif; ?>
 </div>
 

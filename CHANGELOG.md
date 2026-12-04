@@ -1,5 +1,20 @@
 # Proof version history
 
+## 2.0.23
+
+- Without JavaScript, show the primary menu as a row of links in the masthead's normal flow instead of an open overlay that could cover the title. Hide the Menu and Search buttons, which need JavaScript, and add a plain Search link to the search page (`/?s=`) in their place. If `navigation.js` fails to load, the head script removes the `js` class so readers get the same layout. With JavaScript the menu works as before.
+- Mark the inline head script that adds the `js` class with `data-no-optimize="1"` so a returning optimizer leaves it alone.
+- Use smooth in-page scrolling only when the reader's system does not ask for reduced motion.
+- Set body text in rem: 1.125rem, and 1.0625rem at 640px and below. With the default 16px root it still renders at 18px and 17px.
+- Restore the 62-character measure for archive introductions (category archives, topic hubs, Projects and The Work) above 640px, reversing 1.0.61's full-width override. Phones keep full-width containment.
+- Replace font weight 800 with 700 throughout, so 700 is the heaviest weight requested. Proof itself loads no web fonts. Where the font in use has a true 800 weight, as in the disposable test browser, that text is now slightly lighter; where only 400, 600 and 700 are available, it looks as before.
+- Print the identity hub's critical CSS on the homepage only. Move its compact-footer rules, which other pages relied on at 720px and below, into `theme.css`.
+- Return a true 404 for `/the-work/page/N/` (N of 2 or more), as invalid Projects pages do, with no canonical guessing. `/the-work/` is unchanged.
+- Give searches without results the 404 page's recovery routes, from a template part both templates share, below the existing search form.
+- Key the Contact form styles to a `proof-contact-page-body` class that Proof adds to the page at `/contact-jim-lunsford/`, instead of page ID 9. Contact renders as before, including the 2.0.18 contrast values; forms on other pages are untouched.
+- Extend the disposable HTTP and browser tests to cover each change.
+- Pull request open for review; not merged or deployed.
+
 ## 2.0.22
 
 - Rename the homepage availability heading to Open to Work, preserving its copy, links, and placement.

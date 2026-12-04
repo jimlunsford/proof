@@ -14,8 +14,8 @@ Proof has quick offline checks and deeper disposable WordPress integration and b
 | Latest Work, WordPress | `PROOF_TEST_WP_ROOT=/path/to/disposable/wordpress php tests/homepage-latest-work.php` | Actual post selection, publication dates, featured/sticky behavior, statuses, query restoration |
 | Excerpts, WordPress | `PROOF_TEST_WP_ROOT=/path/to/disposable/wordpress php tests/excerpts.php` | Password access, public summaries, nested Gutenberg blocks, shortcode handling |
 | Résumé feed, WordPress | `npm --prefix tests/seo-integration test` | Automatic four-article selection, publication transitions, eligibility, excerpts, and outer-loop preservation within the HTTP runner |
-| WordPress + SEO Framework HTTP | `npm --prefix tests/seo-integration test` | Real HTTP status, canonical, robots, Open Graph, schema, redirects, and membership |
-| Chromium browser acceptance | `npm --prefix tests/seo-integration run browser` | Keyboard behavior, accessible link names, destinations, ordering, responsive layouts |
+| WordPress + SEO Framework HTTP | `npm --prefix tests/seo-integration test` | Real HTTP status, canonical, robots, Open Graph, schema, redirects, membership, The Work pagination 404s, search recovery routes, and page-scoped CSS and body classes |
+| Chromium browser acceptance | `npm --prefix tests/seo-integration run browser` | Keyboard behavior, the no-JavaScript menu, reduced motion, accessible link names, destinations, ordering, responsive layouts, and Contact form styles |
 
 Run the commands from the repository root, except where the setup instructions below use `cd`.
 
@@ -79,11 +79,17 @@ Set `PROOF_TEST_STACK=legacy` for either the HTTP or browser runner to use the o
 
 It covers Law Enforcement's sole-feature, additional-article, and unpublished-feature states; valid and invalid Projects pages; legacy category aliases; an unrelated archive; real canonical/indexability output; schema references; and exact article membership.
 
+Since 2.0.23 it also covers The Work, both by its `the-work` slug and by template assignment: page one keeps its self canonical, indexability, WebPage schema and membership, and `/page/2/`, `/page/3/` and `/page/99/` return genuine 404s without canonical guessing. It checks that the `proof-contact-page-body` class appears only on `/contact-jim-lunsford/`, that the identity hub's critical CSS is printed on the homepage and on no other page tested, that the `js` class script carries `data-no-optimize="1"`, and that the plain no-JavaScript Search link leads to a working search page. A search without results must show the 404 page's search form and exactly its recovery routes. The robots values of both search pages are printed for review, not asserted.
+
 Both HTTP stacks also invoke `proof_seo_fixture_resume_feed()` in `tests/seo-integration/fixtures.php`. Its 22 real-WordPress checks cover the four newest Projects articles, sticky and modification-date behavior, unpublished statuses, unrelated posts, pages, password protection, publishing and unpublishing, title/date/excerpt output, outer-loop preservation, and missing, empty, or undersized categories. The publication check verifies replacement of the oldest displayed article without manual cache clearing inside the disposable WordPress instance. It does not verify production page-cache invalidation. These are feed behavior checks, not a separate browser audit of the résumé layout.
 
 The test also uses the exact original failing 2.0.14 source commit as a historical negative control. Keep the relevant Git history available. An expected negative-control failure is not a failure of the current source version.
 
 The browser runner uses Chromium on disposable content at widths 1365, 768, 430, 390, and 360 pixels (plus the dedicated 320-pixel long-link regression). It exercises real Tab, Enter, Escape, and click interactions, all four book-link accessible names and destinations, loaded covers, consistent card geometry, search focus, section order, and horizontal overflow. The fixture verifies actual Customizer registration with stable setting identities and display-position labels.
+
+Since 2.0.23 the menu and search interaction checks run on an article as well as on Projects. At 1365 and 390 pixels, the article is also loaded with JavaScript disabled and with `navigation.js` blocked: the menu must sit in the masthead's normal flow, cover neither the title nor the first paragraph, hide the Menu and Search buttons, and show its links plus the plain Search link. The runner checks smooth scrolling with reduced motion off and its absence with reduced motion on; 18px and 17px body text; that nothing requests the 800 weight; the compact footer at 720 pixels and below; and the 62-character Projects introduction above 640 pixels. Contact form styles are checked with synthetic Fluent Forms and Noptin markup and plugin-like CSS, including a later per-form rule, from a must-use plugin the fixture writes. The Contact page must show the 2.0.18 values for borders, the error color, submit, hover and focus. A different page with ID 9 and a third page with the same forms must keep the plugin styles.
+
+Screenshots written to `PROOF_BROWSER_OUTPUT` include `home-<width>.png`, `projects-<width>.png`, `article-<width>.png` and `books-<width>.png` for every width, plus `article-nojs-<width>.png`, `article-jsfail-<width>.png`, `article-js-<width>.png`, `article-js-menu-open-<width>.png` and `contact-forms-<width>.png` at 1365 and 390, and `projects-intro-1365.png`.
 
 ### Optional test inputs and outputs
 
@@ -104,3 +110,5 @@ These checks are useful regression evidence, not a complete production certifica
 The accepted 2.0.16 test evidence is preserved in [the version-specific verification record](evidence/2.0.16.md). Historical findings and logs belong with that evidence or the [changelog](../CHANGELOG.md), rather than in the public project introduction.
 
 The [2.0.17 candidate verification record](evidence/2.0.17.md) documents the four-book transition, current test results, screenshots, and deployment boundaries.
+
+The [2.0.23 verification record](evidence/2.0.23.md) lists that release's test results and before-and-after screenshots.

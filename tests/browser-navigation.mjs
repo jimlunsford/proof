@@ -31,7 +31,6 @@ try {
 			assert.equal(response.status(), 200, `${route} must return 200`);
 			assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
 		};
-		await visit('/projects/');
 		const menu = page.locator('.proof-menu-toggle');
 		const nav = page.locator('.proof-primary-nav');
 		const searchToggle = page.locator('.proof-nav-search-link');
@@ -52,60 +51,65 @@ try {
 			await page.keyboard.press('Enter');
 		};
 
-		await openMenu();
-		await page.keyboard.press('Tab');
-		check(await focused(nav.locator('a').first()), `${width}: Tab enters the first menu link`);
-		await page.keyboard.press('Escape');
-		check(await focused(menu) && await menu.getAttribute('aria-expanded') === 'false' && !await nav.isVisible(), `${width}: menu Escape restores visible Menu focus and closes disclosure`);
-		await page.keyboard.press('Tab');
-		check(!await focused(menu) && await page.evaluate(() => !document.querySelector('.proof-primary-nav').contains(document.activeElement)), `${width}: next Tab advances beyond the closed menu`);
-
-		await openMenu();
-		let leftNav = false;
-		for (let count = 0; count < 30; count++) {
+		// The same disclosure checks run on Projects and, since 2.0.23, on an article.
+		const articleRoute = process.env.PROOF_TEST_ARTICLE_PATH || '/browser-article/';
+		for (const [route, label, clickAway] of [['/projects/', `${width}`, '#proof-project-writing-heading'], [articleRoute, `${width} article`, 'main h2.wp-block-heading']]) {
+			await visit(route);
+			await openMenu();
 			await page.keyboard.press('Tab');
-			if (await page.evaluate(() => !document.querySelector('.proof-primary-nav').contains(document.activeElement))) {
-				leftNav = true;
-				break;
+			check(await focused(nav.locator('a').first()), `${label}: Tab enters the first menu link`);
+			await page.keyboard.press('Escape');
+			check(await focused(menu) && await menu.getAttribute('aria-expanded') === 'false' && !await nav.isVisible(), `${label}: menu Escape restores visible Menu focus and closes disclosure`);
+			await page.keyboard.press('Tab');
+			check(!await focused(menu) && await page.evaluate(() => !document.querySelector('.proof-primary-nav').contains(document.activeElement)), `${label}: next Tab advances beyond the closed menu`);
+
+			await openMenu();
+			let leftNav = false;
+			for (let count = 0; count < 30; count++) {
+				await page.keyboard.press('Tab');
+				if (await page.evaluate(() => !document.querySelector('.proof-primary-nav').contains(document.activeElement))) {
+					leftNav = true;
+					break;
+				}
 			}
+			check(leftNav && await menu.getAttribute('aria-expanded') === 'true', `${label}: Tab leaves open menu without a focus trap`);
+			await page.keyboard.press('Escape');
+
+			await keyboardSearch();
+			await page.waitForFunction(() => document.activeElement === document.querySelector('.proof-search-panel .search-field'));
+			check(await focused(input) && await searchToggle.getAttribute('aria-expanded') === 'true' && await menu.getAttribute('aria-expanded') === 'false', `${label}: search autofocus and both expanded states are correct`);
+			await page.keyboard.press('Escape');
+			check(await focused(menu) && !await panel.isVisible() && await searchToggle.getAttribute('aria-expanded') === 'false', `${label}: search Escape returns to visible Menu control`);
+
+			await keyboardSearch();
+			await page.keyboard.press('Escape');
+			await page.waitForTimeout(80); // Exceeds the 30 ms autofocus timer being tested.
+			check(await focused(menu) && !await panel.isVisible(), `${label}: rapid Escape cancels pending search autofocus`);
+
+			await keyboardSearch();
+			await page.waitForFunction(() => document.activeElement === document.querySelector('.proof-search-panel .search-field'));
+			await page.keyboard.press('Tab');
+			check(await panel.locator('.search-submit').evaluate(element => element === document.activeElement), `${label}: search Tab reaches submit`);
+			await page.keyboard.press('Tab');
+			check(await page.evaluate(() => !document.querySelector('.proof-search-panel').contains(document.activeElement)), `${label}: search Tab continues into page without trapping`);
+			await menu.click();
+			check(await nav.isVisible() && !await panel.isVisible() && await searchToggle.getAttribute('aria-expanded') === 'false', `${label}: opening menu closes search`);
+			await menu.click();
+			check(!await nav.isVisible() && await menu.getAttribute('aria-expanded') === 'false', `${label}: menu toggles closed`);
+
+			await openMenu();
+			await page.keyboard.press('Tab');
+			await page.locator(clickAway).click();
+			check(!await nav.isVisible() && !await focused(menu), `${label}: menu click-away closes without forcing Menu focus`);
+			await keyboardSearch();
+			await page.waitForFunction(() => document.activeElement === document.querySelector('.proof-search-panel .search-field'));
+			await page.locator(clickAway).click();
+			check(!await panel.isVisible() && !await focused(menu), `${label}: search click-away closes without forcing Menu focus`);
+			const mainLink = page.locator('main a:visible').first();
+			await mainLink.focus();
+			await page.keyboard.press('Escape');
+			check(await focused(mainLink), `${label}: unrelated Escape preserves focus`);
 		}
-		check(leftNav && await menu.getAttribute('aria-expanded') === 'true', `${width}: Tab leaves open menu without a focus trap`);
-		await page.keyboard.press('Escape');
-
-		await keyboardSearch();
-		await page.waitForFunction(() => document.activeElement === document.querySelector('.proof-search-panel .search-field'));
-		check(await focused(input) && await searchToggle.getAttribute('aria-expanded') === 'true' && await menu.getAttribute('aria-expanded') === 'false', `${width}: search autofocus and both expanded states are correct`);
-		await page.keyboard.press('Escape');
-		check(await focused(menu) && !await panel.isVisible() && await searchToggle.getAttribute('aria-expanded') === 'false', `${width}: search Escape returns to visible Menu control`);
-
-		await keyboardSearch();
-		await page.keyboard.press('Escape');
-		await page.waitForTimeout(80); // Exceeds the 30 ms autofocus timer being tested.
-		check(await focused(menu) && !await panel.isVisible(), `${width}: rapid Escape cancels pending search autofocus`);
-
-		await keyboardSearch();
-		await page.waitForFunction(() => document.activeElement === document.querySelector('.proof-search-panel .search-field'));
-		await page.keyboard.press('Tab');
-		check(await panel.locator('.search-submit').evaluate(element => element === document.activeElement), `${width}: search Tab reaches submit`);
-		await page.keyboard.press('Tab');
-		check(await page.evaluate(() => !document.querySelector('.proof-search-panel').contains(document.activeElement)), `${width}: search Tab continues into page without trapping`);
-		await menu.click();
-		check(await nav.isVisible() && !await panel.isVisible() && await searchToggle.getAttribute('aria-expanded') === 'false', `${width}: opening menu closes search`);
-		await menu.click();
-		check(!await nav.isVisible() && await menu.getAttribute('aria-expanded') === 'false', `${width}: menu toggles closed`);
-
-		await openMenu();
-		await page.keyboard.press('Tab');
-		await page.locator('#proof-project-writing-heading').click();
-		check(!await nav.isVisible() && !await focused(menu), `${width}: menu click-away closes without forcing Menu focus`);
-		await keyboardSearch();
-		await page.waitForFunction(() => document.activeElement === document.querySelector('.proof-search-panel .search-field'));
-		await page.locator('#proof-project-writing-heading').click();
-		check(!await panel.isVisible() && !await focused(menu), `${width}: search click-away closes without forcing Menu focus`);
-		const mainLink = page.locator('main a').first();
-		await mainLink.focus();
-		await page.keyboard.press('Escape');
-		check(await focused(mainLink), `${width}: unrelated Escape preserves focus`);
 
 		for (const [name, route] of [['home', '/'], ['projects', '/projects/'], ['article', process.env.PROOF_TEST_ARTICLE_PATH || '/browser-article/']]) {
 			await visit(route);
@@ -124,6 +128,30 @@ try {
 				check((await page.locator('main h1').textContent()).trim() === 'Browser Acceptance Article' && await page.locator('main pre.wp-block-code').count() === 1, `${width}: the actual article template and Gutenberg code block render`);
 			}
 			check(size.document <= size.viewport && size.body <= size.viewport, `${width}: ${name} has no horizontal overflow`);
+			// 2.0.23: rem body text still renders 18px (17px at 640px and below) at the
+			// default 16px root, nothing requests the unloaded 800 weight, and footers
+			// stay compact at 720px and below without the homepage's critical CSS.
+			const type = await page.evaluate(() => ({
+				body: getComputedStyle(document.body).fontSize,
+				heavy: [...document.querySelectorAll('body, body *')].filter(element => getComputedStyle(element).fontWeight === '800').length,
+				footer: getComputedStyle(document.querySelector('.proof-footer')).paddingTop,
+			}));
+			check(type.body === (width <= 640 ? '17px' : '18px'), `${width}: ${name} body text renders at ${type.body}`);
+			check(type.heavy === 0, `${width}: ${name} requests no 800 font weight`);
+			check(type.footer === (width <= 720 ? '26.4px' : '32px'), `${width}: ${name} footer top padding is ${type.footer}`);
+			if (name === 'projects') {
+				const intro = await page.locator('.proof-archive-description').first().evaluate(element => {
+					const probe = document.createElement('span');
+					probe.style.cssText = 'position:absolute;visibility:hidden;width:62ch';
+					element.append(probe);
+					const measure = probe.getBoundingClientRect().width;
+					probe.remove();
+					const box = element.getBoundingClientRect();
+					return { width: box.width, right: box.right, measure, column: element.parentElement.getBoundingClientRect().width };
+				});
+				check(width > 640 ? Math.abs(intro.width - Math.min(intro.measure, intro.column)) < 1 : intro.width <= intro.column + 0.5 && intro.right <= width, `${width}: Projects introduction keeps a readable measure inside its column`);
+				if (output && width === 1365) await page.locator('.proof-projects-header').first().screenshot({ path: path.join(output, 'projects-intro-1365.png') });
+			}
 			if (name === 'home') {
 				const books = page.locator('.proof-identity-book-card');
 				check(await books.count() === 4, `${width}: all four Published Books cards render`);
@@ -173,6 +201,138 @@ try {
 		check(errors.length === 0, `${width}: no browser JavaScript exceptions`);
 		await context.close();
 	}
+
+	// 2.0.23: without JavaScript, and when navigation.js fails to load, the menu is a
+	// row of links in the masthead's normal flow that covers nothing.
+	const article = new URL(process.env.PROOF_TEST_ARTICLE_PATH || '/browser-article/', base).href;
+	const masthead = page => page.evaluate(() => {
+		const box = selector => {
+			const element = document.querySelector(selector);
+			return element && element.getClientRects().length ? element.getBoundingClientRect().toJSON() : null;
+		};
+		const shown = selector => {
+			const element = document.querySelector(selector);
+			return !!element && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+		};
+		const overlaps = (a, b) => !!a && !!b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+		const nav = box('.proof-primary-nav'), header = box('.proof-masthead'), title = box('main h1'), paragraph = box('.proof-entry-content > p');
+		return {
+			js: document.documentElement.classList.contains('js'),
+			position: getComputedStyle(document.querySelector('.proof-primary-nav')).position,
+			inMasthead: !!nav && !!header && nav.bottom <= header.bottom + 0.5,
+			titleBelowMasthead: !!title && !!header && title.top >= header.bottom,
+			coversTitle: overlaps(nav, title),
+			coversParagraph: overlaps(nav, paragraph),
+			controls: ['.proof-menu-toggle', '.proof-nav-search-link'].filter(shown),
+			links: [...document.querySelectorAll('.proof-primary-nav a')].filter(link => link.getClientRects().length).map(link => [link.textContent.trim(), link.href]),
+			overflow: document.documentElement.scrollWidth > innerWidth,
+		};
+	});
+	const plainLinks = JSON.stringify([['Home', '/'], ['Projects', '/projects/'], ['Books', '/books/'], ['Search', '/?s=']].map(([text, route]) => [text, new URL(route, base).href]));
+	for (const width of [1365, 390]) {
+		for (const mode of ['nojs', 'jsfail']) {
+			const context = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled: mode === 'jsfail' });
+			const page = await context.newPage();
+			if (mode === 'jsfail') await page.route(/\/assets\/js\/navigation\.js/, route => route.abort());
+			const response = await page.goto(article, { waitUntil: 'load' });
+			assert.equal(response.status(), 200, 'Article must return 200');
+			assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
+			const layout = await masthead(page);
+			check(!layout.js, `${width} ${mode}: no js class`);
+			check(layout.position === 'static' && layout.inMasthead && layout.titleBelowMasthead, `${width} ${mode}: menu sits in the masthead's normal flow`);
+			check(!layout.coversTitle && !layout.coversParagraph, `${width} ${mode}: menu covers neither the title nor the first paragraph`);
+			check(layout.controls.length === 0, `${width} ${mode}: JavaScript-only Menu and Search buttons are hidden`);
+			check(JSON.stringify(layout.links) === plainLinks, `${width} ${mode}: menu links and a plain Search link are visible`);
+			check(!layout.overflow, `${width} ${mode}: no horizontal overflow`);
+			if (output) await page.screenshot({ path: path.join(output, `article-${mode}-${width}.png`) });
+			await context.close();
+		}
+		// With JavaScript, the closed menu and its overlay are unchanged (interaction checks above).
+		const context = await browser.newContext({ viewport: { width, height: 900 } });
+		const page = await context.newPage();
+		await page.goto(article, { waitUntil: 'networkidle' });
+		const closed = await masthead(page);
+		check(closed.js && closed.position === 'absolute' && closed.links.length === 0 && JSON.stringify(closed.controls) === JSON.stringify(['.proof-menu-toggle']), `${width} js: menu starts closed behind the Menu button`);
+		if (output) await page.screenshot({ path: path.join(output, `article-js-${width}.png`) });
+		await page.locator('.proof-menu-toggle').click();
+		const open = await masthead(page);
+		check(open.position === 'absolute' && JSON.stringify(open.links) === JSON.stringify(JSON.parse(plainLinks).slice(0, 3)) && open.inMasthead === false, `${width} js: Menu opens the overlay menu`);
+		if (output) await page.screenshot({ path: path.join(output, `article-js-menu-open-${width}.png`) });
+		await context.close();
+	}
+
+	// Smooth in-page scrolling only when the reader has not asked for reduced motion.
+	for (const reducedMotion of ['no-preference', 'reduce']) {
+		const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, reducedMotion });
+		const page = await context.newPage();
+		await page.goto(article, { waitUntil: 'load' });
+		const behavior = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+		check(behavior === (reducedMotion === 'reduce' ? 'auto' : 'smooth'), `reduced motion ${reducedMotion}: scroll-behavior is ${behavior}`);
+		await context.close();
+	}
+
+	// Contact form styles follow the Contact address, not page ID 9. The fixture's
+	// forms and plugin-like CSS (including a later per-form rule) are synthetic.
+	const formStyles = page => page.evaluate(() => {
+		const color = value => {
+			const probe = document.createElement('span');
+			probe.style.color = value;
+			document.body.append(probe);
+			const rgb = getComputedStyle(probe).color;
+			probe.remove();
+			return rgb;
+		};
+		const style = selector => getComputedStyle(document.querySelector(selector));
+		return {
+			classes: [...document.body.classList],
+			theme: { text: color('var(--proof-text)'), surface: color('var(--proof-surface)'), link: color('var(--proof-link)'), muted: color('var(--proof-muted)') },
+			field: style('.ff-el-form-control').borderTopColor,
+			danger: style('.ff-default').getPropertyValue('--fluentform-danger').trim(),
+			submit: [style('.ff-btn-submit').backgroundColor, style('.ff-btn-submit').color],
+			email: style('.noptin-form-field__email').borderTopColor,
+		};
+	});
+	for (const width of [1365, 390]) {
+		const context = await browser.newContext({ viewport: { width, height: 900 } });
+		const page = await context.newPage();
+		const forms = {};
+		for (const route of ['/contact-jim-lunsford/', '/form-id-fixture/', '/newsletter-fixture/']) {
+			const response = await page.goto(new URL(route, base).href, { waitUntil: 'networkidle' });
+			assert.equal(response.status(), 200, `${route} must return 200`);
+			assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
+			forms[route] = await formStyles(page);
+		}
+		const contact = forms['/contact-jim-lunsford/'];
+		const { theme } = contact;
+		const submit = page.locator('.ff-btn-submit');
+		await page.goto(new URL('/contact-jim-lunsford/', base).href, { waitUntil: 'networkidle' });
+		await submit.hover();
+		const hover = await submit.evaluate(async element => {
+			await Promise.all(element.getAnimations().map(animation => animation.finished));
+			return [getComputedStyle(element).backgroundColor, getComputedStyle(element).opacity];
+		});
+		await page.mouse.move(0, 0);
+		const email = page.locator('.noptin-form-field__email');
+		await email.focus();
+		const focus = await email.evaluate(element => {
+			const css = getComputedStyle(element);
+			return [element.matches(':focus-visible'), css.outlineStyle, css.outlineWidth, css.outlineColor, css.outlineOffset];
+		});
+		if (output) await page.locator('.proof-entry-content').screenshot({ path: path.join(output, `contact-forms-${width}.png`) });
+		check(contact.classes.includes('proof-contact-page-body') && !contact.classes.includes('page-id-9'), `${width}: Contact gets the form-style class without page ID 9`);
+		check(contact.field === theme.muted && contact.email === theme.muted && contact.danger === '#b42318', `${width}: Contact field borders and error color keep the 2.0.18 values`);
+		check(contact.submit[0] === theme.text && contact.submit[1] === theme.surface, `${width}: Contact submit colors outrank the later per-form plugin rule`);
+		check(hover[0] === theme.link && hover[1] === '1', `${width}: Contact submit hover color`);
+		check(JSON.stringify(focus) === JSON.stringify([true, 'solid', '2px', theme.link, '3px']), `${width}: Contact focus outline`);
+		check(forms['/form-id-fixture/'].classes.includes('page-id-9') && !forms['/form-id-fixture/'].classes.includes('proof-contact-page-body'), `${width}: page ID 9 alone does not get the Contact class`);
+		for (const route of ['/form-id-fixture/', '/newsletter-fixture/']) {
+			const other = forms[route];
+			check(other.field === 'rgb(218, 219, 221)' && other.email === 'rgb(195, 196, 199)' && other.danger === ''
+				&& other.submit[0] === 'rgb(26, 126, 251)' && other.submit[1] === 'rgb(255, 255, 255)', `${width}: ${route} keeps the plugin's own form styles`);
+		}
+		await context.close();
+	}
+
 	const narrow = await browser.newPage({ viewport: { width: 320, height: 720 } });
 	const response = await narrow.goto(new URL('/browser-article/', base).href);
 	assert.equal(response.status(), 200);
