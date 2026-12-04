@@ -110,3 +110,5 @@ These checks are useful regression evidence, not a complete production certifica
 The accepted 2.0.16 test evidence is preserved in [the version-specific verification record](evidence/2.0.16.md). Historical findings and logs belong with that evidence or the [changelog](../CHANGELOG.md), rather than in the public project introduction.
 
 The [2.0.17 candidate verification record](evidence/2.0.17.md) documents the four-book transition, current test results, screenshots, and deployment boundaries.
+
+The [2.0.23 verification record](evidence/2.0.23.md) lists that release's test results and before-and-after screenshots.

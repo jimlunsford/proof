@@ -75,7 +75,7 @@ The same script listens for a load error on the element with ID `proof-navigatio
 
 ## Presentation
 
-Body text is 1.125rem, or 1.0625rem at 640px and below, which renders at 18px and 17px with the default 16px root size and follows the reader's browser text size. Use 700 for the heaviest text weight; the site loads only 400, 600 and 700.
+Body text is 1.125rem, or 1.0625rem at 640px and below, which renders at 18px and 17px with the default 16px root size and follows the reader's browser text size. Use 700 as the heaviest text weight; nothing requests 800, and the browser suite checks this. Proof loads no web fonts itself: text uses the first available font in its stack, which starts with Noto Sans.
 
 Archive introductions (`.proof-archive-description`: category archives, topic hubs, Projects and The Work) are limited to 62 characters per line above 640px and use the full column on phones. Version 2.0.23 restored that measure, reversing the full-width override added in 1.0.61.
 
