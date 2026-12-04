@@ -109,6 +109,37 @@ function proof_seo_fixture_unpublish_feature() {
 	return $fixture;
 }
 
+/**
+ * The Work and Contact at their public addresses, plus a second page that uses
+ * The Work template by assignment rather than by slug.
+ */
+function proof_seo_fixture_add_pages() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || ! empty( $fixture['pages'] ) ) {
+		throw new RuntimeException( 'Expected the seeded fixture without extra pages.' );
+	}
+	$pages = array(
+		'the-work'              => array( 'The Work', '' ),
+		'work-template-fixture' => array( 'Work template fixture', 'page-the-work.php' ),
+		'contact-jim-lunsford'  => array( 'Contact', '' ),
+	);
+	foreach ( $pages as $slug => list( $title, $template ) ) {
+		$id = wp_insert_post( array(
+			'post_title' => $title, 'post_name' => $slug, 'post_type' => 'page', 'post_status' => 'publish',
+			'post_content' => '<p>Synthetic regression page. No production content.</p>',
+		), true );
+		if ( is_wp_error( $id ) ) {
+			throw new RuntimeException( $id->get_error_message() );
+		}
+		if ( $template ) {
+			update_post_meta( $id, '_wp_page_template', $template );
+		}
+		$fixture['pages'][ $slug ] = $id;
+	}
+	update_option( 'proof_seo_fixture', $fixture );
+	return $fixture;
+}
+
 /** Resize only the known, ordered set of synthetic Projects posts. */
 function proof_seo_fixture_resize_projects( $count ) {
 	$fixture = get_option( 'proof_seo_fixture' );
