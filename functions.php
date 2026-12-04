@@ -146,7 +146,6 @@ function proof_get_identity_hub_critical_css() {
 		.proof-identity-social h2{margin-bottom:.9rem;}
 		.proof-identity-social-link{display:inline-flex;align-items:center;min-height:2.25rem;padding:.35rem .65rem;border:1px solid var(--proof-soft-border,#d7d7cf);color:var(--proof-text,#171717);font-size:.95rem;font-weight:700;text-decoration:none;background:var(--proof-surface,#fff);}
 		.proof-identity-social-link:hover,.proof-identity-social-link:focus{border-color:var(--proof-text,#171717);color:var(--proof-link,#0d67c6);}
-		.proof-front-nav-minimal .proof-header-actions,.proof-front-nav-minimal .proof-primary-nav,.proof-front-nav-minimal .proof-search-panel{display:none!important;}
 		@media (max-width:720px){.proof-identity-home{width:min(calc(100% - 2rem),880px);padding-top:1.9rem;padding-bottom:3rem;}.proof-front-header-hidden .proof-identity-home{padding-top:1.7rem;}.proof-identity-card{padding-bottom:2rem;}.proof-identity-profile{grid-template-columns:1fr;justify-items:center;text-align:center;gap:1rem;}.proof-identity-avatar{width:clamp(9.5rem,46vw,11.75rem);margin-left:auto;margin-right:auto;}.proof-identity-copy{width:100%;text-align:center;}.proof-identity-name{font-size:clamp(2.3rem,13vw,3.25rem);}.proof-identity-line{margin-top:.6rem;margin-left:auto;margin-right:auto;font-size:clamp(1.05rem,4.5vw,1.2rem);line-height:1.34;}.proof-identity-bio{margin-top:1.05rem;text-align:left;}.proof-identity-actions{gap:.8rem;}.proof-identity-actions .proof-button{width:100%;}.proof-identity-section{padding-top:2.3rem;}.proof-identity-latest-link{grid-template-columns:1fr;gap:.3rem;padding:.95rem 2.2rem .95rem 0;}.proof-identity-latest-label{padding-top:0;}.proof-identity-image-strip{grid-template-columns:repeat(2,minmax(0,1fr));}.proof-identity-destination-link{padding:1rem 2.2rem 1rem 1rem;}.proof-identity-social-list{display:flex;flex-wrap:wrap;gap:.55rem .65rem;}.proof-identity-social-link{display:inline-flex;width:auto;justify-content:center;min-height:2.15rem;}.proof-footer{padding:1.65rem 0 2.1rem;}.proof-footer-meta{font-size:.88rem;line-height:1.55;}.proof-footer-social,.proof-footer-copyright,.proof-footer-links,.proof-footer-sites,.proof-footer-note{margin:.28rem 0;}}
 		@media (max-width:420px){.proof-identity-name{font-size:clamp(2.15rem,14vw,2.8rem);}.proof-identity-line{font-size:1.04rem;}}
 	';
@@ -157,7 +156,7 @@ function proof_body_classes( $classes ) {
 		$classes[] = 'proof-front-page';
 		$classes[] = 'proof-identity-hub-front';
 
-		if ( (bool) get_theme_mod( 'proof_identity_hide_front_nav', true ) ) {
+		if ( proof_is_front_header_hidden() ) {
 			$classes[] = 'proof-front-nav-minimal';
 			$classes[] = 'proof-front-header-hidden';
 		}
@@ -460,7 +459,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_identity_hide_front_nav' => array(
 			'label'             => __( 'Hide the normal site header on the front page', 'proof' ),
-			'default'           => true,
+			'default'           => false,
 			'type'              => 'checkbox',
 			'section'           => 'proof_identity_hub',
 			'sanitize_callback' => 'proof_sanitize_checkbox_input',

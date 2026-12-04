@@ -15,7 +15,7 @@ if ( ! $latest_work_query->have_posts() ) {
 ?>
 <section class="proof-identity-section proof-identity-latest-work" aria-labelledby="proof-identity-latest-work-title">
 	<div class="proof-identity-section-heading">
-		<h2 id="proof-identity-latest-work-title"><?php esc_html_e( 'Latest Work', 'proof' ); ?></h2>
+		<h2 id="proof-identity-latest-work-title"><?php esc_html_e( 'Latest Writing', 'proof' ); ?></h2>
 	</div>
 
 	<ul class="proof-identity-latest-list">

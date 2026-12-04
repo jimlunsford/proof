@@ -35,6 +35,28 @@ add_action('wp_head', function () {
 }, 100);
 PHP
 );
+// 2.1.0: a cookie chooses the fixture's flat primary menu instead of the nested
+// default, or hides the homepage masthead through the real theme-mod filter.
+// WordPress saves the menu locations once, on the first request after the theme
+// switch; that save must keep the default whatever cookie the request carries.
+file_put_contents(WPMU_PLUGIN_DIR.'/proof-disposable-menus.php', <<<'PHP'
+<?php
+add_filter('theme_mod_nav_menu_locations', function ($locations) {
+	if (doing_action('after_switch_theme')) {
+		return $locations;
+	}
+	$menu = isset($_COOKIE['proof_fixture_menu']) ? wp_get_nav_menu_object('acceptance-'.sanitize_key($_COOKIE['proof_fixture_menu'])) : false;
+	if ($menu) {
+		$locations = (array) $locations;
+		$locations['primary'] = $menu->term_id;
+	}
+	return $locations;
+});
+add_filter('theme_mod_proof_identity_hide_front_nav', function ($hidden) {
+	return isset($_COOKIE['proof_fixture_hide_front_nav']) ? true : $hidden;
+});
+PHP
+);
 // Contact form styles must follow the Contact address, not page ID 9 (Contact's
 // ID on the live site). Give ID 9 to a different page that carries the same forms.
 $forms = ['post_type'=>'page','post_status'=>'publish','post_content'=>'[proof_fixture_forms]'];
@@ -45,14 +67,28 @@ wp_insert_post($forms + ['post_title'=>'Newsletter fixture','post_name'=>'newsle
 $projects = wp_insert_term('Projects','category',['slug'=>'projects']);
 $law = wp_insert_term('Law Enforcement & Corrections','category',['slug'=>'law-enforcement-corrections']);
 $pages=[];
-foreach (['Projects'=>'projects','Books'=>'books','The PERIOD Code'=>'period-code','How to Rebuild Yourself'=>'how-to-rebuild-yourself','The Discipline Loop'=>'discipline-loop','The Disciplined Operator'=>'disciplined-operator'] as $title=>$slug) {
+foreach (['Projects'=>'projects','Books'=>'books','The PERIOD Code'=>'period-code','How to Rebuild Yourself'=>'how-to-rebuild-yourself','The Discipline Loop'=>'discipline-loop','The Disciplined Operator'=>'disciplined-operator','About'=>'about-jim-lunsford-discipline','Work With Jim'=>'work-with-jim'] as $title=>$slug) {
  $pages[$slug]=wp_insert_post(['post_type'=>'page','post_title'=>$title,'post_name'=>$slug,'post_status'=>'publish','post_content'=>'<p>Disposable acceptance fixture.</p>']);
 }
 update_post_meta($pages['projects'],'_wp_page_template','page-projects.php');
+// The Work at its public address, using the default template as the live page does.
+$pages['the-work']=wp_insert_post(['post_type'=>'page','post_title'=>'The Work','post_name'=>'the-work','post_status'=>'publish','post_content'=>'']);
 for($i=0;$i<14;$i++) {
  wp_insert_post(['post_title'=>'Project fixture '.($i+1),'post_name'=>'project-fixture-'.($i+1),'post_status'=>'publish','post_category'=>[$projects['term_id']],'post_date'=>gmdate('Y-m-d H:i:s',time()-($i+1)*DAY_IN_SECONDS),'post_content'=>'<!-- wp:paragraph --><p>Useful project narrative for the disposable responsive acceptance site. This writing demonstrates the original public summary presentation.</p><!-- /wp:paragraph -->']);
 }
 wp_insert_post(['post_title'=>'Why I Loved the Work','post_name'=>'why-i-loved-the-work','post_status'=>'publish','post_category'=>[$law['term_id']],'post_content'=>'<p>A synthetic law story used only in disposable acceptance.</p>']);
+wp_update_term($law['term_id'],'category',['description'=>'Synthetic stories from years in law enforcement and corrections.']);
+// Writing categories for The Work's Browse all writing index, plus one empty
+// category. Their posts are older than the homepage's five newest, so Latest
+// Writing shows the same posts as before 2.1.0.
+$writing=['Articles'=>[6,'Long-form writing that fully teaches a concept, framework, or hard-earned lesson.'],'Notes'=>[4,'Working thoughts, reflections, and observations shared for those who value clarity, awareness, and continual refinement.'],'Recovery Standards'=>[3,'Direct writing on stability, standards, self-governance, and the conditions that protect long-term recovery.'],'Discipline Dispatch'=>[3,'Direct execution-focused writing on discipline, ownership, identity, and standards.'],'Recovery Beyond AA'=>[2,'Long-form essays challenging dependency-based recovery models and arguing for ownership, discipline, and autonomy.'],'Empty fixture category'=>[0,'No published posts.']];
+$day=30;
+foreach ($writing as $name=>[$count,$description]) {
+ $term=wp_insert_term($name,'category',['slug'=>sanitize_title($name),'description'=>$description]);
+ for ($i=1;$i<=$count;$i++) {
+  wp_insert_post(['post_title'=>$name.' fixture '.$i,'post_name'=>sanitize_title($name.' fixture '.$i),'post_status'=>'publish','post_category'=>[$term['term_id']],'post_date'=>gmdate('Y-m-d H:i:s',time()-($day++)*DAY_IN_SECONDS),'post_content'=>'<p>Synthetic writing used only in disposable acceptance.</p>']);
+ }
+}
 $article='<!-- wp:paragraph --><p>'.str_repeat('A useful article paragraph about building reliable publishing tools. ',12).'</p><!-- /wp:paragraph --><!-- wp:heading --><h2 class="wp-block-heading">Code and narrow screens</h2><!-- /wp:heading --><!-- wp:code --><pre class="wp-block-code"><code>'.str_repeat('A-long-code-line-with-breaks-available-',12).'</code></pre><!-- /wp:code --><!-- wp:paragraph --><p>'.str_repeat('The next practical lesson remains readable across desktop and mobile layouts. ',15).'</p><!-- /wp:paragraph -->';
 // A displayed URL in prose and a separately scrollable, preformatted example.
 $long_url = 'https://mcp.desktopcommander.app/mcp';
@@ -102,11 +138,39 @@ foreach (proof_get_identity_published_books_defaults() as $key=>$book) {
  if (!($customizer->get_control('proof_identity_published_books_'.$key.'_image_id') instanceof WP_Customize_Media_Control)) throw new RuntimeException('Media picker required');
 }
 if (4 !== count(proof_get_identity_published_books())) throw new RuntimeException('Four independent saved cover and destination overrides required');
-$menu=wp_create_nav_menu('Acceptance primary menu');
-foreach (['Home'=>'/','Projects'=>'/projects/','Books'=>'/books/'] as $label=>$path) {
- wp_update_nav_menu_item($menu,0,['menu-item-title'=>$label,'menu-item-url'=>home_url($path),'menu-item-status'=>'publish','menu-item-type'=>'custom']);
+// The primary menu defaults to a 23-item menu with submenus, like the live menu
+// before 2.1.0. The cookie above selects the planned five-link flat menu.
+$nested=wp_create_nav_menu('Acceptance nested');
+$add=function ($menu,$label,$target,$parent=0) use ($pages) {
+ $item=['menu-item-title'=>$label,'menu-item-status'=>'publish','menu-item-parent-id'=>$parent];
+ $item+=isset($pages[$target]) ? ['menu-item-type'=>'post_type','menu-item-object'=>'page','menu-item-object-id'=>$pages[$target]] : ['menu-item-type'=>'custom','menu-item-url'=>0===strpos($target,'http') ? $target : home_url($target)];
+ return wp_update_nav_menu_item($menu,0,$item);
+};
+$add($nested,'Home','/');
+$add($nested,'Start Here','/start-here-raise-your-standards/');
+$work=$add($nested,'The Work','the-work');
+foreach (['Articles','Notes','Recovery Standards','Discipline Dispatch','Recovery Beyond AA','Law Enforcement & Corrections'] as $label) {
+ $add($nested,$label,'/category/'.('Law Enforcement & Corrections'===$label ? 'law-enforcement-corrections' : sanitize_title($label)).'/',$work);
 }
-set_theme_mod('nav_menu_locations',['primary'=>$menu]);
+$books=$add($nested,'Books','books');
+foreach (['The PERIOD Code'=>'period-code','How to Rebuild Yourself'=>'how-to-rebuild-yourself','The Discipline Loop'=>'discipline-loop','The Disciplined Operator'=>'disciplined-operator'] as $label=>$slug) {
+ $add($nested,$label,$slug,$books);
+}
+$projects_item=$add($nested,'Projects','projects');
+$add($nested,'Project Notes','/category/projects/',$projects_item);
+$add($nested,'Proof Theme','https://github.com/jimlunsford/proof',$projects_item);
+$about=$add($nested,'About','about-jim-lunsford-discipline');
+$add($nested,'Résumé','/resume/',$about);
+$add($nested,'Contact','/contact-jim-lunsford/',$about);
+$add($nested,'Work With Jim','work-with-jim',$about);
+$add($nested,'Subscribe','/subscribe/');
+$add($nested,'Microblog','https://jimlunsford.net');
+$flat=wp_create_nav_menu('Acceptance flat');
+foreach (['Writing'=>'the-work','Books & Frameworks'=>'books','Projects'=>'projects','About'=>'about-jim-lunsford-discipline','Work With Jim'=>'work-with-jim'] as $label=>$slug) {
+ $add($flat,$label,$slug);
+}
+if (23 !== count(wp_get_nav_menu_items($nested)) || 5 !== count(wp_get_nav_menu_items($flat))) { throw new RuntimeException('Fixture menus must have 23 and 5 items'); }
+set_theme_mod('nav_menu_locations',['primary'=>$nested]);
 flush_rewrite_rules();
 if ((int) $browser_article !== (int) url_to_postid(get_permalink($browser_article))) { throw new RuntimeException('Article permalink must resolve to its fixture ID'); }
 echo 'Browser fixture ready: WordPress '.$wp_version.', PHP '.PHP_VERSION.'\n';

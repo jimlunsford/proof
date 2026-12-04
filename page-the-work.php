@@ -46,6 +46,7 @@ get_header();
 			<?php endif; ?>
 
 			<?php get_template_part( 'template-parts/work/start-here' ); ?>
+			<?php get_template_part( 'template-parts/work/browse-all' ); ?>
 			<?php get_template_part( 'template-parts/home/problem-routing' ); ?>
 			<?php get_template_part( 'template-parts/work/pillars' ); ?>
 

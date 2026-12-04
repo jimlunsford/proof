@@ -29,9 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 <div id="page" class="site proof-site-shell">
 	<?php
-	$proof_hide_front_header = is_front_page() && (bool) get_theme_mod( 'proof_identity_hide_front_nav', true );
-
-	if ( ! $proof_hide_front_header ) :
+	if ( ! proof_is_front_header_hidden() ) :
 		get_template_part( 'template-parts/site/masthead' );
 	endif;
 	?>

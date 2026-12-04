@@ -248,6 +248,56 @@ html:not(.js) .proof-primary-menu {
 	width: auto;
 }
 
+/*
+ * Inline desktop menu. navigation.js adds is-inline to the masthead above 640px
+ * when the primary menu has no submenus and its links plus Search fit on one
+ * line beside the site title. The row is as tall as the title's line and
+ * centered on it. Without is-inline, the Menu button disclosure above applies.
+ */
+@media (min-width: 641px) {
+	.js .proof-masthead.is-inline .proof-header-actions {
+		display: none;
+	}
+
+	.js .proof-masthead.is-inline .proof-branding {
+		flex: none;
+	}
+
+	.js .proof-masthead.is-inline .proof-primary-nav {
+		display: flex;
+		position: static;
+		z-index: auto;
+		flex: none;
+		flex-flow: row nowrap;
+		align-items: center;
+		gap: 1.25rem;
+		width: auto;
+		min-height: calc(2rem * 1.05);
+		margin-left: auto;
+		padding: 0;
+		border: 0;
+		background: none;
+	}
+
+	/* At the links' own size, the list's line boxes share the Search button's baseline. */
+	.js .proof-masthead.is-inline .proof-primary-menu {
+		flex-flow: row nowrap;
+		gap: 1.25rem;
+		width: auto;
+		font-size: 0.95rem;
+	}
+
+	.js .proof-masthead.is-inline .proof-primary-menu a,
+	.js .proof-masthead.is-inline .proof-nav-search-link {
+		white-space: nowrap;
+	}
+
+	.js .proof-masthead.is-inline .proof-nav-search-link {
+		padding-left: 1.25rem;
+		border-left: 1px solid var(--proof-soft-border);
+	}
+}
+
 .proof-search-panel {
 	display: none;
 	position: absolute;
@@ -312,6 +362,14 @@ html:not(.js) .proof-primary-menu {
 .proof-nav-search-fallback:hover,
 .proof-nav-search-fallback:focus {
 	color: var(--proof-link);
+}
+
+/* WordPress marks the current page's item; a rule-colored underline shows it. */
+.proof-primary-menu .current-menu-item > a {
+	text-decoration: underline;
+	text-decoration-color: var(--proof-rule);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.35em;
 }
 
 .proof-block {
@@ -790,6 +848,13 @@ html:not(.js) .proof-primary-menu {
 
 .proof-work-page > .proof-entry-content:first-of-type {
 	border-top: 0;
+}
+
+/* Browse all writing reuses the route cards; each card adds its post count. */
+.proof-route-card .proof-work-browse-count {
+	margin-top: 0;
+	color: var(--proof-muted);
+	font-size: 0.85rem;
 }
 
 
@@ -1273,16 +1338,10 @@ html:not(.js) .proof-primary-menu {
 	padding-bottom: 2rem;
 }
 
-.proof-front-nav-minimal .proof-header-actions,
-.proof-front-nav-minimal .proof-primary-nav,
-.proof-front-nav-minimal .proof-search-panel {
-	display: none !important;
-}
-
-.proof-front-nav-minimal .proof-masthead {
-	border-bottom-width: 1px;
-}
-
+/*
+ * The homepage shows the masthead by default. When proof_identity_hide_front_nav
+ * is set, header.php omits it and these hidden-header paddings apply instead.
+ */
 .proof-front-header-hidden .proof-identity-home {
 	padding-top: 3.75rem;
 }

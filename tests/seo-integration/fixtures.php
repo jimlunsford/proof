@@ -140,6 +140,179 @@ function proof_seo_fixture_add_pages() {
 	return $fixture;
 }
 
+/**
+ * 2.1.0: save proof_identity_hide_front_nav as 'hidden' (true) or 'shown'
+ * (false), or remove it ('default'). Returns the registered Customizer default
+ * and the saved value so the runner can confirm both.
+ */
+function proof_seo_fixture_front_header( $state ) {
+	if ( ! in_array( $state, array( 'hidden', 'shown', 'default' ), true ) ) {
+		throw new RuntimeException( 'Unknown front header state.' );
+	}
+	if ( 'default' === $state ) {
+		remove_theme_mod( 'proof_identity_hide_front_nav' );
+	} else {
+		set_theme_mod( 'proof_identity_hide_front_nav', 'hidden' === $state );
+	}
+	require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+	$customizer = new WP_Customize_Manager();
+	proof_customize_register( $customizer );
+	$setting = $customizer->get_setting( 'proof_identity_hide_front_nav' );
+	$mods    = get_theme_mods();
+	return array(
+		'registered' => (bool) $setting,
+		'default'    => $setting ? $setting->default : null,
+		'saved'      => array_key_exists( 'proof_identity_hide_front_nav', $mods ) ? $mods['proof_identity_hide_front_nav'] : null,
+	);
+}
+
+/**
+ * 2.1.0: categories for The Work's "Browse all writing" index. The runner adds
+ * them after its other checks, so no earlier archive or listing changes. Two
+ * categories tie on count; others are empty, draft-only, or beneath Projects.
+ */
+function proof_seo_fixture_add_writing_categories() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || ! empty( $fixture['writing'] ) ) {
+		throw new RuntimeException( 'Expected the fixture without writing categories.' );
+	}
+	$categories = array(
+		'articles'               => array( 'Articles', 'Long-form <em>writing</em> that teaches one idea &amp; its practice.', 3, 'publish', 0 ),
+		'discipline-dispatch'    => array( 'Discipline Dispatch', '', 2, 'publish', 0 ),
+		'recovery-standards'     => array( 'Recovery Standards', '', 2, 'publish', 0 ),
+		'empty-writing-fixture'  => array( 'Empty writing fixture', 'Never listed.', 0, 'publish', 0 ),
+		'draft-writing-fixture'  => array( 'Draft writing fixture', 'Never listed.', 1, 'draft', 0 ),
+		'future-writing-fixture' => array( 'Future writing fixture', 'Never listed.', 1, 'future', 0 ),
+		'project-child-fixture'  => array( 'Project child fixture', 'Never listed.', 2, 'publish', $fixture['terms']['projects'] ),
+	);
+	$fixture['writing'] = array( 'terms' => array(), 'posts' => array() );
+	foreach ( $categories as $slug => list( $name, $description, $posts, $status, $parent ) ) {
+		$term = wp_insert_term( $name, 'category', array( 'slug' => $slug, 'description' => $description, 'parent' => $parent ) );
+		if ( is_wp_error( $term ) ) {
+			throw new RuntimeException( $term->get_error_message() );
+		}
+		$fixture['writing']['terms'][ $slug ] = $term['term_id'];
+		for ( $i = 0; $i < $posts; $i++ ) {
+			$id = wp_insert_post( array(
+				'post_title' => $name . ' fixture ' . $i, 'post_name' => $slug . '-' . $i, 'post_status' => $status,
+				'post_content' => '<p>Synthetic regression article. No production content.</p>',
+				'post_category' => array( $term['term_id'] ),
+				'post_date' => gmdate( 'Y-m-d H:i:s', time() + ( 'future' === $status ? DAY_IN_SECONDS : - ( 60 + $i ) * DAY_IN_SECONDS ) ),
+			), true );
+			if ( is_wp_error( $id ) || get_post_status( $id ) !== $status ) {
+				throw new RuntimeException( 'Could not create a ' . $status . ' writing fixture.' );
+			}
+			$fixture['writing']['posts'][] = $id;
+		}
+	}
+	// WordPress filters term descriptions on save. Store markup that filter would
+	// remove, as a plugin or a direct database write could, to test the output.
+	remove_filter( 'pre_term_description', 'wp_filter_kses' );
+	wp_update_term( $fixture['writing']['terms']['recovery-standards'], 'category', array(
+		'description' => '<script>alert(1)</script><p>Direct <strong>writing</strong> &amp; standards</p> [mailpoet_form id="1"] <img src=x onerror=alert(1)> ' . trim( str_repeat( 'word ', 40 ) ),
+	) );
+	add_filter( 'pre_term_description', 'wp_filter_kses' );
+	if ( false === strpos( get_term( $fixture['writing']['terms']['recovery-standards'], 'category' )->description, '<script>' ) ) {
+		throw new RuntimeException( 'The unfiltered description fixture was not stored.' );
+	}
+	update_option( 'proof_seo_fixture', $fixture );
+	$links = array();
+	foreach ( get_terms( array( 'taxonomy' => 'category', 'hide_empty' => false ) ) as $term ) {
+		$links[ $term->name ] = get_category_link( $term );
+	}
+	return $fixture + array( 'links' => $links );
+}
+
+/**
+ * Real-WordPress checks of proof_get_writing_categories() and its template part,
+ * with hostile values injected at the rendering boundary and the Projects
+ * category reconfigured. Expects the add_writing_categories state.
+ */
+function proof_seo_fixture_writing_index() {
+	$fixture       = get_option( 'proof_seo_fixture' );
+	$original_mods = get_theme_mods();
+	$checks        = 0;
+	$check         = function( $condition, $message ) use ( &$checks ) {
+		if ( ! $condition ) { throw new RuntimeException( 'Writing index: ' . $message ); }
+		$checks++;
+	};
+	$names  = function() { return wp_list_pluck( proof_get_writing_categories(), 'name' ); };
+	$render = function() {
+		ob_start();
+		get_template_part( 'template-parts/work/browse-all' );
+		return ob_get_clean();
+	};
+	$dom = function( $html ) {
+		$document = new DOMDocument();
+		libxml_use_internal_errors( true );
+		$document->loadHTML( '<?xml encoding="utf-8"?><div>' . $html . '</div>' );
+		libxml_clear_errors();
+		return new DOMXPath( $document );
+	};
+	if ( empty( $fixture['writing'] ) ) {
+		throw new RuntimeException( 'Expected the writing category fixture.' );
+	}
+	try {
+		$expected = array( 'Law Enforcement Corrections', 'Articles', 'Discipline Dispatch', 'Recovery Standards', 'Notes' );
+		$check( $expected === $names(), 'most posts first, then by name; Projects, its child, empty, draft-only and future-only categories left out' );
+		$entries = proof_get_writing_categories();
+		$check( array( 14, 3, 2, 2, 1 ) === wp_list_pluck( $entries, 'count' ), 'published post counts' );
+		$check( 'Long-form writing that teaches one idea & its practice.' === $entries[1]['description'], 'description becomes plain text' );
+		$check( '' === $entries[2]['description'], 'empty description stays empty' );
+		$check( 'Direct writing & standards ' . trim( str_repeat( 'word ', 24 ) ) . '&hellip;' === $entries[3]['description'], 'markup, scripts and form shortcodes removed; trimmed to 28 words' );
+
+		$xpath = $dom( $render() );
+		$check( 1 === $xpath->query( '//section[@class="proof-work-browse proof-block"]' )->length && 'Browse all writing' === $xpath->query( '//section/div/h2' )->item( 0 )->textContent, 'one section with its h2 heading' );
+		$check( $expected === array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//article/h3/a' ) ) ), 'h3 links in order' );
+		$check( array( '14 posts', '3 posts', '2 posts', '2 posts', '1 post' ) === array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//article/p[@class="proof-work-browse-count"]' ) ) ), 'singular and plural counts' );
+		$check( 0 === $xpath->query( '(//article)[3]/p[not(@class)]' )->length, 'no empty description paragraph' );
+		$check( 0 === $xpath->query( '//script|//img|//form|//*[@onerror or @onload]' )->length, 'stored markup is not rendered' );
+
+		// Hostile values reaching the template through filters must be escaped.
+		$hostile_terms = function( $terms ) {
+			if ( ! empty( $terms ) && $terms[0] instanceof WP_Term ) {
+				$terms[0] = clone $terms[0];
+				$terms[0]->name = '<svg onload=alert(1)> & Co';
+			}
+			return $terms;
+		};
+		$hostile_link = function( $url ) { return false !== strpos( $url, 'articles' ) ? 'javascript:alert(1)' : $url . '?probe=" onclick="alert(1)'; };
+		add_filter( 'get_terms', $hostile_terms, 99 );
+		add_filter( 'term_link', $hostile_link, 99 );
+		$html  = $render();
+		$xpath = $dom( $html );
+		remove_filter( 'get_terms', $hostile_terms, 99 );
+		remove_filter( 'term_link', $hostile_link, 99 );
+		$check( false !== strpos( $html, '&lt;svg onload=alert(1)&gt; &amp; Co' ) && 0 === $xpath->query( '//svg|//*[@onload or @onclick]' )->length, 'names and links are escaped' );
+		$check( false === strpos( $html, 'javascript:' ) && false !== strpos( $html, '/?probe=' ) && 0 === $xpath->query( '//*[@onclick]' )->length, 'unsafe link protocols and quotes removed from links' );
+
+		// The configured Projects category is the one left out.
+		set_theme_mod( 'proof_projects_writing_category_slug', 'notes' );
+		$check( array( 'Law Enforcement Corrections', 'Projects', 'Articles', 'Discipline Dispatch', 'Project child fixture', 'Recovery Standards' ) === $names(), 'reconfigured Projects category is excluded instead' );
+		set_theme_mod( 'proof_projects_writing_category_slug', 'missing-writing-fixture' );
+		$check( in_array( 'Projects', $names(), true ) && in_array( 'Notes', $names(), true ), 'a missing Projects category excludes nothing' );
+		remove_theme_mod( 'proof_projects_writing_category_slug' );
+
+		// A new category appears once it has a published post.
+		$term = wp_insert_term( 'Zeta new category', 'category', array( 'slug' => 'zeta-writing-fixture' ) );
+		if ( is_wp_error( $term ) ) { throw new RuntimeException( $term->get_error_message() ); }
+		$check( ! in_array( 'Zeta new category', $names(), true ), 'new empty category stays out' );
+		$post = wp_insert_post( array( 'post_title' => 'Zeta fixture', 'post_status' => 'publish', 'post_category' => array( $term['term_id'] ), 'post_content' => '<p>Synthetic.</p>' ), true );
+		if ( is_wp_error( $post ) ) { throw new RuntimeException( $post->get_error_message() ); }
+		$check( array_merge( $expected, array( 'Zeta new category' ) ) === $names(), 'new category appears after its first post' );
+		wp_delete_post( $post, true );
+		wp_delete_term( $term['term_id'], 'category' );
+
+		$none = function() { return array(); };
+		add_filter( 'get_terms', $none, 99 );
+		$check( '' === trim( $render() ), 'no section without categories' );
+		remove_filter( 'get_terms', $none, 99 );
+		return array( 'checks' => $checks, 'status' => 'PASS' );
+	} finally {
+		update_option( 'theme_mods_' . get_option( 'stylesheet' ), $original_mods );
+	}
+}
+
 /** Resize only the known, ordered set of synthetic Projects posts. */
 function proof_seo_fixture_resize_projects( $count ) {
 	$fixture = get_option( 'proof_seo_fixture' );
