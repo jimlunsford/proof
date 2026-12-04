@@ -40,20 +40,10 @@ get_header();
 					</div>
 
 					<div class="proof-project-grid">
-						<?php foreach ( proof_get_project_cards() as $card ) : ?>
-							<?php if ( empty( $card['enabled'] ) || ( empty( $card['title'] ) && empty( $card['description'] ) ) ) : ?>
-								<?php continue; ?>
-							<?php endif; ?>
-
+						<?php foreach ( proof_get_visible_project_cards() as $card ) : ?>
 							<article class="proof-project-card">
 								<?php if ( ! empty( $card['title'] ) ) : ?>
-									<h3>
-										<?php if ( ! empty( $card['url'] ) ) : ?>
-											<a href="<?php echo esc_url( $card['url'] ); ?>"><?php echo esc_html( $card['title'] ); ?></a>
-										<?php else : ?>
-											<?php echo esc_html( $card['title'] ); ?>
-										<?php endif; ?>
-									</h3>
+									<h3><?php echo esc_html( $card['title'] ); ?></h3>
 								<?php endif; ?>
 
 								<?php if ( ! empty( $card['description'] ) ) : ?>
@@ -62,13 +52,13 @@ get_header();
 									</div>
 								<?php endif; ?>
 
-								<?php if ( ! empty( $card['url'] ) && ! empty( $card['link_label'] ) ) : ?>
-									<p class="proof-project-card-link"><a href="<?php echo esc_url( $card['url'] ); ?>"><?php echo esc_html( $card['link_label'] ); ?></a></p>
-								<?php endif; ?>
+								<?php get_template_part( 'template-parts/projects/card-links', null, array( 'card' => $card ) ); ?>
 							</article>
 						<?php endforeach; ?>
 					</div>
 				</section>
+
+				<?php get_template_part( 'template-parts/site/open-to-work', null, array( 'context' => 'projects' ) ); ?>
 			<?php endif; ?>
 
 			<section class="proof-project-writing proof-block" aria-labelledby="proof-project-writing-heading">

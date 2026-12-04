@@ -1,7 +1,8 @@
 /** Real Chromium acceptance against an explicitly disposable local WP fixture. */
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isDeepStrictEqual as equal } from 'node:util';
 
 const base = new URL(process.env.PROOF_TEST_BASE_URL || 'http://127.0.0.1:9482/');
 assert.equal(process.env.PROOF_DISPOSABLE_BROWSER_TEST, '1', 'Opt in to disposable browser checks.');
@@ -22,6 +23,125 @@ const check = (condition, message) => {
 // 2.1.0: The Work's Browse all writing index for the fixture's categories.
 const writingIndex = [['Articles', '6 posts', 'articles'], ['Notes', '4 posts', 'notes'], ['Discipline Dispatch', '3 posts', 'discipline-dispatch'], ['Recovery Standards', '3 posts', 'recovery-standards'], ['Recovery Beyond AA', '2 posts', 'recovery-beyond-aa'], ['Law Enforcement & Corrections', '1 post', 'law-enforcement-corrections']]
 	.map(([name, count, slug]) => [name, count, new URL(`/category/${slug}/`, base).href]);
+// 2.2.0: the fixture's saved hero buttons and project cards (browser-fixture.php),
+// its three newest posts, and the Open to Work copy shared by the homepage and Projects.
+const site = route => new URL(route, base).href;
+const heroButtons = [['See What I Build', site('/projects/')], ['Read What I Write', site('/the-work/')]];
+const projectCards = [
+	['Fixture Web Application', [['Visit site', 'https://webapp.example/'], ['Source', 'https://github.com/proof-fixture/web-application']]],
+	['Fixture Browser Game', [['Source', 'https://github.com/proof-fixture/browser-game']]],
+	['Fixture Recovery Notes', []],
+	['Fixture WordPress Plugin', [['Plugin page', 'https://plugin.example/'], ['Source', 'https://github.com/proof-fixture/wordpress-plugin']]],
+];
+const newestPosts = ['Browser Acceptance Article', 'Why I Loved the Work', 'Project fixture 1'];
+const openToWorkCopy = {
+	heading: 'Open to Work',
+	paragraphs: ['I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.', 'I’m also open to selected project work, speaking, training, and recovery or rebuilding conversations.'],
+	links: [['View Résumé', site('/resume/')], ['Work With Jim', site('/work-with-jim/')], ['Contact', site('/contact-jim-lunsford/')]],
+};
+// The homepage Open to Work section's computed styles and link layout, which
+// must match the values captured from 2.1.0 in seo-integration/open-to-work-2.1.0.json.
+const openToWork210 = JSON.parse(await readFile(new URL('./seo-integration/open-to-work-2.1.0.json', import.meta.url), 'utf8')).widths;
+const openToWorkStyle = () => {
+	const properties = ['display', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-transform', 'text-align', 'color', 'background-color', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-radius', 'text-decoration-line', 'text-underline-offset', 'gap', 'max-width', 'align-items', 'justify-content', 'flex-wrap', 'flex-direction', 'box-sizing', 'min-height'];
+	const section = document.querySelector('.proof-identity-opportunities');
+	const actions = section.querySelector('.proof-identity-actions');
+	const links = [...actions.querySelectorAll('a')];
+	const elements = { section, heading: section.querySelector('.proof-identity-section-heading'), title: section.querySelector('h2'), first: section.querySelectorAll('p')[0], second: section.querySelectorAll('p')[1], actions, resume: links[0], work: links[1], contact: links[2] };
+	const styles = Object.fromEntries(Object.entries(elements).map(([name, element]) => {
+		const style = getComputedStyle(element);
+		return [name, Object.fromEntries(properties.map(property => [property, style.getPropertyValue(property)]))];
+	}));
+	const row = actions.getBoundingClientRect(), boxes = links.map(link => link.getBoundingClientRect());
+	return { styles, resumeFillsRow: Math.abs(boxes[0].width - row.width) < 0.5, linksOnOneLine: boxes.every(box => Math.abs(box.top + box.height / 2 - (boxes[0].top + boxes[0].height / 2)) < 1) };
+};
+const homeState = page => page.evaluate(() => {
+	const box = element => element ? element.getBoundingClientRect().toJSON() : null;
+	const text = element => element?.textContent.trim();
+	const hero = document.querySelector('.proof-identity-hero-actions');
+	const buttons = hero ? [...hero.querySelectorAll('a')] : [];
+	// Every computed property except the six that report the box's laid-out size,
+	// which can differ by a fraction of a pixel; sizes are compared separately.
+	const sizes = ['width', 'height', 'inline-size', 'block-size', 'transform-origin', 'perspective-origin'];
+	const styles = buttons.map(button => {
+		const style = getComputedStyle(button);
+		return [...style].filter(name => !sizes.includes(name)).map(name => `${name}: ${style.getPropertyValue(name)}`);
+	});
+	const section = document.querySelector('.proof-identity-build-write');
+	const names = [['proof-identity-card', 'hero'], ['proof-identity-build-write', 'build-write'], ['proof-identity-destinations', 'start-here'], ['proof-identity-books', 'books'], ['proof-identity-opportunities', 'open-to-work'], ['proof-identity-social', 'follow']];
+	const opportunities = document.querySelector('.proof-identity-opportunities');
+	return {
+		js: document.documentElement.classList.contains('js'),
+		buttons: buttons.map(button => ({ text: text(button), href: button.href, className: button.className, ...box(button) })),
+		styleDifferences: styles.length === 2 ? styles[0].filter((value, index) => value !== styles[1][index]) : ['two buttons expected'],
+		copy: box(hero?.parentElement),
+		sections: [...document.querySelector('.proof-identity-home').children].map(element => names.find(([name]) => element.classList.contains(name))?.[1] ?? element.className),
+		hero: box(document.querySelector('.proof-identity-card')),
+		startHere: box(document.querySelector('.proof-identity-destinations')),
+		section: box(section),
+		columns: [...(section?.children ?? [])].map(column => ({ className: column.className, heading: text(column.querySelector('h2')), contained: column.scrollWidth <= column.clientWidth, ...box(column) })),
+		projects: [...document.querySelectorAll('.proof-identity-project-item')].map(item => ({ title: text(item.querySelector('h3')), description: text(item.querySelector('.proof-identity-project-description')), links: [...item.querySelectorAll('.proof-project-card-links a')].map(link => [text(link), link.href]) })),
+		posts: [...document.querySelectorAll('.proof-identity-latest-item')].map(item => text(item.querySelector('.proof-identity-latest-title'))),
+		more: [...document.querySelectorAll('.proof-identity-build-write-more a')].map(link => [text(link), link.href]),
+		openToWork: opportunities && { heading: text(opportunities.querySelector('h2')), paragraphs: [...opportunities.querySelectorAll('p')].map(text), links: [...opportunities.querySelectorAll('a')].map(link => [text(link), link.href]) },
+		overflow: document.documentElement.scrollWidth > innerWidth,
+	};
+});
+// The hero's two buttons share one computed style and size: side by side above
+// 640 pixels, stacked at the copy's full width at 640 and below. Build / Write
+// follows the hero, in two equal columns above 880 pixels and stacked below.
+const checkHome = (state, width, label) => {
+	check(equal(state.buttons.map(({ text, href }) => [text, href]), heroButtons) && state.buttons.every(button => button.className === 'proof-button proof-button-primary'), `${label}: the hero shows both saved buttons in the filled primary style`);
+	check(state.styleDifferences.length === 0, `${label}: the hero buttons have identical computed styles${state.styleDifferences.length ? ` (${state.styleDifferences.slice(0, 4).join('; ')})` : ''}`);
+	const [first, second] = state.buttons;
+	check(Math.abs(first.width - second.width) < 0.5 && Math.abs(first.height - second.height) < 0.5, `${label}: the hero buttons are the same size (${first.width.toFixed(1)} by ${first.height.toFixed(1)} pixels)`);
+	check(width > 640
+		? Math.abs(first.top - second.top) < 0.5 && second.left >= first.right && second.right <= state.copy.right + 0.5
+		: second.top >= first.bottom && [first, second].every(button => Math.abs(button.left - state.copy.left) < 0.5 && Math.abs(button.width - state.copy.width) < 0.5),
+	`${label}: the hero buttons ${width > 640 ? 'sit side by side' : 'stack at full width'}`);
+	check(equal(state.sections.slice(0, 5), ['hero', 'build-write', 'start-here', 'books', 'open-to-work']) && state.section.top >= state.hero.bottom - 0.5 && state.startHere.top >= state.section.bottom - 0.5, `${label}: Build / Write sits between the hero and Start Here, before Published Books and Open to Work`);
+	const [building, writing] = state.columns;
+	check(state.columns.length === 2 && building.className === 'proof-identity-section proof-identity-building' && building.heading === 'What I’m Building' && writing.className === 'proof-identity-section proof-identity-latest-work' && writing.heading === 'Latest Writing', `${label}: Build / Write has What I’m Building, then Latest Writing`);
+	check(width > 880
+		? Math.abs(building.top - writing.top) < 0.5 && writing.left >= building.right && Math.abs(building.width - writing.width) < 0.5 && building.width >= 400
+		: writing.top >= building.bottom - 0.5 && [building, writing].every(column => Math.abs(column.width - state.section.width) < 0.5 && Math.abs(column.left - state.section.left) < 0.5),
+	`${label}: ${width > 880 ? `two equal columns side by side, ${building.width.toFixed(1)} pixels each` : 'columns stacked at full width, building first'}`);
+	check(state.columns.every(column => column.contained) && state.section.right <= width && !state.overflow, `${label}: Build / Write fits without horizontal overflow`);
+	check(equal(state.projects.map(({ title, links }) => [title, links]), projectCards.slice(0, 3)), `${label}: the first three project cards, with their link labels and destinations`);
+	const words = state.projects[0].description.split(/\s+/);
+	check(words.length === 25 && words.at(-1) === 'Projects…' && state.projects[1].description === 'A synthetic browser game whose only URL is its GitHub repository.', `${label}: card descriptions trimmed to 25 words`);
+	check(equal(state.posts, newestPosts), `${label}: Latest Writing shows the three newest posts`);
+	check(equal(state.more, [['All projects', site('/projects/')], ['All writing', site('/the-work/')]]), `${label}: All projects and All writing links`);
+	check(equal(state.openToWork, openToWorkCopy), `${label}: Open to Work keeps its copy and links`);
+};
+const projectsState = page => page.evaluate(() => {
+	const box = element => element ? element.getBoundingClientRect().toJSON() : null;
+	const text = element => element?.textContent.trim();
+	const open = document.querySelector('.proof-project-open-to-work');
+	const cards = [...document.querySelectorAll('.proof-project-card')];
+	return {
+		js: document.documentElement.classList.contains('js'),
+		sections: [...document.querySelector('.proof-projects-page').children].map(element => element.classList[0]),
+		cards: cards.map(card => [text(card.querySelector('h3')), [...card.querySelectorAll('.proof-project-card-links a')].map(link => [text(link), link.href])]),
+		rows: cards.map(card => card.querySelectorAll('.proof-project-card-links').length),
+		linkedTitles: document.querySelectorAll('.proof-project-card h3 a').length,
+		description: text(document.querySelector('.proof-project-card-description')),
+		openToWork: open && { heading: text(open.querySelector('h2')), paragraphs: [...open.querySelectorAll('p')].map(text), links: [...open.querySelectorAll('a')].map(link => [text(link), link.href]) },
+		boxes: ['.proof-project-cards', '.proof-project-open-to-work', '.proof-project-writing'].map(selector => box(document.querySelector(selector))),
+		overflow: document.documentElement.scrollWidth > innerWidth,
+	};
+});
+// Projects page one: plain card titles with link rows, then Open to Work with
+// the homepage's copy and links, then the writing.
+const checkProjects = (state, label) => {
+	check(equal(state.cards, projectCards) && equal(state.rows, [1, 1, 0, 1]) && state.linkedTitles === 0, `${label}: plain card titles; card URLs and source URLs labeled; no link row without URLs`);
+	check(state.description === 'A synthetic web application card whose description runs past the homepage limit, so the homepage must trim it to about twenty-five words while the Projects page keeps every word of it intact.', `${label}: card descriptions in full`);
+	check(equal(state.sections, ['proof-projects-header', 'proof-project-cards', 'proof-project-open-to-work', 'proof-project-writing']), `${label}: Open to Work between the project cards and the project writing`);
+	const [cards, open, writing] = state.boxes;
+	check(!!open && open.top >= cards.bottom - 0.5 && writing.top >= open.bottom - 0.5, `${label}: Open to Work renders below the cards and above the writing`);
+	check(equal(state.openToWork, openToWorkCopy), `${label}: Open to Work has the homepage's copy and links`);
+	check(!state.overflow, `${label}: no horizontal overflow`);
+};
 
 try {
 	for (const width of [1365, 768, 430, 390, 360]) {
@@ -154,8 +274,28 @@ try {
 				});
 				check(width > 640 ? Math.abs(intro.width - Math.min(intro.measure, intro.column)) < 1 : intro.width <= intro.column + 0.5 && intro.right <= width, `${width}: Projects introduction keeps a readable measure inside its column`);
 				if (output && width === 1365) await page.locator('.proof-projects-header').first().screenshot({ path: path.join(output, 'projects-intro-1365.png') });
+				// 2.2.0: Live and Source links, and Open to Work on page one.
+				checkProjects(await projectsState(page), `${width}: Projects`);
+				for (const [title, links] of projectCards) {
+					for (const [text] of links) {
+						const link = page.locator('.proof-project-cards').getByRole('link', { name: `${text}: ${title}`, exact: true });
+						check(await link.count() === 1 && (await link.textContent()).trim() === text, `${width}: Projects ${title} ${text} link's accessible name adds the project title`);
+					}
+				}
+				if (output) await page.locator('.proof-project-open-to-work').screenshot({ path: path.join(output, `projects-open-to-work-${width}.png`) });
 			}
 			if (name === 'home') {
+				// 2.2.0: two equal hero buttons, Build / Write, and Open to Work as in 2.1.0.
+				await page.mouse.move(0, 0);
+				checkHome(await homeState(page), width, `${width}`);
+				for (const [title, links] of projectCards.slice(0, 3)) {
+					for (const [text] of links) {
+						const link = page.locator('.proof-identity-build-write').getByRole('link', { name: `${text}: ${title}`, exact: true });
+						check(await link.count() === 1 && (await link.textContent()).trim() === text, `${width}: ${title} ${text} link's accessible name adds the project title`);
+					}
+				}
+				check(equal(await page.evaluate(openToWorkStyle), openToWork210[width]), `${width}: homepage Open to Work keeps its 2.1.0 computed styles and link layout`);
+				if (output) await page.locator('.proof-identity-build-write').screenshot({ path: path.join(output, `build-write-${width}.png`) });
 				const books = page.locator('.proof-identity-book-card');
 				check(await books.count() === 4, `${width}: all four Published Books cards render`);
 				const titles = await books.locator('h3').allTextContents();
@@ -197,8 +337,9 @@ try {
 					check(page.url() === new URL(expectedPath, base).href, `${width}: ${title} activates with Enter`);
 					await visit('/');
 				}
+				// Since 2.2.0 Latest Writing is the second column of Build / Write, above Start Here.
 				const order = await page.locator('.proof-identity-section > .proof-identity-section-heading > h2').allTextContents();
-				check(order.indexOf('Start Here') >= 0 && order.indexOf('Published Books') === order.indexOf('Start Here') + 1 && order.indexOf('Latest Writing') === order.indexOf('Published Books') + 1, `${width}: Start Here, Published Books, Latest Writing order preserved`);
+				check(equal(order, ['What I’m Building', 'Latest Writing', 'Start Here', 'Published Books', 'Open to Work']), `${width}: section order What I’m Building, Latest Writing, Start Here, Published Books, Open to Work`);
 				// 2.1.0: the homepage shows the masthead by default, above the identity hub.
 				const top = await page.evaluate(() => {
 					const masthead = document.querySelector('.proof-masthead'), hub = document.querySelector('.proof-identity-home');
@@ -487,6 +628,63 @@ try {
 		check(isInline({ ...await header(page), titleBelow: true }), '1365 flat menu: homepage masthead shows the links inline');
 		if (output) await page.screenshot({ path: path.join(output, 'home-flat-1365.png') });
 		await context.close();
+	}
+
+	// 2.2.0: the breakpoints on either side. The hero buttons sit side by side
+	// above 640 pixels; Build / Write has two columns above 880 pixels.
+	for (const width of [881, 880, 641, 640]) {
+		const context = await browser.newContext({ viewport: { width, height: 900 } });
+		const page = await context.newPage();
+		await open(page, '/');
+		checkHome(await homeState(page), width, `${width} breakpoint`);
+		if (output) await page.screenshot({ path: path.join(output, `home-breakpoint-${width}.png`) });
+		await context.close();
+	}
+
+	// 2.2.0: without JavaScript the homepage and Projects page show the same
+	// content in the same layout; their CSS needs no script.
+	for (const width of [1365, 390]) {
+		const context = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled: false });
+		const page = await context.newPage();
+		await open(page, '/', 'load');
+		const home = await homeState(page);
+		check(!home.js, `${width} homepage without JavaScript: no js class`);
+		checkHome(home, width, `${width} homepage without JavaScript`);
+		check(equal(await page.evaluate(openToWorkStyle), openToWork210[width]), `${width} homepage without JavaScript: Open to Work keeps its 2.1.0 computed styles and link layout`);
+		if (output) await page.screenshot({ path: path.join(output, `home-nojs-${width}.png`), fullPage: true });
+		await open(page, '/projects/', 'load');
+		const projects = await projectsState(page);
+		check(!projects.js, `${width} Projects without JavaScript: no js class`);
+		checkProjects(projects, `${width} Projects without JavaScript`);
+		if (output) await page.screenshot({ path: path.join(output, `projects-nojs-${width}.png`), fullPage: true });
+		await context.close();
+	}
+
+	// 2.2.0: a Build / Write column with nothing to show is left out and the other
+	// spans the section; with neither, Start Here follows the hero. Fixture cookies
+	// hide every project card or empty the homepage's post queries.
+	for (const width of [1365, 390]) {
+		for (const [name, cookies, columns] of [
+			['no-projects', ['proof_fixture_no_projects'], ['proof-identity-section proof-identity-latest-work']],
+			['no-posts', ['proof_fixture_no_posts'], ['proof-identity-section proof-identity-building']],
+			['no-build-write', ['proof_fixture_no_projects', 'proof_fixture_no_posts'], []],
+		]) {
+			const context = await browser.newContext({ viewport: { width, height: 900 } });
+			await context.addCookies(cookies.map(cookie => ({ name: cookie, value: '1', url: base.href })));
+			const page = await context.newPage();
+			await open(page, '/');
+			const state = await homeState(page);
+			const label = `${width} ${name}`;
+			if (columns.length) {
+				check(equal(state.columns.map(column => column.className), columns) && Math.abs(state.columns[0].width - state.section.width) < 0.5 && Math.abs(state.columns[0].left - state.section.left) < 0.5, `${label}: only ${columns[0].includes('building') ? 'What I’m Building' : 'Latest Writing'} renders, across the section`);
+				check(equal(state.sections.slice(0, 3), ['hero', 'build-write', 'start-here']), `${label}: Build / Write still follows the hero`);
+			} else {
+				check(state.section === null && equal(state.sections.slice(0, 2), ['hero', 'start-here']), `${label}: no Build / Write section; Start Here follows the hero`);
+			}
+			check(!state.overflow, `${label}: no horizontal overflow`);
+			if (output) await page.screenshot({ path: path.join(output, `home-${name}-${width}.png`), fullPage: true });
+			await context.close();
+		}
 	}
 
 	// Smooth in-page scrolling only when the reader has not asked for reduced motion.
