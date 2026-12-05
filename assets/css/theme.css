@@ -540,7 +540,8 @@ html:not(.js) .proof-primary-menu {
  * Hover and focus underline the title, and keyboard focus rings the item.
  *
  * A .proof-item--links item has a plain title, and its links sit in the
- * .proof-project-card-links row below.
+ * .proof-project-card-links row below. Since 2.4.0 a project card can show a
+ * .proof-project-card-status line under its title.
  *
  * The homepage repeats this block in proof_get_identity_hub_critical_css()
  * (functions.php); tests/shared-items.php checks that the two match.
@@ -687,6 +688,17 @@ html:not(.js) .proof-primary-menu {
 	gap: 0.35rem 1.25rem;
 	font-size: 1rem;
 	font-weight: 700;
+}
+
+/*
+ * 2.4.0: a project card's status line, right under its title, on Projects and
+ * in What I'm Building. Plain text, small and muted like the item meta.
+ */
+.proof-project-card-status {
+	margin: 0;
+	color: var(--proof-muted);
+	font-size: 0.8125rem;
+	line-height: 1.45;
 }
 
 /* Latest Writing keeps this wrapper for anything that targets it; layout ignores it. */

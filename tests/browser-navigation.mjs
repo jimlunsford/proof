@@ -27,8 +27,9 @@ const writingIndex = [['Articles', '6 posts', 'articles'], ['Notes', '4 posts', 
 // its three newest posts, and the Open to Work copy shared by the homepage and Projects.
 const site = route => new URL(route, base).href;
 const heroButtons = [['See What I Build', site('/projects/')], ['Read What I Write', site('/the-work/')]];
+// Since 2.4.0 card one also links to its Build notes, the archive of its notes tag.
 const projectCards = [
-	['Fixture Web Application', [['Visit site', 'https://webapp.example/'], ['Source', 'https://github.com/proof-fixture/web-application']]],
+	['Fixture Web Application', [['Visit site', 'https://webapp.example/'], ['Source', 'https://github.com/proof-fixture/web-application'], ['Build notes', site('/tag/fixture-build-notes/')]]],
 	['Fixture Browser Game', [['Source', 'https://github.com/proof-fixture/browser-game']]],
 	['Fixture Recovery Notes', []],
 	['Fixture WordPress Plugin', [['Plugin page', 'https://plugin.example/'], ['Source', 'https://github.com/proof-fixture/wordpress-plugin']]],
@@ -36,7 +37,8 @@ const projectCards = [
 const newestPosts = ['Browser Acceptance Article', 'Why I Loved the Work', 'Project fixture 1'];
 const openToWorkCopy = {
 	heading: 'Open to Work',
-	paragraphs: ['I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.', 'I’m also open to selected project work, speaking, training, and recovery or rebuilding conversations.'],
+	// Since 2.4.0 the second paragraph offers selected project work only.
+	paragraphs: ['I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.', 'I’m also open to selected project work.'],
 	links: [['View Résumé', site('/resume/')], ['Work With Jim', site('/work-with-jim/')], ['Contact', site('/contact-jim-lunsford/')]],
 };
 // The homepage Open to Work section's computed styles and link layout, which
@@ -697,7 +699,11 @@ try {
 	const sharedPages = [
 		['home', '/', 200], ['the-work', '/the-work/', 200], ['projects', '/projects/', 200], ['category', '/category/articles/', 200],
 		['not-found', '/proof-missing-browser-page/', 404], ['search-empty', '/?s=proof-no-match-browser', 200], ['series', '/recovery-standards-fixture-2/', 200],
+		// 2.4.0: a Build notes archive and an ordinary tag archive.
+		['build-notes', '/tag/fixture-build-notes/', 200], ['ordinary-tag', '/tag/fixture-ordinary-tag/', 200],
 	];
+	// 2.4.0: the posts each fixture tag archive lists, newest first.
+	const tagPosts = { 'build-notes': ['Project fixture 2', 'Project fixture 5', 'Project fixture 9'], 'ordinary-tag': ['Articles fixture 1', 'Notes fixture 2'] };
 	// Each pattern's own class, and the variant and link model it became.
 	const sharedPatterns = {
 		'proof-route-card': 'card destination', 'proof-start-card': 'card destination', 'proof-pillar-card': 'card links', 'proof-feed-item': 'card destination',
@@ -820,6 +826,7 @@ try {
 					check(own('proof-feed-item').length > 0, `${label}: Project Notes are single-destination cards`);
 				}
 				if (name === 'category') check(equal(own('proof-feed-item').map(item => item.title), [1, 2, 3, 4, 5, 6].map(number => `Articles fixture ${number}`)), `${label}: the six Articles posts are single-destination cards`);
+				if (Object.hasOwn(tagPosts, name)) check(equal(own('proof-feed-item').map(item => item.title), tagPosts[name]) && state.items.length === tagPosts[name].length, `${label}: the tag's published posts, newest first, are single-destination cards`);
 				if (['not-found', 'search-empty'].includes(name)) check(equal(own('proof-route-card').map(item => item.title), recoveryRoutes), `${label}: six recovery routes are single-destination cards`);
 				if (name === 'series') {
 					check(equal(own('proof-series-previous').concat(own('proof-series-next'), own('proof-series-all')).map(item => [item.title, item.links[0][1]]), [
@@ -902,6 +909,194 @@ try {
 			await context.close();
 		}
 	}
+
+	// 2.4.0: Projects, the homepage, the résumé, a Build notes archive and an
+	// ordinary tag archive, at 1365 and 390 pixels, with and without
+	// JavaScript. Each shows the status lines, Build notes links and titles it
+	// should; has no horizontal scroll; rings every link it reaches with Tab;
+	// logs no console error; and requests nothing from any other host. A
+	// screenshot records each page, and close-ups record card one and each new
+	// or renamed link with its focus ring.
+	const v240Pages = [['projects', '/projects/'], ['home', '/'], ['resume', '/resume/'], ['build-notes', '/tag/fixture-build-notes/'], ['ordinary-tag', '/tag/fixture-ordinary-tag/']];
+	const cardStatuses = [['Fixture Web Application', 'v0.8.2 · November 2026'], ['Fixture Browser Game', null], ['Fixture Recovery Notes', null], ['Fixture WordPress Plugin', 'Plugin directory · 1.2.0']];
+	const v240State = () => {
+		const text = element => element ? element.textContent.replace(/\s+/g, ' ').trim() : null;
+		const visible = element => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+		return {
+			js: document.documentElement.classList.contains('js'),
+			overflow: document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth,
+			heading: text(document.querySelector('main h1')),
+			cards: [...document.querySelectorAll('.proof-project-card, .proof-identity-project-item')].map(card => {
+				const title = card.querySelector('.proof-item-title'), status = card.querySelector('.proof-project-card-status');
+				const style = status && getComputedStyle(status);
+				return {
+					title: text(title), status: text(status),
+					// Right under the title: the next element, a plain paragraph with no link.
+					placed: !status || (status.previousElementSibling === title && status.tagName === 'P' && !status.querySelector('a') && status.closest('h1, h2, h3, h4, a') === null),
+					style: style && [style.fontSize, style.color, style.marginTop, style.marginBottom, style.fontWeight],
+					links: [...card.querySelectorAll('.proof-project-card-links a')].map(link => [text(link), link.href, link.getAttribute('aria-label')]),
+				};
+			}),
+			headerLinks: [...document.querySelectorAll('.proof-archive-layout > header a, .proof-resume-header .proof-resume-actions a')].map(link => [text(link), link.href]),
+			posts: [...document.querySelectorAll('.proof-archive-layout .proof-feed-item .proof-item-title')].map(text),
+			links: [...document.querySelectorAll('a[href]')].filter(visible).length,
+		};
+	};
+	// Where keyboard focus is after a Tab, with the ring it shows: the link's
+	// own outline or, on a shared item's title link, the ring around the item.
+	const tabStop = () => {
+		const element = document.activeElement;
+		if (!element || element === document.body || element === document.documentElement) return null;
+		const seen = element.hasAttribute('data-proof-tab-stop');
+		element.setAttribute('data-proof-tab-stop', '');
+		const own = getComputedStyle(element), ring = getComputedStyle(element, '::after');
+		return {
+			seen, link: element.matches('a[href]'), name: (element.getAttribute('aria-label') || element.textContent).replace(/\s+/g, ' ').trim().slice(0, 80),
+			focusVisible: element.matches(':focus-visible'),
+			outline: [own.outlineStyle, parseFloat(own.outlineWidth), own.outlineColor],
+			ring: element.classList.contains('proof-item-link') ? [ring.outlineStyle, parseFloat(ring.outlineWidth), ring.outlineColor] : null,
+		};
+	};
+	const ringed = stop => stop.focusVisible && ((stop.outline[0] === 'solid' && stop.outline[1] >= 2) || (!!stop.ring && stop.ring[0] === 'solid' && stop.ring[1] >= 2));
+	// Resolves once five reads of the scroll position, 50 milliseconds apart,
+	// agree (or after three seconds). Tabbing through a page leaves smooth
+	// scrolls running, and an instant scroll does not always end them. The
+	// reads come from here: with JavaScript off, the page runs no timer or
+	// animation-frame callbacks of its own.
+	const still = async page => {
+		const deadline = Date.now() + 3000;
+		let last = null, same = 0;
+		while (same < 4 && Date.now() < deadline) {
+			const now = await page.evaluate(() => `${scrollX},${scrollY}`);
+			same = now === last ? same + 1 : 0;
+			last = now;
+			await new Promise(resolve => setTimeout(resolve, 50));
+		}
+	};
+	const v240Captures = [];
+	for (const width of [1365, 390]) {
+		for (const javaScriptEnabled of [true, false]) {
+			const mode = javaScriptEnabled ? 'js' : 'nojs';
+			const context = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled });
+			const page = await context.newPage();
+			const problems = [], hosts = new Set();
+			page.on('pageerror', error => problems.push(`exception: ${error.message}`));
+			page.on('console', message => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
+			page.on('request', request => { const url = new URL(request.url()); if (!['data:', 'blob:'].includes(url.protocol)) hosts.add(url.host); });
+			for (const [name, route] of v240Pages) {
+				const label = `${width} ${name} ${javaScriptEnabled ? 'with' : 'without'} JavaScript`;
+				const response = await page.goto(site(route), { waitUntil: javaScriptEnabled ? 'networkidle' : 'load' });
+				assert.equal(response.status(), 200, `${route} must return 200`);
+				assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
+				await page.mouse.move(0, 0);
+				const state = await page.evaluate(v240State);
+				check(state.js === javaScriptEnabled && !state.overflow, `${label}: ${javaScriptEnabled ? 'runs' : 'does not run'} JavaScript; no horizontal scroll`);
+				if (output) {
+					const file = `v240-${name}-${width}-${mode}.png`;
+					await page.screenshot({ path: path.join(output, file), fullPage: true });
+					v240Captures.push(file);
+				}
+				if (name === 'projects' || name === 'home') {
+					const shown = name === 'home' ? 3 : 4;
+					check(equal(state.cards.map(card => [card.title, card.status]), cardStatuses.slice(0, shown)), `${label}: a status line on ${name === 'home' ? 'card one' : 'cards one and four'} only`);
+					check(state.cards.every(card => card.placed && (!card.style || equal(card.style, ['13px', 'rgb(100, 100, 100)', '0px', '0px', '400']))), `${label}: each status line is a plain paragraph right under its title, 13px in the muted color`);
+					check(equal(state.cards.map(card => card.links), projectCards.slice(0, shown).map(([title, links]) => links.map(([text, href]) => [text, href, `${text}: ${title}`]))), `${label}: Build notes after Visit site and Source on card one only, named for its project`);
+					if (output) {
+						const card = page.locator(name === 'home' ? '.proof-identity-project-item' : '.proof-project-card').first();
+						await center(card);
+						const file = `v240-${name}-card-${width}-${mode}.png`;
+						await card.screenshot({ path: path.join(output, file) });
+						v240Captures.push(file);
+					}
+				}
+				if (name === 'resume') {
+					check(equal(state.headerLinks, [['Contact', site('/contact-jim-lunsford/')], ['GitHub', 'https://github.com/jimlunsford'], ['Projects', site('/projects/')], ['Writing', site('/the-work/')]]), `${label}: the header links read Contact, GitHub, Projects and Writing, which leads to The Work`);
+				}
+				if (name === 'build-notes') {
+					check(state.heading === 'Build notes: Fixture Web Application' && equal(state.headerLinks, [['All projects', site('/projects/')]]), `${label}: titled Build notes: Fixture Web Application, with a link to Projects`);
+					check(equal(state.posts, tagPosts['build-notes']), `${label}: the tag's three published posts, newest first`);
+				}
+				if (name === 'ordinary-tag') {
+					check(state.heading === 'Fixture ordinary tag' && equal(state.headerLinks, []) && equal(state.posts, tagPosts['ordinary-tag']), `${label}: titled with the tag name, no Projects link, its two posts`);
+				}
+				// Tab from the top of the page through every link and back out.
+				// The first Tab starts from a marker focused at the top of <body>,
+				// as the other keyboard checks here start from a focused element.
+				// With nothing focused, the browser picks where the first Tab
+				// lands, from a starting point that earlier actions on the page,
+				// such as a click, can move. Tab cannot reach the marker, and it
+				// is removed afterwards.
+				const started = await page.evaluate(() => {
+					const marker = document.createElement('span');
+					marker.tabIndex = -1;
+					marker.style.position = 'absolute';
+					marker.setAttribute('data-proof-tab-start', '');
+					document.body.prepend(marker);
+					marker.focus({ preventScroll: true });
+					window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+					return document.activeElement === marker && window.scrollY === 0;
+				});
+				const stops = [];
+				for (let count = 0; count < 300; count++) {
+					await page.keyboard.press('Tab');
+					const stop = await page.evaluate(tabStop);
+					if (!stop || stop.seen) break;
+					stops.push(stop);
+				}
+				// The links Tab reached are the visible ones: name any it missed
+				// or reached while hidden, so a failure says where it went wrong.
+				const reach = await page.evaluate(() => {
+					document.querySelector('[data-proof-tab-start]')?.remove();
+					const name = element => (element.getAttribute('aria-label') || element.textContent).replace(/\s+/g, ' ').trim().slice(0, 80);
+					const visible = element => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+					const all = [...document.querySelectorAll('a[href]')];
+					return {
+						missed: all.filter(link => visible(link) && !link.hasAttribute('data-proof-tab-stop')).map(name),
+						hidden: all.filter(link => !visible(link) && link.hasAttribute('data-proof-tab-stop')).map(name),
+					};
+				});
+				const links = stops.filter(stop => stop.link);
+				const unringed = links.filter(stop => !ringed(stop));
+				const gaps = [
+					!started && 'could not start from the top of the page',
+					reach.missed.length && `not reached: ${reach.missed.join(', ')}`,
+					reach.hidden.length && `reached while hidden: ${reach.hidden.join(', ')}`,
+					unringed.length && `no ring: ${unringed.map(stop => stop.name).join(', ')}`,
+				].filter(Boolean);
+				check(links.length === state.links && gaps.length === 0, `${label}: Tab reaches all ${state.links} visible links and a focus ring outlines each${links.length !== state.links || gaps.length ? ` (reached ${links.length}, from ${stops[0]?.name ?? 'nothing'} to ${stops.at(-1)?.name ?? 'nothing'}; ${gaps.join('; ') || 'no other gaps'})` : ''}`);
+				// Close-ups of the new and renamed links, focused from the keyboard.
+				const targets = {
+					projects: ['.proof-project-cards', 'Build notes: Fixture Web Application'], home: ['.proof-identity-build-write', 'Build notes: Fixture Web Application'],
+					resume: ['.proof-resume-header', 'Writing'], 'build-notes': ['.proof-archive-layout > header', 'All projects'],
+				};
+				if (targets[name]) {
+					const link = page.locator(targets[name][0]).getByRole('link', { name: targets[name][1], exact: true });
+					await link.focus();
+					await page.keyboard.press('Shift+Tab');
+					await page.keyboard.press('Tab');
+					const focus = await link.evaluate(element => [element === document.activeElement, element.matches(':focus-visible'), getComputedStyle(element).outlineStyle, getComputedStyle(element).outlineWidth, getComputedStyle(element).outlineColor, getComputedStyle(element).outlineOffset]);
+					check(equal(focus, [true, true, 'solid', '2px', 'rgb(13, 103, 198)', '3px']), `${label}: ${targets[name][1]} shows the link-blue focus ring when reached with Tab`);
+					if (output) {
+						// The link's whole row, so the ring shows beside the links around it.
+						// The scrolls the Tab traversal and focus changes started finish
+						// first, so the row holds still between measuring and capturing.
+						await still(page);
+						await center(link);
+						await still(page);
+						const area = await link.locator('xpath=..').boundingBox();
+						const x = Math.max(0, area.x - 16), y = Math.max(0, area.y - 16);
+						const file = `v240-focus-${name}-${width}-${mode}.png`;
+						await page.screenshot({ path: path.join(output, file), clip: { x, y, width: Math.min(width - x, area.width + 32), height: Math.min(900 - y, area.height + 32) } });
+						v240Captures.push(file);
+					}
+				}
+			}
+			check(problems.length === 0, `${width} 2.4.0 pages ${javaScriptEnabled ? 'with' : 'without'} JavaScript: no console errors or exceptions${problems.length ? ` (${problems.join(' | ')})` : ''}`);
+			check(equal([...hosts], [base.host]), `${width} 2.4.0 pages ${javaScriptEnabled ? 'with' : 'without'} JavaScript: every request stays on the disposable site (${[...hosts].join(', ')})`);
+			await context.close();
+		}
+	}
+	results.v240Screenshots = v240Captures;
 
 	// Smooth in-page scrolling only when the reader has not asked for reduced motion.
 	for (const reducedMotion of ['no-preference', 'reduce']) {

@@ -1,12 +1,16 @@
 <?php
 /**
- * Open to Work: employment first, then selected project work, with links to
- * the résumé, Work With Jim and Contact. Its copy and links live only here.
+ * Open to Work: a heading and up to two paragraphs, then links to the résumé,
+ * Work With Jim and Contact. Since 2.4.0 the heading and paragraphs are
+ * Customizer settings, read by proof_get_open_to_work_copy(): an empty
+ * paragraph prints nothing and an empty heading shows the default. The links
+ * live only here.
  *
  * The homepage prints it after Published Books, with its own section classes.
  * The Projects page passes array( 'context' => 'projects' ) and prints it on
  * page one, between the project cards and Project Notes, as one of its
- * sections.
+ * sections. The paragraph loop's tags sit at the margin so the printed markup
+ * keeps the indentation it had before the copy became editable.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -26,12 +30,15 @@ if ( isset( $args['context'] ) && 'projects' === $args['context'] ) {
 		'id'      => 'proof-identity-opportunities-title',
 	);
 }
+
+$proof_open_to_work_copy = proof_get_open_to_work_copy();
 ?>
 <section class="<?php echo esc_attr( $proof_open_to_work['section'] ); ?>" aria-labelledby="<?php echo esc_attr( $proof_open_to_work['id'] ); ?>">
 	<div class="<?php echo esc_attr( $proof_open_to_work['heading'] ); ?>">
-		<h2 id="<?php echo esc_attr( $proof_open_to_work['id'] ); ?>"><?php esc_html_e( 'Open to Work', 'proof' ); ?></h2>
-		<p><?php esc_html_e( 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.', 'proof' ); ?></p>
-		<p><?php esc_html_e( 'I’m also open to selected project work, speaking, training, and recovery or rebuilding conversations.', 'proof' ); ?></p>
+		<h2 id="<?php echo esc_attr( $proof_open_to_work['id'] ); ?>"><?php echo esc_html( $proof_open_to_work_copy['heading'] ); ?></h2>
+<?php foreach ( $proof_open_to_work_copy['paragraphs'] as $proof_open_to_work_paragraph ) : ?>
+		<p><?php echo esc_html( $proof_open_to_work_paragraph ); ?></p>
+<?php endforeach; ?>
 	</div>
 	<div class="proof-identity-actions">
 		<a class="proof-button proof-button-primary" href="<?php echo esc_url( home_url( '/resume/' ) ); ?>"><?php esc_html_e( 'View Résumé', 'proof' ); ?></a>

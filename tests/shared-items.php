@@ -1,6 +1,7 @@
 <?php
 /**
- * Offline 2.3.0 regression tests without loading or writing a WordPress site:
+ * Offline 2.3.0 regression tests without loading or writing a WordPress site
+ * (and, since 2.4.0, the project card status line's styles):
  *
  * - The homepage's critical CSS (proof_get_identity_hub_critical_css() in
  *   functions.php) repeats theme.css's shared item rules exactly, so the
@@ -98,9 +99,10 @@ foreach ( $critical_css as $index => $rule ) {
 }
 check( $fallbacks > 20, 'Critical CSS fallbacks checked' );
 
-// The shared item block, rule for rule, in the same order in both.
+// The shared item block, rule for rule, in the same order in both. Since
+// 2.4.0 it includes the project card status line.
 $shared = function( $rules ) {
- return array_values( array_filter( $rules, function( $rule ) { return 1 === preg_match( '/\.(proof-item|proof-project-card-links|proof-identity-latest-copy)(?![\w])/', $rule['selector'] ); } ) );
+ return array_values( array_filter( $rules, function( $rule ) { return 1 === preg_match( '/\.(proof-item|proof-project-card-links|proof-project-card-status|proof-identity-latest-copy)(?![\w])/', $rule['selector'] ); } ) );
 };
 $theme_shared    = $shared( $theme_css );
 $critical_shared = $shared( $critical_css );
@@ -129,6 +131,7 @@ check( '"\2192"' === css_find( $theme_shared, '.proof-item--destination .proof-i
 check( 'underline' === css_find( $theme_shared, '.proof-item-link:hover,.proof-item-link:focus-visible', 'text-decoration' ), 'Hover and focus underline the title' );
 check( 'var(--proof-muted)' === css_find( $theme_shared, '.proof-item-meta,.proof-item-label', 'color' ) && '.8125rem' === css_find( $theme_shared, '.proof-item-meta,.proof-item-label', 'font-size' ) && 'uppercase' === css_find( $theme_shared, '.proof-item-label', 'text-transform' ), 'Meta: one small muted style; labels uppercase' );
 check( 'var(--proof-secondary)' === css_find( $theme_shared, '.proof-item-description', 'color' ) && '1rem' === css_find( $theme_shared, '.proof-item-description', 'font-size' ), 'Descriptions: the secondary color at one size' );
+check( 'var(--proof-muted)' === css_find( $theme_shared, '.proof-project-card-status', 'color' ) && '.8125rem' === css_find( $theme_shared, '.proof-project-card-status', 'font-size' ) && '0' === css_find( $theme_shared, '.proof-project-card-status', 'margin' ), 'Status lines (2.4.0): the small muted meta style' );
 
 // The rules the shared item replaced are gone from both stylesheets. The
 // classes stay on the elements; nothing styles them any more.

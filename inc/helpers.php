@@ -118,7 +118,9 @@ function proof_get_projects_start_here_url() {
 /**
  * Project card defaults. The keys are persistent setting identities, not
  * project names: saved values may hold different projects than the keys
- * suggest. Never rename them.
+ * suggest. Never rename them. Since 2.4.0 each card also has a Build notes
+ * tag (notes_tag, a post tag slug) and a status line (status, plain text),
+ * both empty by default.
  */
 function proof_get_project_card_defaults() {
 	return array(
@@ -129,6 +131,8 @@ function proof_get_project_card_defaults() {
 			'link_label'  => '',
 			'url'         => '',
 			'source_url'  => '',
+			'notes_tag'   => '',
+			'status'      => '',
 		),
 		'carceris' => array(
 			'enabled'     => true,
@@ -137,6 +141,8 @@ function proof_get_project_card_defaults() {
 			'link_label'  => '',
 			'url'         => '',
 			'source_url'  => '',
+			'notes_tag'   => '',
+			'status'      => '',
 		),
 		'bonumark' => array(
 			'enabled'     => false,
@@ -145,6 +151,8 @@ function proof_get_project_card_defaults() {
 			'link_label'  => '',
 			'url'         => '',
 			'source_url'  => '',
+			'notes_tag'   => '',
+			'status'      => '',
 		),
 		'capsarium' => array(
 			'enabled'     => false,
@@ -153,6 +161,8 @@ function proof_get_project_card_defaults() {
 			'link_label'  => '',
 			'url'         => '',
 			'source_url'  => '',
+			'notes_tag'   => '',
+			'status'      => '',
 		),
 	);
 }
@@ -167,6 +177,8 @@ function proof_get_project_cards() {
 		$card['link_label']  = trim( get_theme_mod( 'proof_project_' . $card_key . '_link_label', $card['link_label'] ) );
 		$card['url']         = esc_url( get_theme_mod( 'proof_project_' . $card_key . '_url', $card['url'] ) );
 		$card['source_url']  = esc_url( get_theme_mod( 'proof_project_' . $card_key . '_source_url', $card['source_url'] ) );
+		$card['notes_tag']   = sanitize_title( (string) get_theme_mod( 'proof_project_' . $card_key . '_notes_tag', $card['notes_tag'] ) );
+		$card['status']      = trim( (string) get_theme_mod( 'proof_project_' . $card_key . '_status', $card['status'] ) );
 	}
 
 	unset( $card );
@@ -211,8 +223,10 @@ function proof_is_github_url( $url ) {
  * labeled with its saved link label, or "Visit site" when that label is
  * empty. When that URL is on github.com and the card has no source URL, the
  * fallback label is "Source" instead, because the URL already leads to the
- * source. The source URL follows, labeled "Source". A link without a URL is
- * left out, so a card without URLs has no links.
+ * source. The source URL follows, labeled "Source". Since 2.4.0 a third link,
+ * "Build notes", leads to the archive of the card's notes tag, when
+ * proof_get_project_card_notes_url() finds one. A link without a URL is left
+ * out, so a card without URLs has no links.
  *
  * @param array $card A card from proof_get_project_cards().
  * @return array[] Each link has url, label (the visible text) and name (the
@@ -226,6 +240,7 @@ function proof_get_project_card_links( $card ) {
 	$source_url = $field( 'source_url' );
 	$link_label = $field( 'link_label' );
 	$title      = $field( 'title' );
+	$notes_url  = proof_get_project_card_notes_url( $card );
 	$links      = array();
 
 	if ( '' !== $url ) {
@@ -250,14 +265,121 @@ function proof_get_project_card_links( $card ) {
 		);
 	}
 
+	if ( '' !== $notes_url ) {
+		$links[] = array(
+			'url'   => $notes_url,
+			'label' => __( 'Build notes', 'proof' ),
+		);
+	}
+
 	foreach ( $links as &$link ) {
-		/* translators: 1: link label, such as "Source", 2: project title */
-		$link['name'] = '' !== $title ? sprintf( __( '%1$s: %2$s', 'proof' ), $link['label'], $title ) : $link['label'];
+		$link['name'] = proof_get_project_card_link_name( $link['label'], $title );
 	}
 
 	unset( $link );
 
 	return $links;
+}
+
+/**
+ * The accessible name of a project card link: its label, then the card title,
+ * as in "Source: Example", or the label alone when the card has no title.
+ * Since 2.4.0 a Build notes archive uses the same text as its title.
+ *
+ * @param string $label Link label.
+ * @param string $title Card title.
+ * @return string Plain text.
+ */
+function proof_get_project_card_link_name( $label, $title ) {
+	$title = trim( (string) $title );
+
+	/* translators: 1: link label, such as "Source", 2: project title */
+	return '' !== $title ? sprintf( __( '%1$s: %2$s', 'proof' ), $label, $title ) : $label;
+}
+
+/**
+ * Since 2.4.0: where a project card's Build notes link leads. That is the
+ * archive of the post tag whose slug is the card's notes_tag, but only when
+ * the tag exists and has at least one published post, so the link never
+ * leads to a 404 or an empty archive. The check asks for the same posts a
+ * visitor's tag archive lists: published posts of the post type.
+ *
+ * @param array $card A card from proof_get_project_cards().
+ * @return string The tag archive URL, or an empty string.
+ */
+function proof_get_project_card_notes_url( $card ) {
+	$slug = isset( $card['notes_tag'] ) ? trim( (string) $card['notes_tag'] ) : '';
+
+	if ( '' === $slug ) {
+		return '';
+	}
+
+	$term = get_term_by( 'slug', $slug, 'post_tag' );
+
+	if ( ! $term instanceof WP_Term ) {
+		return '';
+	}
+
+	$published = get_posts(
+		array(
+			'post_type'              => 'post',
+			'post_status'            => 'publish',
+			'tag_id'                 => (int) $term->term_id,
+			'posts_per_page'         => 1,
+			'fields'                 => 'ids',
+			'ignore_sticky_posts'    => true,
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		)
+	);
+
+	if ( empty( $published ) ) {
+		return '';
+	}
+
+	$url = get_term_link( $term );
+
+	return is_string( $url ) ? $url : '';
+}
+
+/**
+ * Since 2.4.0: the project card whose notes tag is the given tag, which makes
+ * that tag's archive the card's Build notes. Cards the Projects page shows
+ * come first, in its order, then hidden cards in setting order, so a tag set
+ * on a shown card and a hidden one names the shown card.
+ *
+ * @param WP_Term|null $term A post tag. Defaults to the tag of the current
+ *                           tag archive.
+ * @return array|null A card from proof_get_project_cards(), or null.
+ */
+function proof_get_build_notes_card( $term = null ) {
+	if ( null === $term ) {
+		$term = is_tag() ? get_queried_object() : null;
+	}
+
+	if ( ! $term instanceof WP_Term || 'post_tag' !== $term->taxonomy || '' === (string) $term->slug ) {
+		return null;
+	}
+
+	foreach ( proof_get_visible_project_cards() + proof_get_project_cards() as $card ) {
+		if ( $term->slug === $card['notes_tag'] ) {
+			return $card;
+		}
+	}
+
+	return null;
+}
+
+/**
+ * Since 2.4.0: a Build notes archive's title, in plain text: "Build notes:"
+ * and the card title, the accessible name of the card's Build notes link.
+ *
+ * @param array $card A card from proof_get_project_cards().
+ * @return string
+ */
+function proof_get_build_notes_title( $card ) {
+	return proof_get_project_card_link_name( __( 'Build notes', 'proof' ), isset( $card['title'] ) ? $card['title'] : '' );
 }
 
 /**
@@ -344,6 +466,45 @@ function proof_get_subscribe_url() {
 
 function proof_get_contact_url() {
 	return home_url( '/contact-jim-lunsford/' );
+}
+
+/**
+ * Open to Work's default copy. Since 2.4.0 its heading and two paragraphs are
+ * Customizer settings (proof_open_to_work_heading, _first_paragraph and
+ * _second_paragraph); its links stay in template-parts/site/open-to-work.php.
+ */
+function proof_get_open_to_work_defaults() {
+	return array(
+		'heading'          => 'Open to Work',
+		'first_paragraph'  => 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.',
+		'second_paragraph' => 'I’m also open to selected project work.',
+	);
+}
+
+/**
+ * Open to Work's heading and paragraphs as saved, in plain text. An empty
+ * heading falls back to the default heading; an empty paragraph is left out.
+ *
+ * @return array 'heading' (string) and 'paragraphs' (zero to two strings, in
+ *               order).
+ */
+function proof_get_open_to_work_copy() {
+	$defaults = proof_get_open_to_work_defaults();
+	$heading  = trim( (string) get_theme_mod( 'proof_open_to_work_heading', $defaults['heading'] ) );
+	$copy     = array(
+		'heading'    => '' !== $heading ? $heading : $defaults['heading'],
+		'paragraphs' => array(),
+	);
+
+	foreach ( array( 'first_paragraph', 'second_paragraph' ) as $field ) {
+		$paragraph = trim( (string) get_theme_mod( 'proof_open_to_work_' . $field, $defaults[ $field ] ) );
+
+		if ( '' !== $paragraph ) {
+			$copy['paragraphs'][] = $paragraph;
+		}
+	}
+
+	return $copy;
 }
 
 /**

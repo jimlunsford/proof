@@ -262,9 +262,11 @@ try {
     check(buildWrite.checks >= 50, 'Build / Write: exercises the source URL settings, links, summaries, selection, rendering and empty states');
     console.log(`PASS: ${buildWrite.checks} real WordPress Build / Write checks.`);
     const site = route => new URL(route, server.serverUrl).href;
-    const openToWork = (section, heading, id) => `<section class="${section}" aria-labelledby="${id}">\n\t<div class="${heading}">\n\t\t<h2 id="${id}">Open to Work</h2>\n`
-      + '\t\t<p>I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.</p>\n'
-      + '\t\t<p>I’m also open to selected project work, speaking, training, and recovery or rebuilding conversations.</p>\n\t</div>\n\t<div class="proof-identity-actions">\n'
+    // Since 2.4.0 the heading and paragraphs are settings, and the default
+    // second paragraph offers selected project work only.
+    const openToWorkDefaults = ['I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.', 'I’m also open to selected project work.'];
+    const openToWork = (section, heading, id, title = 'Open to Work', paragraphs = openToWorkDefaults) => `<section class="${section}" aria-labelledby="${id}">\n\t<div class="${heading}">\n\t\t<h2 id="${id}">${title}</h2>\n`
+      + paragraphs.map(paragraph => `\t\t<p>${paragraph}</p>\n`).join('') + '\t</div>\n\t<div class="proof-identity-actions">\n'
       + `\t\t<a class="proof-button proof-button-primary" href="${site('/resume/')}">View Résumé</a>\n\t\t<a href="${site('/work-with-jim/')}">Work With Jim</a>\n\t\t<a href="${site('/contact-jim-lunsford/')}">Contact</a>\n\t</div>\n</section>\n`;
     const cardLinks = html => [...html.matchAll(/<a href="([^"]*)" aria-label="([^"]*)">([^<]*)<\/a>/g)].map(([, href, name, text]) => [text, href, name]);
     const fixtureLinks = [
@@ -298,7 +300,8 @@ try {
     same([...buildWriteHtml.matchAll(/<li class="proof-identity-latest-item proof-item proof-item--list proof-item--destination">([\s\S]*?)<\/li>/g)].map(([, item]) => (item.match(/<a\b/g) || []).length), [1, 1, 1], 'Build / Write: each Latest Writing row has one link');
     same([...buildWriteHtml.matchAll(/<p class="proof-identity-build-write-more"><a href="([^"]*)">([^<]*)<\/a><\/p>/g)].map(([, href, text]) => [text, href]),
       [['All projects', site('/projects/')], ['All writing', site('/the-work/')]], 'Build / Write: All projects and All writing links');
-    check(homeHtml.includes(openToWork('proof-identity-section proof-identity-opportunities', 'proof-identity-section-heading', 'proof-identity-opportunities-title')), 'Homepage: Open to Work markup exactly as in 2.1.0');
+    check(homeHtml.includes(openToWork('proof-identity-section proof-identity-opportunities', 'proof-identity-section-heading', 'proof-identity-opportunities-title')), 'Homepage: Open to Work markup exactly as in 2.1.0, but for the 2.4.0 second paragraph');
+    check(!homeHtml.includes('speaking, training') && !homeHtml.includes('recovery or rebuilding conversations'), 'Homepage: Open to Work no longer offers speaking, training, or recovery or rebuilding conversations');
     for (const rule of ['.proof-identity-actions.proof-identity-hero-actions{display:grid;', '.proof-identity-build-write{display:grid;', '@media (max-width:880px){.proof-identity-build-write{grid-auto-flow:row;}}', '@media (max-width:640px){.proof-identity-actions.proof-identity-hero-actions{grid-auto-flow:row;}}']) {
       check(inlineCss('home-build-write').includes(rule), `Homepage critical CSS: ${rule}`);
     }
@@ -314,6 +317,80 @@ try {
     check(projectsOrder.every((position, index) => position > 0 && (index === 0 || position > projectsOrder[index - 1])), 'Projects page one: Open to Work, with the homepage copy and links, between the cards and Project Notes');
     same((await request(server, '/projects/page/2/', 'projects-build-write-page-2')).status, 200, 'Build / Write Projects page two: HTTP 200');
     check(!savedHtml('projects-build-write-page-2').includes('proof-project-open-to-work') && !/class="proof-project-card[ "]/.test(savedHtml('projects-build-write-page-2')), 'Projects page two: no cards and no Open to Work');
+
+    // 2.4.0: a status line under each card title, a Build notes link after the
+    // card's other links when its tag has a published post, Build notes
+    // archives, Open to Work's settings, and the résumé's Writing link.
+    const notes = await fixture(server, 'proof_seo_fixture_build_notes');
+    same(notes.status, 'PASS', 'Build notes: real WordPress settings, tags, post statuses, links, status lines, Open to Work and résumé');
+    check(notes.checks >= 60, 'Build notes: exercises the settings, every post status, the links, status lines, archive cards and Open to Work');
+    console.log(`PASS: ${notes.checks} real WordPress Build notes, status line, Open to Work and résumé checks.`);
+    const notesLink = ['Build notes', notes.tags['proof-build-notes'], 'Build notes: Fixture Web Application'];
+    const statusLine = html => html.match(/<p class="proof-project-card-status">([^<]*)<\/p>/)?.[1] ?? null;
+    same((await request(server, '/projects/', 'projects-build-notes')).status, 200, 'Build notes Projects page: HTTP 200');
+    const notesCards = [...savedHtml('projects-build-notes').matchAll(/<article class="proof-project-card proof-item proof-item--card proof-item--links">([\s\S]*?)<\/article>/g)].map(([, card]) => card);
+    same(notesCards.map(card => [card.match(/<h3 class="proof-item-title">([^<]*)<\/h3>/)?.[1], statusLine(card), cardLinks(card)]), [
+      ['Fixture Web Application', 'v0.8.2 · November 2026', [...fixtureLinks[0], notesLink]],
+      ['Fixture Browser Game', null, fixtureLinks[1]],
+      ['Fixture Recovery Notes', null, fixtureLinks[2]],
+      ['Fixture WordPress Plugin', 'Plugin directory · 1.2.0', fixtureLinks[3]],
+    ], 'Projects: Build notes third, only where its tag has a published post; a status line only where one is saved');
+    check(/<h3 class="proof-item-title">Fixture Web Application<\/h3>\s*<p class="proof-project-card-status">v0\.8\.2 · November 2026<\/p>\s*<div class="proof-project-card-description proof-item-description">/.test(notesCards[0])
+      && /<h3 class="proof-item-title">Fixture Browser Game<\/h3>\s*<div class="proof-project-card-description proof-item-description">/.test(notesCards[1])
+      && notesCards.every(card => (card.match(/<p class="proof-project-card-links">/g) || []).length <= 1 && (card.match(/class="proof-project-card-status"/g) || []).length <= 1), 'Projects: the status line right under the card title, and the card markup otherwise unchanged');
+    same((await request(server, '/', 'home-build-notes')).status, 200, 'Build notes homepage: HTTP 200');
+    const notesItems = [...savedHtml('home-build-notes').matchAll(/<li class="proof-identity-project-item proof-item proof-item--list proof-item--links">([\s\S]*?)<\/li>/g)].map(([, item]) => item);
+    same(notesItems.map(item => [item.match(/<h3 class="proof-identity-project-title proof-item-title">([^<]*)<\/h3>/)?.[1], statusLine(item), cardLinks(item)]), [
+      ['Fixture Web Application', 'v0.8.2 · November 2026', [...fixtureLinks[0], notesLink]],
+      ['Fixture Browser Game', null, fixtureLinks[1]],
+      ['Fixture Recovery Notes', null, fixtureLinks[2]],
+    ], 'What I’m Building: the same links and status lines as Projects');
+    check(/<h3 class="proof-identity-project-title proof-item-title">Fixture Web Application<\/h3>\s*<p class="proof-project-card-status">v0\.8\.2 · November 2026<\/p>\s*<p class="proof-identity-project-description proof-item-description">/.test(notesItems[0]), 'What I’m Building: the status line right under the card title');
+    check(inlineCss('home-build-notes').includes('.proof-project-card-status{margin:0;color:var(--proof-muted,#646464);font-size:.8125rem;line-height:1.45;}'), 'Homepage critical CSS: the status line style');
+    const notesHrefs = ['projects-build-notes', 'home-build-notes'].flatMap(label => [...savedHtml(label).matchAll(/<a href="([^"]*)" aria-label="Build notes: [^"]*">Build notes<\/a>/g)].map(([, href]) => href));
+    same([...new Set(notesHrefs)], [notes.tags['proof-build-notes']], 'Every Build notes link leads to the one notes tag with published posts');
+    // The Build notes archive, an empty notes tag, a missing one, and an ordinary tag.
+    const archiveHeader = label => savedHtml(label).match(/<header class="proof-section-heading proof-block">([\s\S]*?)<\/header>/)?.[1] ?? '';
+    const archiveLinks = label => [...archiveHeader(label).matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map(([, href, text]) => [text, href]);
+    const archiveItems = label => [...savedHtml(label).matchAll(/<article id="post-(\d+)" class="([^"]*)">/g)].map(([, id, classes]) => [Number(id), classes.split(' ').filter(name => name.startsWith('proof-item'))]);
+    const configured = await request(server, new URL(notes.tags['proof-build-notes']).pathname, 'build-notes-archive');
+    same(configured.status, 200, 'Build notes archive: HTTP 200');
+    same(configured.ids, notes.archive['proof-build-notes'], 'Build notes archive: its three published posts, newest first, nothing unpublished');
+    same(archiveItems('build-notes-archive'), notes.archive['proof-build-notes'].map(id => [id, ['proof-item', 'proof-item--card', 'proof-item--destination']]), 'Build notes archive: the shared single-destination item');
+    check(archiveHeader('build-notes-archive').includes('<h1 class="proof-page-title">Build notes: Fixture Web Application</h1>'), 'Build notes archive: titled Build notes and the card title');
+    same(archiveLinks('build-notes-archive'), [['All projects', site('/projects/')]], 'Build notes archive: a link back to Projects');
+    const emptyNotes = await request(server, new URL(notes.tags['proof-empty-notes']).pathname, 'build-notes-empty-archive');
+    same([emptyNotes.status, emptyNotes.ids], [200, []], 'A notes tag without published posts: HTTP 200 and no posts, so no card links to it');
+    check(archiveHeader('build-notes-empty-archive').includes('<h1 class="proof-page-title">Build notes: Fixture Browser Game</h1>') && savedHtml('build-notes-empty-archive').includes('<p>Nothing found.</p>'), 'A notes tag without published posts is still titled as its card’s Build notes');
+    same((await request(server, '/tag/proof-missing-notes/', 'build-notes-missing-archive')).status, 404, 'A notes tag that does not exist: HTTP 404, and no card links to it');
+    const ordinary = await request(server, new URL(notes.tags['proof-ordinary-tag']).pathname, 'ordinary-tag-archive');
+    same([ordinary.status, ordinary.ids], [200, notes.archive['proof-ordinary-tag']], 'Ordinary tag archive: HTTP 200 and its post');
+    check(archiveHeader('ordinary-tag-archive').includes('<h1 class="proof-page-title">Proof ordinary tag</h1>') && !archiveHeader('ordinary-tag-archive').includes('Build notes'), 'Ordinary tag archive: titled with the tag name');
+    same(archiveLinks('ordinary-tag-archive'), [], 'Ordinary tag archive: no Projects link');
+    // The document title stays The SEO Framework's, as on every tag archive.
+    same(configured.titles, ordinary.titles.map(title => title.replace('Proof ordinary tag', 'Proof build notes')), 'Build notes archive: the document title is left to The SEO Framework, like any tag archive');
+    console.log(`BUILD NOTES DOCUMENT TITLE (The SEO Framework's, unchanged): ${configured.titles.join(' | ')}`);
+    same((await request(server, '/category/notes/', 'notes-category-build-notes')).status, 200, 'A category saved as a notes tag: HTTP 200');
+    check(/<h1 class="proof-page-title">\s*Notes\s*<\/h1>/.test(savedHtml('notes-category-build-notes')) && !savedHtml('notes-category-build-notes').includes('Build notes:') && !savedHtml('notes-category-build-notes').includes('proof-build-notes-links'), 'A category whose slug is saved as a notes tag keeps its title');
+    // Open to Work's saved copy, on the homepage and Projects page one.
+    for (const [state, title, paragraphs] of [
+      ['saved', 'Available for Work', ['First saved paragraph.', 'Second saved paragraph.']],
+      ['no-second', 'Open to Work', openToWorkDefaults.slice(0, 1)],
+      ['blank', 'Open to Work', []],
+      ['default', 'Open to Work', openToWorkDefaults],
+    ]) {
+      same(await fixture(server, 'proof_seo_fixture_open_to_work', [`'${state}'`]), { heading: title, paragraphs }, `Open to Work ${state}: saved copy`);
+      same((await request(server, '/', `home-open-to-work-${state}`)).status, 200, `Open to Work ${state}: homepage HTTP 200`);
+      check(savedHtml(`home-open-to-work-${state}`).includes(openToWork('proof-identity-section proof-identity-opportunities', 'proof-identity-section-heading', 'proof-identity-opportunities-title', title, paragraphs)), `Open to Work ${state}: homepage markup`);
+      same((await request(server, '/projects/', `projects-open-to-work-${state}`)).status, 200, `Open to Work ${state}: Projects HTTP 200`);
+      check(savedHtml(`projects-open-to-work-${state}`).includes(openToWork('proof-project-open-to-work proof-block', 'proof-section-heading', 'proof-project-open-to-work-heading', title, paragraphs)), `Open to Work ${state}: Projects page one markup`);
+    }
+    // The résumé header's fourth link reads Writing and leads to The Work.
+    same((await request(server, '/resume/', 'resume')).status, 200, 'Résumé: HTTP 200');
+    const resumeActions = savedHtml('resume').match(/<header class="proof-resume-header proof-archive-header proof-block">[\s\S]*?<p class="proof-link-row proof-resume-actions">([\s\S]*?)<\/p>/)?.[1] ?? '';
+    same([...resumeActions.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map(([, href, text]) => [text, href]),
+      [['Contact', site('/contact-jim-lunsford/')], ['GitHub', 'https://github.com/jimlunsford'], ['Projects', site('/projects/')], ['Writing', site('/the-work/')]], 'Résumé header: Contact, GitHub, Projects, then Writing, which leads to The Work');
+    same((await fixture(server, 'proof_seo_fixture_build_notes_cleanup')).status, 'PASS', 'Build notes: fixture posts, tags, résumé page and settings removed');
     same((await fixture(server, 'proof_seo_fixture_build_write_cleanup')).status, 'PASS', 'Build / Write: fixture posts removed and settings restored');
 
     // A search without results offers the 404 page's search form and recovery routes.
