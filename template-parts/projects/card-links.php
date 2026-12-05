@@ -1,9 +1,9 @@
 <?php
 /**
- * A project card's link row: the card's URL, then its source URL. See
- * proof_get_project_card_links() for the labels. Prints nothing when the card
- * has no URLs. The Projects page and the homepage's What I'm Building column
- * both use it.
+ * A project card's link row: the card's URL, then its source URL and, since
+ * 2.4.0, its Build notes. See proof_get_project_card_links() for the labels.
+ * Prints nothing when the card has no links. The Projects page and the
+ * homepage's What I'm Building column both use it.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

@@ -596,6 +596,295 @@ function proof_seo_fixture_build_write_cleanup() {
 }
 
 /**
+ * 2.4.0: real-WordPress checks of the project card status and Build notes tag
+ * settings, the Build notes link for every post status, the status line, the
+ * Build notes archive's card, the Open to Work settings and the résumé's
+ * Writing link. Runs after proof_seo_fixture_build_write(), whose four
+ * synthetic cards it extends. On success it leaves, for the runner's HTTP
+ * checks: a notes tag with published posts on card one (with a status), a
+ * notes tag with only unpublished posts on card two, a notes tag with no tag
+ * on card three, a status on card four, an ordinary tag, and a résumé page.
+ * proof_seo_fixture_build_notes_cleanup() removes them.
+ */
+function proof_seo_fixture_build_notes() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || empty( $fixture['build_write'] ) || ! empty( $fixture['build_notes'] ) ) {
+		throw new RuntimeException( 'Expected the Build / Write state without Build notes state.' );
+	}
+	$checks = 0;
+	$check  = function( $condition, $message ) use ( &$checks ) {
+		if ( ! $condition ) { throw new RuntimeException( 'Build notes: ' . $message ); }
+		$checks++;
+	};
+	$render = function( $slug, $args = array() ) {
+		ob_start();
+		get_template_part( $slug, null, $args );
+		return ob_get_clean();
+	};
+	$dom = function( $html ) {
+		$document = new DOMDocument();
+		libxml_use_internal_errors( true );
+		$document->loadHTML( '<?xml encoding="utf-8"?><div>' . $html . '</div>' );
+		libxml_clear_errors();
+		return new DOMXPath( $document );
+	};
+	$links = function( $html ) use ( $dom ) {
+		return array_map( function( $link ) { return array( trim( $link->textContent ), $link->getAttribute( 'href' ), $link->getAttribute( 'aria-label' ) ); }, iterator_to_array( $dom( $html )->query( '//p[@class="proof-project-card-links"]/a' ) ) );
+	};
+
+	// Settings: Open to Work's heading and paragraphs in their own section,
+	// and a status after each card title and a notes tag after each source URL.
+	require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+	$customizer = new WP_Customize_Manager();
+	proof_customize_register( $customizer );
+	$controls = array_keys( $customizer->controls() );
+	$section  = $customizer->get_section( 'proof_open_to_work' );
+	$check( $section && 'Open to Work' === $section->title && $section->priority > $customizer->get_section( 'proof_identity_published_books' )->priority, 'Open to Work has its own Customizer section, after Published Books' );
+	$defaults = proof_get_open_to_work_defaults();
+	$check( array( 'heading' => 'Open to Work', 'first_paragraph' => 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.', 'second_paragraph' => 'I’m also open to selected project work.' ) === $defaults, 'Open to Work defaults' );
+	$previous = null;
+	foreach ( array( 'heading' => array( 'Heading', 'text', 'proof_sanitize_text_input' ), 'first_paragraph' => array( 'First paragraph', 'textarea', 'proof_sanitize_textarea_input' ), 'second_paragraph' => array( 'Second paragraph', 'textarea', 'proof_sanitize_textarea_input' ) ) as $field => list( $label, $type, $sanitizer ) ) {
+		$id      = 'proof_open_to_work_' . $field;
+		$setting = $customizer->get_setting( $id );
+		$control = $customizer->get_control( $id );
+		$check( $setting && $defaults[ $field ] === $setting->default && $sanitizer === $setting->sanitize_callback, $id . ' is registered with its default and sanitized as plain text' );
+		$check( $control && 'proof_open_to_work' === $control->section && $type === $control->type && $label === $control->label, $id . ' has a ' . $type . ' control labeled ' . $label );
+		$check( null === $previous || array_search( $id, $controls, true ) === array_search( $previous, $controls, true ) + 1, $id . ' control follows the one before it' );
+		$previous = $id;
+	}
+	$check( 'Hire me' === $customizer->get_setting( 'proof_open_to_work_heading' )->sanitize( ' <b>Hire</b> me ' ) && "Line one\nLine two" === $customizer->get_setting( 'proof_open_to_work_second_paragraph' )->sanitize( "<script>alert(1)</script>Line <a href=\"https://example.com/\">one</a>\nLine two" ) && '' === $customizer->get_setting( 'proof_open_to_work_first_paragraph' )->sanitize( '' ), 'Open to Work saves plain text, and an empty paragraph stays empty' );
+	$number = 0;
+	foreach ( proof_get_project_card_defaults() as $key => $default ) {
+		$number++;
+		$id      = 'proof_project_' . $key . '_status';
+		$setting = $customizer->get_setting( $id );
+		$control = $customizer->get_control( $id );
+		$check( $setting && '' === $setting->default && 'proof_sanitize_text_input' === $setting->sanitize_callback, $id . ' is registered, empty by default and sanitized as plain text' );
+		$check( 'v0.8.2 · November 2026' === $setting->sanitize( ' <em>v0.8.2</em> · November 2026 ' ) && '' === $setting->sanitize( '' ), $id . ' saves plain text' );
+		$check( $control && 'proof_projects_cards' === $control->section && 'text' === $control->type && sprintf( 'Card %d status', $number ) === $control->label, $id . ' has a text control labeled Card ' . $number . ' status' );
+		$check( array_search( $id, $controls, true ) === array_search( 'proof_project_' . $key . '_title', $controls, true ) + 1, $id . ' control directly follows the card title control' );
+		$id      = 'proof_project_' . $key . '_notes_tag';
+		$setting = $customizer->get_setting( $id );
+		$control = $customizer->get_control( $id );
+		$check( $setting && '' === $setting->default && 'proof_sanitize_slug_input' === $setting->sanitize_callback, $id . ' is registered, empty by default and sanitized as a slug' );
+		// The Customizer passes the setting to its sanitizer as a second
+		// argument; a value with no slug in it must save as an empty string.
+		$check( 'proof-build-notes' === $setting->sanitize( ' Proof Build Notes ' ) && 'cafe-notes' === $setting->sanitize( 'Café Notes' ) && '' === $setting->sanitize( '' ) && '' === $setting->sanitize( '!!!' ), $id . ' saves a slug, or an empty string' );
+		$check( $control && 'proof_projects_cards' === $control->section && 'text' === $control->type && sprintf( 'Card %d build notes tag', $number ) === $control->label, $id . ' has a text control labeled Card ' . $number . ' build notes tag' );
+		$check( array_search( $id, $controls, true ) === array_search( 'proof_project_' . $key . '_source_url', $controls, true ) + 1, $id . ' control directly follows the source URL control' );
+	}
+
+	// Tags: one with published posts (and unpublished ones), one with only
+	// unpublished posts, an ordinary tag, and one for the post status cycle.
+	$fixture['build_notes'] = array( 'tags' => array(), 'posts' => array(), 'mods' => array() );
+	$tag = function( $name, $slug ) use ( &$fixture ) {
+		$term = wp_insert_term( $name, 'post_tag', array( 'slug' => $slug ) );
+		if ( is_wp_error( $term ) ) {
+			throw new RuntimeException( $term->get_error_message() );
+		}
+		$fixture['build_notes']['tags'][ $slug ] = (int) $term['term_id'];
+		update_option( 'proof_seo_fixture', $fixture );
+		return (int) $term['term_id'];
+	};
+	$post = function( $title, $slug, $tag_id, $status, $days ) use ( &$fixture ) {
+		$id = wp_insert_post( array(
+			'post_title' => $title, 'post_name' => $slug, 'post_status' => 'trash' === $status ? 'publish' : $status,
+			'post_content' => '<p>Synthetic regression article. No production content.</p>',
+			'post_category' => array( $fixture['terms']['notes'] ),
+			'post_date' => gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ),
+		), true );
+		if ( is_wp_error( $id ) ) {
+			throw new RuntimeException( $id->get_error_message() );
+		}
+		$fixture['build_notes']['posts'][] = $id;
+		update_option( 'proof_seo_fixture', $fixture );
+		$tagged = wp_set_post_terms( $id, array( $tag_id ), 'post_tag' );
+		if ( is_wp_error( $tagged ) || ( 'trash' === $status && ! wp_trash_post( $id ) ) || $status !== get_post_status( $id ) ) {
+			throw new RuntimeException( 'Could not create a ' . $status . ' Build notes post.' );
+		}
+		return $id;
+	};
+	$notes    = $tag( 'Proof build notes', 'proof-build-notes' );
+	$empty    = $tag( 'Proof empty notes', 'proof-empty-notes' );
+	$ordinary = $tag( 'Proof ordinary tag', 'proof-ordinary-tag' );
+	$cycle    = $tag( 'Proof status cycle', 'proof-status-cycle' );
+	$cafe     = $tag( 'Café notes', 'cafe-notes' );
+	$published = array();
+	foreach ( array( 4, 2, 3 ) as $days ) {
+		$published[ $days ] = $post( 'Build notes fixture ' . $days, 'build-notes-fixture-' . $days, $notes, 'publish', $days );
+	}
+	ksort( $published );
+	$published = array_values( $published );
+	foreach ( array( 'draft', 'pending', 'private', 'trash' ) as $status ) {
+		$post( 'Build notes ' . $status . ' fixture', 'build-notes-' . $status . '-fixture', $notes, $status, 1 );
+		$post( 'Empty notes ' . $status . ' fixture', 'empty-notes-' . $status . '-fixture', $empty, $status, 1 );
+	}
+	$post( 'Build notes future fixture', 'build-notes-future-fixture', $notes, 'future', -2 );
+	$post( 'Empty notes future fixture', 'empty-notes-future-fixture', $empty, 'future', -2 );
+	$plain = $post( 'Ordinary tag fixture', 'ordinary-tag-fixture', $ordinary, 'publish', 5 );
+	$post( 'Cafe notes fixture', 'cafe-notes-fixture', $cafe, 'publish', 6 );
+
+	// The link appears only once the tag has a published post: one post, in
+	// every status, as a visitor would see the tag archive.
+	$cycled = $post( 'Status cycle fixture', 'status-cycle-fixture', $cycle, 'draft', 1 );
+	$card   = array( 'title' => 'Fixture Cycle', 'notes_tag' => 'proof-status-cycle' );
+	foreach ( array( 'draft', 'pending', 'private', 'future', 'publish', 'trash' ) as $status ) {
+		if ( 'trash' === $status ) {
+			wp_trash_post( $cycled );
+		} else {
+			$date = gmdate( 'Y-m-d H:i:s', time() + ( 'future' === $status ? 1 : -1 ) * DAY_IN_SECONDS );
+			wp_update_post( array( 'ID' => $cycled, 'post_status' => $status, 'post_date' => $date, 'post_date_gmt' => $date, 'edit_date' => true ) );
+		}
+		$check( $status === get_post_status( $cycled ), 'the status cycle post is ' . $status );
+		$expected = 'publish' === $status ? array( array( 'Build notes', get_term_link( $cycle, 'post_tag' ), 'Build notes: Fixture Cycle' ) ) : array();
+		$check( $expected === array_map( function( $link ) { return array( $link['label'], $link['url'], $link['name'] ); }, proof_get_project_card_links( $card ) ), 'a tag whose only post is ' . $status . ( 'publish' === $status ? ' gets' : ' gets no' ) . ' Build notes link' );
+	}
+	$check( array() === proof_get_project_card_links( array( 'title' => 'Fixture Missing', 'notes_tag' => 'proof-missing-notes' ) ) && false === get_term_by( 'slug', 'proof-missing-notes', 'post_tag' ), 'a notes tag that does not exist gets no link' );
+	$check( array() === proof_get_project_card_links( array( 'title' => 'Fixture Empty', 'notes_tag' => 'proof-empty-notes' ) ), 'a tag with only draft, pending, private, future and trashed posts gets no link' );
+	$check( array() === proof_get_project_card_links( array( 'title' => 'Fixture Category', 'notes_tag' => 'notes' ) ), 'a category slug is not a tag' );
+
+	$check( array( array( 'Build notes', get_term_link( $cafe, 'post_tag' ), 'Build notes: Fixture Cafe' ) ) === array_map( function( $link ) { return array( $link['label'], $link['url'], $link['name'] ); }, proof_get_project_card_links( array( 'title' => 'Fixture Cafe', 'notes_tag' => $customizer->get_setting( 'proof_project_capsarium_notes_tag' )->sanitize( 'Café Notes' ) ) ) ), 'a tag name typed with an accent saves as its slug and finds the tag' );
+
+	// The four synthetic cards: card one gets a notes tag with published posts
+	// and a status, card two a tag with no published post, card three a slug
+	// with no tag, card four a status and a category's slug.
+	$mods = array(
+		'proof_project_bonumark_stream_notes_tag' => 'proof-build-notes',
+		'proof_project_bonumark_stream_status'    => 'v0.8.2 · November 2026',
+		'proof_project_carceris_notes_tag'        => 'proof-empty-notes',
+		'proof_project_bonumark_notes_tag'        => 'proof-missing-notes',
+		'proof_project_capsarium_notes_tag'       => 'notes',
+		'proof_project_capsarium_status'          => 'Plugin directory · 1.2.0',
+	);
+	foreach ( $mods as $id => $value ) {
+		set_theme_mod( $id, $customizer->get_setting( $id )->sanitize( $value ) );
+	}
+	$fixture['build_notes']['mods'] = array_keys( $mods );
+	update_option( 'proof_seo_fixture', $fixture );
+	$cards      = proof_get_project_cards();
+	$notes_link = array( 'Build notes', get_term_link( $notes, 'post_tag' ), 'Build notes: Fixture Web Application' );
+	$check( array(
+		array( 'Visit site', 'https://webapp.example/', 'Visit site: Fixture Web Application' ),
+		array( 'Source', 'https://github.com/proof-fixture/web-application', 'Source: Fixture Web Application' ),
+		$notes_link,
+	) === $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['bonumark_stream'] ) ) ), 'card one: Visit site, Source, Build notes, with accessible names' );
+	$check( array( array( 'Source', 'https://github.com/proof-fixture/browser-game', 'Source: Fixture Browser Game' ) ) === $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['carceris'] ) ) ), 'card two: no Build notes for a tag without published posts' );
+	$check( '' === trim( $render( 'template-parts/projects/card-links', array( 'card' => $cards['bonumark'] ) ) ), 'card three: still no link row' );
+	$check( "<p class=\"proof-project-card-status\">v0.8.2 · November 2026</p>\n" === $render( 'template-parts/projects/card-status', array( 'card' => $cards['bonumark_stream'] ) ) && '' === $render( 'template-parts/projects/card-status', array( 'card' => $cards['carceris'] ) ), 'status line markup, and none without a status' );
+	$xpath = $dom( $render( 'template-parts/home/build-write' ) );
+	$check( array( 'v0.8.2 · November 2026' ) === array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//li/h3[@class="proof-identity-project-title proof-item-title"]/following-sibling::*[1][self::p][@class="proof-project-card-status"]' ) ) ) && 1 === $xpath->query( '//p[@class="proof-project-card-status"]' )->length, 'What I’m Building: the status line right under the card title, once' );
+	$check( 'Build notes: Fixture Web Application' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( $notes, 'post_tag' ) ) ) && 'Build notes: Fixture Browser Game' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( $empty, 'post_tag' ) ) ) && null === proof_get_build_notes_card( get_term( $ordinary, 'post_tag' ) ) && null === proof_get_build_notes_card( get_term( $fixture['terms']['notes'], 'category' ) ), 'the Build notes card of each tag, and none for an ordinary tag or a category' );
+	$check( array( 'Plugin page', 'Source' ) === array_column( $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['capsarium'] ) ) ), 0 ), 'card four: a category slug adds no Build notes' );
+
+	// Open to Work, rendered by WordPress with each kind of saved copy.
+	$open = function( $context ) use ( $render ) {
+		return $render( 'template-parts/site/open-to-work', 'projects' === $context ? array( 'context' => 'projects' ) : array() );
+	};
+	$copy = function( $html ) use ( $dom ) {
+		$xpath = $dom( $html );
+		return array( trim( $xpath->query( '//h2' )->item( 0 )->textContent ), array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//h2/following-sibling::p' ) ) ), array_map( function( $node ) { return trim( $node->textContent ); }, iterator_to_array( $xpath->query( '//div[@class="proof-identity-actions"]/a' ) ) ) );
+	};
+	$actions = array( 'View Résumé', 'Work With Jim', 'Contact' );
+	foreach ( array( 'home', 'projects' ) as $context ) {
+		$check( array( 'Open to Work', array( $defaults['first_paragraph'], $defaults['second_paragraph'] ), $actions ) === $copy( $open( $context ) ), $context . ': default Open to Work copy' );
+		set_theme_mod( 'proof_open_to_work_heading', 'Available <i>for</i> Work' );
+		set_theme_mod( 'proof_open_to_work_first_paragraph', 'First saved & <b>plain</b> paragraph.' );
+		set_theme_mod( 'proof_open_to_work_second_paragraph', '' );
+		$html = $open( $context );
+		$check( array( 'Available <i>for</i> Work', array( 'First saved & <b>plain</b> paragraph.' ), $actions ) === $copy( $html ) && false === strpos( $html, '<i>' ) && false === strpos( $html, '<b>' ), $context . ': saved heading and first paragraph, escaped, and no empty second paragraph' );
+		set_theme_mod( 'proof_open_to_work_heading', '   ' );
+		set_theme_mod( 'proof_open_to_work_first_paragraph', '' );
+		$check( array( 'Open to Work', array(), $actions ) === $copy( $open( $context ) ), $context . ': a blank heading shows the default, and no paragraphs print when both are empty' );
+		foreach ( array( 'heading', 'first_paragraph', 'second_paragraph' ) as $field ) { remove_theme_mod( 'proof_open_to_work_' . $field ); }
+	}
+
+	// The résumé page, at /resume/, which WordPress renders with page-resume.php.
+	$resume = wp_insert_post( array( 'post_title' => 'Résumé', 'post_name' => 'resume', 'post_type' => 'page', 'post_status' => 'publish', 'post_content' => '' ), true );
+	if ( is_wp_error( $resume ) ) {
+		throw new RuntimeException( $resume->get_error_message() );
+	}
+	$fixture['build_notes']['page'] = $resume;
+	update_option( 'proof_seo_fixture', $fixture );
+	$check( home_url( '/resume/' ) === get_permalink( $resume ), 'the résumé page is at /resume/' );
+
+	$archive = function( $tag_id ) {
+		return array_map( 'get_permalink', get_posts( array( 'tag_id' => $tag_id, 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => 'date', 'order' => 'DESC', 'fields' => 'ids' ) ) );
+	};
+	$check( array_map( 'get_permalink', $published ) === $archive( $notes ), 'three published notes posts, newest first' );
+	return array(
+		'checks'  => $checks,
+		'status'  => 'PASS',
+		'tags'    => array_map( function( $id ) { return get_term_link( $id, 'post_tag' ); }, $fixture['build_notes']['tags'] ),
+		'archive' => array(
+			'proof-build-notes'  => $published,
+			'proof-ordinary-tag' => array( $plain ),
+		),
+	);
+}
+
+/**
+ * 2.4.0: save Open to Work copy for the runner's HTTP checks: 'saved' saves a
+ * heading and both paragraphs, 'no-second' empties the second paragraph,
+ * 'blank' blanks the heading and both paragraphs, and 'default' removes all
+ * three settings.
+ */
+function proof_seo_fixture_open_to_work( $state ) {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || empty( $fixture['build_notes'] ) ) {
+		throw new RuntimeException( 'Expected the Build notes state.' );
+	}
+	$states = array(
+		'saved'     => array( 'Available for Work', 'First saved paragraph.', 'Second saved paragraph.' ),
+		'no-second' => array( null, null, '' ),
+		'blank'     => array( ' ', '', "\n" ),
+		'default'   => array( null, null, null ),
+	);
+	if ( ! isset( $states[ $state ] ) ) {
+		throw new RuntimeException( 'Unknown Open to Work state.' );
+	}
+	foreach ( array( 'heading', 'first_paragraph', 'second_paragraph' ) as $index => $field ) {
+		$value = $states[ $state ][ $index ];
+		if ( null === $value ) {
+			remove_theme_mod( 'proof_open_to_work_' . $field );
+		} else {
+			set_theme_mod( 'proof_open_to_work_' . $field, $value );
+		}
+	}
+	return proof_get_open_to_work_copy();
+}
+
+/** Remove the Build notes posts, tags, résumé page and theme settings. */
+function proof_seo_fixture_build_notes_cleanup() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( empty( $fixture['build_notes'] ) ) {
+		throw new RuntimeException( 'Expected the Build notes state.' );
+	}
+	$ids = $fixture['build_notes']['posts'];
+	if ( ! empty( $fixture['build_notes']['page'] ) ) {
+		$ids[] = $fixture['build_notes']['page'];
+	}
+	foreach ( $ids as $id ) {
+		if ( ! wp_delete_post( $id, true ) ) {
+			throw new RuntimeException( 'Could not remove a disposable Build notes post.' );
+		}
+	}
+	foreach ( $fixture['build_notes']['tags'] as $term_id ) {
+		if ( true !== wp_delete_term( $term_id, 'post_tag' ) ) {
+			throw new RuntimeException( 'Could not remove a disposable Build notes tag.' );
+		}
+	}
+	foreach ( array_merge( $fixture['build_notes']['mods'], array( 'proof_open_to_work_heading', 'proof_open_to_work_first_paragraph', 'proof_open_to_work_second_paragraph' ) ) as $id ) {
+		remove_theme_mod( $id );
+	}
+	$mods = get_theme_mods();
+	$left = array_filter( array_keys( is_array( $mods ) ? $mods : array() ), function( $id ) { return preg_match( '/^proof_(open_to_work_|project_\w+_(notes_tag|status)$)/', $id ); } );
+	$tags = get_terms( array( 'taxonomy' => 'post_tag', 'include' => array_values( $fixture['build_notes']['tags'] ), 'hide_empty' => false, 'fields' => 'ids' ) );
+	unset( $fixture['build_notes'] );
+	update_option( 'proof_seo_fixture', $fixture );
+	return array( 'status' => array() === $left && array() === $tags ? 'PASS' : 'FAIL' );
+}
+
+/**
  * 2.3.0: the renamed template parts, located and rendered on their own, for
  * the runner to find byte for byte in the homepage and The Work it requested
  * in the same state.

@@ -3,7 +3,8 @@
  * Build / Write: the homepage's two doors, right after the hero.
  *
  * What I'm Building shows the first three project cards the Projects page
- * shows, in its order. Latest Writing shows the three newest posts. A column
+ * shows, in its order, each with its status line (since 2.4.0), trimmed
+ * description and links. Latest Writing shows the three newest posts. A column
  * with nothing to show is left out and the other takes the full width; with
  * neither, the section is omitted. The columns sit side by side above 880px
  * and stack below, building first.
@@ -35,6 +36,8 @@ if ( empty( $cards ) && ! $latest_query->have_posts() ) {
 						<?php if ( ! empty( $card['title'] ) ) : ?>
 							<h3 class="proof-identity-project-title proof-item-title"><?php echo esc_html( $card['title'] ); ?></h3>
 						<?php endif; ?>
+
+						<?php get_template_part( 'template-parts/projects/card-status', null, array( 'card' => $card ) ); ?>
 
 						<?php if ( '' !== $summary ) : ?>
 							<p class="proof-identity-project-description proof-item-description"><?php echo esc_html( $summary ); ?></p>

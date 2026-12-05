@@ -27,7 +27,7 @@ get_header();
 					<a href="<?php echo esc_url( proof_get_contact_url() ); ?>"><?php esc_html_e( 'Contact', 'proof' ); ?></a>
 					<a href="https://github.com/jimlunsford"><?php esc_html_e( 'GitHub', 'proof' ); ?></a>
 					<a href="<?php echo esc_url( proof_get_projects_url() ); ?>"><?php esc_html_e( 'Projects', 'proof' ); ?></a>
-					<a href="<?php echo esc_url( proof_get_the_work_url() ); ?>"><?php esc_html_e( 'The Work', 'proof' ); ?></a>
+					<a href="<?php echo esc_url( proof_get_the_work_url() ); ?>"><?php esc_html_e( 'Writing', 'proof' ); ?></a>
 				</p>
 			</header>
 

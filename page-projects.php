@@ -46,6 +46,8 @@ get_header();
 									<h3 class="proof-item-title"><?php echo esc_html( $card['title'] ); ?></h3>
 								<?php endif; ?>
 
+								<?php get_template_part( 'template-parts/projects/card-status', null, array( 'card' => $card ) ); ?>
+
 								<?php if ( ! empty( $card['description'] ) ) : ?>
 									<div class="proof-project-card-description proof-item-description">
 										<?php echo wp_kses_post( wpautop( $card['description'] ) ); ?>

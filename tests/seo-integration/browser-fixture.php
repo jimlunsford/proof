@@ -120,6 +120,31 @@ foreach ($writing as $name=>[$count,$description]) {
   wp_insert_post(['post_title'=>$name.' fixture '.$i,'post_name'=>sanitize_title($name.' fixture '.$i),'post_status'=>'publish','post_category'=>[$term['term_id']],'post_date'=>gmdate('Y-m-d H:i:s',time()-($day++)*DAY_IN_SECONDS),'post_content'=>'<p>Synthetic writing used only in disposable acceptance.</p>']);
  }
 }
+// 2.4.0: a status line on cards one and four. Card one's Build notes tag has
+// three published Projects posts; card two's has only a draft and a scheduled
+// post, so it gets no link; card three's names no tag. An ordinary tag has two
+// posts. The résumé page uses page-resume.php by its slug. Tagging existing
+// posts and adding unpublished ones leaves every other listing unchanged.
+set_theme_mod('proof_project_bonumark_stream_status','v0.8.2 · November 2026');
+set_theme_mod('proof_project_capsarium_status','Plugin directory · 1.2.0');
+set_theme_mod('proof_project_bonumark_stream_notes_tag','fixture-build-notes');
+set_theme_mod('proof_project_carceris_notes_tag','fixture-draft-notes');
+set_theme_mod('proof_project_bonumark_notes_tag','fixture-missing-notes');
+$fixture_tags=[];
+foreach (['fixture-build-notes'=>'Fixture build notes','fixture-draft-notes'=>'Fixture draft notes','fixture-ordinary-tag'=>'Fixture ordinary tag'] as $slug=>$name) {
+ $term=wp_insert_term($name,'post_tag',['slug'=>$slug]);
+ if (is_wp_error($term)) { throw new RuntimeException($term->get_error_message()); }
+ $fixture_tags[$slug]=(int) $term['term_id'];
+}
+foreach (['project-fixture-2'=>'fixture-build-notes','project-fixture-5'=>'fixture-build-notes','project-fixture-9'=>'fixture-build-notes','articles-fixture-1'=>'fixture-ordinary-tag','notes-fixture-2'=>'fixture-ordinary-tag'] as $path=>$slug) {
+ $tagged=get_page_by_path($path,OBJECT,'post');
+ if (!$tagged || is_wp_error(wp_set_post_terms($tagged->ID,[$fixture_tags[$slug]],'post_tag'))) { throw new RuntimeException('Could not tag '.$path); }
+}
+foreach (['draft'=>-DAY_IN_SECONDS,'future'=>DAY_IN_SECONDS] as $status=>$offset) {
+ $unpublished=wp_insert_post(['post_title'=>'Unpublished build notes '.$status,'post_name'=>'unpublished-build-notes-'.$status,'post_status'=>$status,'post_date'=>gmdate('Y-m-d H:i:s',time()+$offset),'post_content'=>'<p>Synthetic, never published.</p>'],true);
+ if (is_wp_error($unpublished) || $status!==get_post_status($unpublished) || is_wp_error(wp_set_post_terms($unpublished,[$fixture_tags['fixture-draft-notes']],'post_tag'))) { throw new RuntimeException('Could not add the '.$status.' notes post'); }
+}
+$pages['resume']=wp_insert_post(['post_type'=>'page','post_title'=>'Résumé','post_name'=>'resume','post_status'=>'publish','post_content'=>'']);
 $article='<!-- wp:paragraph --><p>'.str_repeat('A useful article paragraph about building reliable publishing tools. ',12).'</p><!-- /wp:paragraph --><!-- wp:heading --><h2 class="wp-block-heading">Code and narrow screens</h2><!-- /wp:heading --><!-- wp:code --><pre class="wp-block-code"><code>'.str_repeat('A-long-code-line-with-breaks-available-',12).'</code></pre><!-- /wp:code --><!-- wp:paragraph --><p>'.str_repeat('The next practical lesson remains readable across desktop and mobile layouts. ',15).'</p><!-- /wp:paragraph -->';
 // A displayed URL in prose and a separately scrollable, preformatted example.
 $long_url = 'https://mcp.desktopcommander.app/mcp';

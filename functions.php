@@ -146,6 +146,7 @@ function proof_get_identity_hub_critical_css() {
 		.proof-item-description p+p{margin-top:.65em;}
 		.proof-item .proof-project-card-links{margin:.2rem 0 0;}
 		.proof-project-card-links{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;font-size:1rem;font-weight:700;}
+		.proof-project-card-status{margin:0;color:var(--proof-muted,#646464);font-size:.8125rem;line-height:1.45;}
 		.proof-identity-latest-copy{display:contents;}
 		.proof-identity-build-write{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:2.5rem;overflow-wrap:break-word;}
 		.proof-identity-build-write-more{margin:1rem 0 0;font-size:.94rem;font-weight:700;}
@@ -224,6 +225,13 @@ function proof_archive_title( $title ) {
 	}
 
 	if ( is_tag() ) {
+		// Since 2.4.0 a project card's notes tag is titled as its Build notes.
+		$build_notes = proof_get_build_notes_card();
+
+		if ( $build_notes ) {
+			return esc_html( proof_get_build_notes_title( $build_notes ) );
+		}
+
 		return single_tag_title( '', false );
 	}
 
@@ -278,6 +286,16 @@ function proof_sanitize_url_input( $value ) {
 	return esc_url_raw( $value );
 }
 
+/**
+ * Since 2.4.0: a slug, sanitized with sanitize_title(). The Customizer passes
+ * the setting as a second argument, which sanitize_title() would return in
+ * place of a value that sanitizes to nothing, so it is called with the value
+ * alone: an empty or unusable value saves as an empty string.
+ */
+function proof_sanitize_slug_input( $value ) {
+	return is_scalar( $value ) ? sanitize_title( (string) $value ) : '';
+}
+
 
 function proof_sanitize_checkbox_input( $checked ) {
 	return ( isset( $checked ) && true === (bool) $checked );
@@ -330,6 +348,15 @@ function proof_customize_register( $wp_customize ) {
 			'title'       => __( 'Homepage: Start Here Links', 'proof' ),
 			'description' => __( 'Use these numbered link slots in any order. Leave a link URL blank to remove that link from the front page without leaving a gap.', 'proof' ),
 			'priority'    => 32,
+		)
+	);
+
+	$wp_customize->add_section(
+		'proof_open_to_work',
+		array(
+			'title'       => __( 'Open to Work', 'proof' ),
+			'description' => __( 'The Open to Work section on the homepage, after Published Books, and on page one of Projects, after the project cards. Leave a paragraph blank to leave it out; a blank heading shows “Open to Work”. The View Résumé, Work With Jim and Contact links are not edited here.', 'proof' ),
+			'priority'    => 33,
 		)
 	);
 
@@ -437,6 +464,8 @@ function proof_customize_register( $wp_customize ) {
 		)
 	);
 
+	$open_to_work = proof_get_open_to_work_defaults();
+
 	$settings = array(
 		'proof_identity_name'          => array(
 			'label'             => __( 'Name', 'proof' ),
@@ -509,6 +538,28 @@ function proof_customize_register( $wp_customize ) {
 			'type'              => 'checkbox',
 			'section'           => 'proof_identity_hub',
 			'sanitize_callback' => 'proof_sanitize_checkbox_input',
+		),
+		// Since 2.4.0. Plain text, escaped where template-parts/site/open-to-work.php prints it.
+		'proof_open_to_work_heading'   => array(
+			'label'             => __( 'Heading', 'proof' ),
+			'default'           => $open_to_work['heading'],
+			'type'              => 'text',
+			'section'           => 'proof_open_to_work',
+			'sanitize_callback' => 'proof_sanitize_text_input',
+		),
+		'proof_open_to_work_first_paragraph' => array(
+			'label'             => __( 'First paragraph', 'proof' ),
+			'default'           => $open_to_work['first_paragraph'],
+			'type'              => 'textarea',
+			'section'           => 'proof_open_to_work',
+			'sanitize_callback' => 'proof_sanitize_textarea_input',
+		),
+		'proof_open_to_work_second_paragraph' => array(
+			'label'             => __( 'Second paragraph', 'proof' ),
+			'default'           => $open_to_work['second_paragraph'],
+			'type'              => 'textarea',
+			'section'           => 'proof_open_to_work',
+			'sanitize_callback' => 'proof_sanitize_textarea_input',
 		),
 
 
@@ -980,6 +1031,25 @@ function proof_customize_register( $wp_customize ) {
 			)
 		);
 
+		// Since 2.4.0. Plain text, printed under the card title.
+		$wp_customize->add_setting(
+			'proof_project_' . $card_key . '_status',
+			array(
+				'default'           => $card['status'],
+				'sanitize_callback' => 'proof_sanitize_text_input',
+			)
+		);
+
+		$wp_customize->add_control(
+			'proof_project_' . $card_key . '_status',
+			array(
+				'section'     => 'proof_projects_cards',
+				'label'       => sprintf( __( 'Card %d status', 'proof' ), $card_number ),
+				'type'        => 'text',
+				'description' => __( 'Optional. A short line under the card title, such as “v0.8.2 · November 2026”. Leave blank to show none.', 'proof' ),
+			)
+		);
+
 		$wp_customize->add_setting(
 			'proof_project_' . $card_key . '_description',
 			array(
@@ -1049,6 +1119,25 @@ function proof_customize_register( $wp_customize ) {
 				'label'       => sprintf( __( 'Card %d source URL', 'proof' ), $card_number ),
 				'type'        => 'url',
 				'description' => __( 'Optional. Where the source code lives. Shown after the card URL as “Source”.', 'proof' ),
+			)
+		);
+
+		// Since 2.4.0. A post tag slug, sanitized with sanitize_title().
+		$wp_customize->add_setting(
+			'proof_project_' . $card_key . '_notes_tag',
+			array(
+				'default'           => $card['notes_tag'],
+				'sanitize_callback' => 'proof_sanitize_slug_input',
+			)
+		);
+
+		$wp_customize->add_control(
+			'proof_project_' . $card_key . '_notes_tag',
+			array(
+				'section'     => 'proof_projects_cards',
+				'label'       => sprintf( __( 'Card %d build notes tag', 'proof' ), $card_number ),
+				'type'        => 'text',
+				'description' => __( 'Optional. The slug of a post tag from Posts > Tags, such as project-notes. Once the tag has a published post, “Build notes” follows the card’s other links and leads to every post with that tag.', 'proof' ),
 			)
 		);
 	}
