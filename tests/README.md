@@ -138,3 +138,5 @@ The [2.1.0 verification record](evidence/2.1.0.md) does the same for the inline 
 The [2.2.0 verification record](evidence/2.2.0.md) does the same for the hero buttons, Build / Write, project card links and Open to Work on Projects.
 
 The [2.3.0 verification record](evidence/2.3.0.md) does the same for the shared item, series navigation and the renamed template parts.
+
+The [2.4.0 verification record](evidence/2.4.0.md) does the same for Open to Work's settings, the résumé's Writing link, project card status lines and Build notes.
