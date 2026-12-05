@@ -958,6 +958,21 @@ try {
 		};
 	};
 	const ringed = stop => stop.focusVisible && ((stop.outline[0] === 'solid' && stop.outline[1] >= 2) || (!!stop.ring && stop.ring[0] === 'solid' && stop.ring[1] >= 2));
+	// Resolves once five reads of the scroll position, 50 milliseconds apart,
+	// agree (or after three seconds). Tabbing through a page leaves smooth
+	// scrolls running, and an instant scroll does not always end them. The
+	// reads come from here: with JavaScript off, the page runs no timer or
+	// animation-frame callbacks of its own.
+	const still = async page => {
+		const deadline = Date.now() + 3000;
+		let last = null, same = 0;
+		while (same < 4 && Date.now() < deadline) {
+			const now = await page.evaluate(() => `${scrollX},${scrollY}`);
+			same = now === last ? same + 1 : 0;
+			last = now;
+			await new Promise(resolve => setTimeout(resolve, 50));
+		}
+	};
 	const v240Captures = [];
 	for (const width of [1365, 390]) {
 		for (const javaScriptEnabled of [true, false]) {
@@ -1005,7 +1020,22 @@ try {
 					check(state.heading === 'Fixture ordinary tag' && equal(state.headerLinks, []) && equal(state.posts, tagPosts['ordinary-tag']), `${label}: titled with the tag name, no Projects link, its two posts`);
 				}
 				// Tab from the top of the page through every link and back out.
-				await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+				// The first Tab starts from a marker focused at the top of <body>,
+				// as the other keyboard checks here start from a focused element.
+				// With nothing focused, the browser picks where the first Tab
+				// lands, from a starting point that earlier actions on the page,
+				// such as a click, can move. Tab cannot reach the marker, and it
+				// is removed afterwards.
+				const started = await page.evaluate(() => {
+					const marker = document.createElement('span');
+					marker.tabIndex = -1;
+					marker.style.position = 'absolute';
+					marker.setAttribute('data-proof-tab-start', '');
+					document.body.prepend(marker);
+					marker.focus({ preventScroll: true });
+					window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+					return document.activeElement === marker && window.scrollY === 0;
+				});
 				const stops = [];
 				for (let count = 0; count < 300; count++) {
 					await page.keyboard.press('Tab');
@@ -1013,9 +1043,27 @@ try {
 					if (!stop || stop.seen) break;
 					stops.push(stop);
 				}
+				// The links Tab reached are the visible ones: name any it missed
+				// or reached while hidden, so a failure says where it went wrong.
+				const reach = await page.evaluate(() => {
+					document.querySelector('[data-proof-tab-start]')?.remove();
+					const name = element => (element.getAttribute('aria-label') || element.textContent).replace(/\s+/g, ' ').trim().slice(0, 80);
+					const visible = element => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
+					const all = [...document.querySelectorAll('a[href]')];
+					return {
+						missed: all.filter(link => visible(link) && !link.hasAttribute('data-proof-tab-stop')).map(name),
+						hidden: all.filter(link => !visible(link) && link.hasAttribute('data-proof-tab-stop')).map(name),
+					};
+				});
 				const links = stops.filter(stop => stop.link);
 				const unringed = links.filter(stop => !ringed(stop));
-				check(links.length === state.links && unringed.length === 0, `${label}: Tab reaches all ${state.links} visible links and a focus ring outlines each${unringed.length ? ` (no ring: ${unringed.map(stop => stop.name).join(', ')})` : ''}`);
+				const gaps = [
+					!started && 'could not start from the top of the page',
+					reach.missed.length && `not reached: ${reach.missed.join(', ')}`,
+					reach.hidden.length && `reached while hidden: ${reach.hidden.join(', ')}`,
+					unringed.length && `no ring: ${unringed.map(stop => stop.name).join(', ')}`,
+				].filter(Boolean);
+				check(links.length === state.links && gaps.length === 0, `${label}: Tab reaches all ${state.links} visible links and a focus ring outlines each${links.length !== state.links || gaps.length ? ` (reached ${links.length}, from ${stops[0]?.name ?? 'nothing'} to ${stops.at(-1)?.name ?? 'nothing'}; ${gaps.join('; ') || 'no other gaps'})` : ''}`);
 				// Close-ups of the new and renamed links, focused from the keyboard.
 				const targets = {
 					projects: ['.proof-project-cards', 'Build notes: Fixture Web Application'], home: ['.proof-identity-build-write', 'Build notes: Fixture Web Application'],
@@ -1030,7 +1078,11 @@ try {
 					check(equal(focus, [true, true, 'solid', '2px', 'rgb(13, 103, 198)', '3px']), `${label}: ${targets[name][1]} shows the link-blue focus ring when reached with Tab`);
 					if (output) {
 						// The link's whole row, so the ring shows beside the links around it.
+						// The scrolls the Tab traversal and focus changes started finish
+						// first, so the row holds still between measuring and capturing.
+						await still(page);
 						await center(link);
+						await still(page);
 						const area = await link.locator('xpath=..').boundingBox();
 						const x = Math.max(0, area.x - 16), y = Math.max(0, area.y - 16);
 						const file = `v240-focus-${name}-${width}-${mode}.png`;
