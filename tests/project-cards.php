@@ -73,9 +73,10 @@ function save_cards( $cards ) {
 }
 
 // Card keys are persistent setting identities; each gains an empty source URL
-// (2.2.0), notes tag and status (2.4.0).
+// (2.2.0), notes tag and status (2.4.0). Since 2.5.0 a fifth card follows the
+// four (tests/project-card-order.php covers it).
 $defaults = proof_get_project_card_defaults();
-check( array( 'bonumark_stream', 'carceris', 'bonumark', 'capsarium' ) === array_keys( $defaults ), 'Card keys and their order are unchanged' );
+check( array( 'bonumark_stream', 'carceris', 'bonumark', 'capsarium', 'fifth' ) === array_keys( $defaults ), 'Card keys and their order are unchanged, with fifth after them' );
 foreach ( $defaults as $key => $card ) {
  check( array( 'enabled', 'title', 'description', 'link_label', 'url', 'source_url', 'notes_tag', 'status' ) === array_keys( $card ) && '' === $card['source_url'], $key . ': default source URL is empty' );
  check( '' === $card['notes_tag'] && '' === $card['status'], $key . ': default notes tag and status are empty' );

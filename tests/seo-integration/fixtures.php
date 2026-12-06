@@ -885,6 +885,246 @@ function proof_seo_fixture_build_notes_cleanup() {
 }
 
 /**
+ * 2.5.0: real-WordPress checks of the fifth project card and each card's
+ * Position, run with the Build notes state in place: four synthetic cards,
+ * card one's notes tag with published posts. The Customizer has the fifth
+ * card's settings and controls, numbered 5, and a Position select right after
+ * each Show Card; every sanitize_callback that names a core function directly
+ * takes one parameter; and the Projects page's writing category slug, saved
+ * empty through the Customizer, stores an empty string. Then the fifth card is
+ * filled in, with a notes tag on two published posts, for the runner's HTTP
+ * checks of each order (proof_seo_fixture_card_order_state()).
+ * proof_seo_fixture_card_order_cleanup() removes it all.
+ */
+function proof_seo_fixture_card_order() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || empty( $fixture['build_notes'] ) || ! empty( $fixture['card_order'] ) ) {
+		throw new RuntimeException( 'Expected the Build notes state without card order state.' );
+	}
+	$checks = 0;
+	$check  = function( $condition, $message ) use ( &$checks ) {
+		if ( ! $condition ) { throw new RuntimeException( 'Card order: ' . $message ); }
+		$checks++;
+	};
+	$render = function( $slug, $args = array() ) {
+		ob_start();
+		get_template_part( $slug, null, $args );
+		return ob_get_clean();
+	};
+	$links = function( $html ) {
+		$document = new DOMDocument();
+		libxml_use_internal_errors( true );
+		$document->loadHTML( '<?xml encoding="utf-8"?><div>' . $html . '</div>' );
+		libxml_clear_errors();
+		return array_map( function( $link ) { return array( trim( $link->textContent ), $link->getAttribute( 'href' ), $link->getAttribute( 'aria-label' ) ); }, iterator_to_array( ( new DOMXPath( $document ) )->query( '//p[@class="proof-project-card-links"]/a' ) ) );
+	};
+	$keys = array( 'bonumark_stream', 'carceris', 'bonumark', 'capsarium', 'fifth' );
+	$check( $keys === array_keys( proof_get_project_card_defaults() ) && $keys === array_keys( proof_get_project_cards() ), 'five cards, the fifth after the four, and with no position saved, key order' );
+	$check( array( 'bonumark_stream', 'carceris', 'bonumark', 'capsarium' ) === array_keys( proof_get_visible_project_cards() ), 'the empty fifth slot is not shown' );
+
+	// Settings: every card's, the fifth's numbered 5, with Position right after Show Card.
+	require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+	$customizer = new WP_Customize_Manager();
+	proof_customize_register( $customizer );
+	$controls = array_keys( $customizer->controls() );
+	$fields   = array(
+		'enabled'     => array( 'Show Card %d', 'checkbox', 'proof_sanitize_checkbox_input' ),
+		'position'    => array( 'Card %d position', 'select', 'proof_sanitize_card_position_input' ),
+		'title'       => array( 'Card %d title', 'text', 'proof_sanitize_text_input' ),
+		'status'      => array( 'Card %d status', 'text', 'proof_sanitize_text_input' ),
+		'description' => array( 'Card %d description', 'textarea', 'proof_sanitize_rich_text_input' ),
+		'link_label'  => array( 'Card %d link label', 'text', 'proof_sanitize_text_input' ),
+		'url'         => array( 'Card %d URL', 'url', 'proof_sanitize_url_input' ),
+		'source_url'  => array( 'Card %d source URL', 'url', 'proof_sanitize_url_input' ),
+		'notes_tag'   => array( 'Card %d build notes tag', 'text', 'proof_sanitize_slug_input' ),
+	);
+	$number = 0;
+	foreach ( proof_get_project_card_defaults() as $key => $default ) {
+		$number++;
+		$ids = array_map( function( $field ) use ( $key ) { return 'proof_project_' . $key . '_' . $field; }, array_keys( $fields ) );
+		$check( $ids === array_slice( $controls, (int) array_search( $ids[0], $controls, true ), count( $ids ) ), 'card ' . $number . ': its controls in order, Position right after Show Card ' . $number );
+		foreach ( $fields as $field => list( $label, $type, $sanitizer ) ) {
+			$id      = 'proof_project_' . $key . '_' . $field;
+			$setting = $customizer->get_setting( $id );
+			$control = $customizer->get_control( $id );
+			$value   = 'position' === $field ? '' : ( 'enabled' === $field ? ! empty( $default['enabled'] ) : $default[ $field ] );
+			$check( $setting && $value === $setting->default && $sanitizer === $setting->sanitize_callback && 'theme_mod' === $setting->type, $id . ' is a theme mod with its default, sanitized by ' . $sanitizer );
+			$check( $control && 'proof_projects_cards' === $control->section && $type === $control->type && sprintf( $label, $number ) === $control->label, $id . ' has a ' . $type . ' control labeled ' . sprintf( $label, $number ) );
+		}
+		$check( array( '' => '—', 1 => '1', 2 => '2', 3 => '3', 4 => '4', 5 => '5' ) === $customizer->get_control( 'proof_project_' . $key . '_position' )->choices, 'card ' . $number . ' position: a dash for none, then 1 to 5' );
+	}
+	$position = $customizer->get_setting( 'proof_project_fifth_position' );
+	$check( 1 === $position->sanitize( '1' ) && 5 === $position->sanitize( ' 5 ' ) && '' === $position->sanitize( '' ) && '' === $position->sanitize( '6' ) && '' === $position->sanitize( '0' ) && '' === $position->sanitize( 'first' ), 'Position saves a whole number from 1 to 5, or an empty string' );
+
+	// Every sanitize_callback that names a core function directly takes one
+	// parameter, so the setting WordPress passes as a second argument can
+	// never come back as the value.
+	$direct = array();
+	foreach ( $customizer->settings() as $id => $setting ) {
+		$callback = $setting->sanitize_callback;
+		$check( 0 === strpos( $id, 'proof_' ) && is_string( $callback ) && function_exists( $callback ), $id . ' is sanitized by a named function' );
+		if ( 0 !== strpos( $callback, 'proof_' ) ) {
+			$direct[ $callback ] = ( new ReflectionFunction( $callback ) )->getNumberOfParameters();
+		}
+	}
+	$check( array() !== $direct && array( 1 ) === array_values( array_unique( $direct ) ), 'every core function named directly as a sanitize_callback takes one parameter: ' . implode( ', ', array_keys( $direct ) ) );
+	$check( 3 === ( new ReflectionFunction( 'sanitize_title' ) )->getNumberOfParameters() && 2 === ( new ReflectionFunction( 'esc_url_raw' ) )->getNumberOfParameters() && ! isset( $direct['sanitize_title'] ) && ! isset( $direct['esc_url_raw'] ), 'sanitize_title() and esc_url_raw(), which take more, are only called through theme wrappers' );
+
+	// The Projects page's writing category slug, saved empty through the
+	// Customizer as an administrator would: an empty string, not the setting.
+	$slug = $customizer->get_setting( 'proof_projects_writing_category_slug' );
+	$check( $slug && 'proof_sanitize_slug_input' === $slug->sanitize_callback && 'projects' === $slug->default, 'proof_projects_writing_category_slug is sanitized by proof_sanitize_slug_input()' );
+	$check( '' === $slug->sanitize( '' ) && '' === $slug->sanitize( '!!!' ) && 'project-notes' === $slug->sanitize( ' Project Notes ' ) && 'projects' === $slug->sanitize( 'projects' ), 'the category slug saves a slug, or an empty string' );
+	$check( $slug === sanitize_title( '', $slug ), 'control: sanitize_title() itself returns the setting it is given for an empty value' );
+	$mods     = get_theme_mods();
+	$original = is_array( $mods ) && array_key_exists( 'proof_projects_writing_category_slug', $mods ) ? array( $mods['proof_projects_writing_category_slug'] ) : array();
+	$fixture['card_order'] = array( 'mods' => array(), 'category_slug' => $original, 'tag' => 0 );
+	update_option( 'proof_seo_fixture', $fixture );
+	$user   = get_current_user_id();
+	$admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ids' ) );
+	$check( ! empty( $admins ), 'the disposable site has an administrator' );
+	wp_set_current_user( (int) $admins[0] );
+	$customizer->set_post_value( 'proof_projects_writing_category_slug', '' );
+	$slug->save();
+	$check( '' === get_theme_mod( 'proof_projects_writing_category_slug' ) && 'projects' === proof_get_projects_writing_category_slug(), 'saved empty through the Customizer, the category slug stores an empty string, and Projects still lists the projects category' );
+	$customizer->set_post_value( 'proof_project_fifth_position', '1' );
+	$position->save();
+	$check( 1 === get_theme_mod( 'proof_project_fifth_position' ) && 1 === proof_get_project_card_position( 'fifth' ), 'Position saved through the Customizer from the select\'s text: the number 1' );
+	wp_set_current_user( $user );
+	$original ? set_theme_mod( 'proof_projects_writing_category_slug', $original[0] ) : remove_theme_mod( 'proof_projects_writing_category_slug' );
+	$mods = get_theme_mods();
+	$check( ( $original ? array( 'proof_projects_writing_category_slug' => $original[0] ) : array() ) === array_intersect_key( is_array( $mods ) ? $mods : array(), array( 'proof_projects_writing_category_slug' => true ) ), 'the category slug is restored' );
+	remove_theme_mod( 'proof_project_fifth_position' );
+
+	// The fifth card, filled in and saved as every card is, with a notes tag
+	// on two published Projects posts.
+	$term = wp_insert_term( 'Proof fifth notes', 'post_tag', array( 'slug' => 'proof-fifth-notes' ) );
+	if ( is_wp_error( $term ) ) {
+		throw new RuntimeException( $term->get_error_message() );
+	}
+	$fixture['card_order']['tag'] = (int) $term['term_id'];
+	update_option( 'proof_seo_fixture', $fixture );
+	foreach ( array( 'project-fixture-3', 'project-fixture-4' ) as $path ) {
+		$post = get_page_by_path( $path, OBJECT, 'post' );
+		if ( ! $post || 'publish' !== $post->post_status || is_wp_error( wp_set_post_terms( $post->ID, array( (int) $term['term_id'] ), 'post_tag', true ) ) ) {
+			throw new RuntimeException( 'Could not tag ' . $path );
+		}
+	}
+	$fifth = array(
+		'enabled'     => true,
+		'title'       => 'Fixture Fifth Project',
+		'description' => 'A synthetic fifth project, new in 2.5.0, with every field filled in.',
+		'link_label'  => '',
+		'url'         => 'https://fifth.example/',
+		'source_url'  => 'https://github.com/proof-fixture/fifth-project',
+		'notes_tag'   => 'Proof Fifth Notes',
+		'status'      => 'v0.1.0 · December 2026',
+	);
+	foreach ( $fifth as $field => $value ) {
+		$id = 'proof_project_fifth_' . $field;
+		set_theme_mod( $id, $customizer->get_setting( $id )->sanitize( $value ) );
+		$fixture['card_order']['mods'][] = $id;
+	}
+	update_option( 'proof_seo_fixture', $fixture );
+	$cards = proof_get_project_cards();
+	$check( array( 'proof-fifth-notes', 'https://fifth.example/' ) === array( $cards['fifth']['notes_tag'], $cards['fifth']['url'] ) && $keys === array_keys( proof_get_visible_project_cards() ), 'the fifth card reads its settings; shown with no position, it is last' );
+	$notes_url = get_term_link( (int) $term['term_id'], 'post_tag' );
+	$check( array(
+		array( 'Visit site', 'https://fifth.example/', 'Visit site: Fixture Fifth Project' ),
+		array( 'Source', 'https://github.com/proof-fixture/fifth-project', 'Source: Fixture Fifth Project' ),
+		array( 'Build notes', $notes_url, 'Build notes: Fixture Fifth Project' ),
+	) === $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['fifth'] ) ) ), 'the fifth card links Visit site, Source and Build notes, with accessible names' );
+	$check( "<p class=\"proof-project-card-status\">v0.1.0 · December 2026</p>\n" === $render( 'template-parts/projects/card-status', array( 'card' => $cards['fifth'] ) ), 'the fifth card\'s status line' );
+	$check( 'Build notes: Fixture Fifth Project' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( (int) $term['term_id'], 'post_tag' ) ) ), 'the fifth card\'s notes tag is its Build notes' );
+	return array(
+		'checks' => $checks,
+		'status' => 'PASS',
+		'direct' => $direct,
+		'tag'    => $notes_url,
+		'posts'  => get_posts( array( 'tag_id' => (int) $term['term_id'], 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => 'date', 'order' => 'DESC', 'fields' => 'ids' ) ),
+	);
+}
+
+/**
+ * 2.5.0: save the card positions of one order for the runner's HTTP checks,
+ * with the fifth card shown unless the state hides it. Returns the order of
+ * every card and of the cards shown.
+ */
+function proof_seo_fixture_card_order_state( $state ) {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || empty( $fixture['card_order'] ) ) {
+		throw new RuntimeException( 'Expected the card order state.' );
+	}
+	$states = array(
+		'fifth-last'         => array( array(), true ),
+		'fifth-first'        => array( array( 'fifth' => '1' ), true ),
+		'fifth-third'        => array( array( 'fifth' => '3' ), true ),
+		'tie'                => array( array( 'fifth' => '1', 'capsarium' => '1' ), true ),
+		'card-one-third'     => array( array( 'bonumark_stream' => '3' ), true ),
+		'fifth-first-hidden' => array( array( 'fifth' => '1' ), false ),
+	);
+	if ( ! isset( $states[ $state ] ) ) {
+		throw new RuntimeException( 'Unknown card order state.' );
+	}
+	foreach ( array_keys( proof_get_project_card_defaults() ) as $key ) {
+		remove_theme_mod( 'proof_project_' . $key . '_position' );
+	}
+	foreach ( $states[ $state ][0] as $key => $position ) {
+		set_theme_mod( 'proof_project_' . $key . '_position', proof_sanitize_card_position_input( $position ) );
+	}
+	set_theme_mod( 'proof_project_fifth_enabled', $states[ $state ][1] );
+	return array(
+		'order' => array_keys( proof_get_project_cards() ),
+		'shown' => array_keys( proof_get_visible_project_cards() ),
+	);
+}
+
+/** Remove the fifth card, every position, and the fifth card's notes tag. */
+function proof_seo_fixture_card_order_cleanup() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( empty( $fixture['card_order'] ) ) {
+		throw new RuntimeException( 'Expected the card order state.' );
+	}
+	foreach ( $fixture['card_order']['mods'] as $id ) {
+		remove_theme_mod( $id );
+	}
+	foreach ( array_keys( proof_get_project_card_defaults() ) as $key ) {
+		remove_theme_mod( 'proof_project_' . $key . '_position' );
+	}
+	if ( $fixture['card_order']['tag'] && true !== wp_delete_term( $fixture['card_order']['tag'], 'post_tag' ) ) {
+		throw new RuntimeException( 'Could not remove the disposable fifth notes tag.' );
+	}
+	$mods = get_theme_mods();
+	$mods = is_array( $mods ) ? $mods : array();
+	$left = array_filter( array_keys( $mods ), function( $id ) { return preg_match( '/^proof_project_(fifth_\w+|\w+_position)$/', $id ); } );
+	$slug = $fixture['card_order']['category_slug'] === ( array_key_exists( 'proof_projects_writing_category_slug', $mods ) ? array( $mods['proof_projects_writing_category_slug'] ) : array() );
+	$tag  = $fixture['card_order']['tag'] ? get_term( $fixture['card_order']['tag'], 'post_tag' ) : null;
+	unset( $fixture['card_order'] );
+	update_option( 'proof_seo_fixture', $fixture );
+	return array( 'status' => array() === $left && $slug && ! $tag instanceof WP_Term ? 'PASS' : 'FAIL' );
+}
+
+/**
+ * 2.5.0: render with another installed theme, so the runner can compare the
+ * candidate's pages with Proof 2.4.0's in the same database. Only the
+ * template, stylesheet and theme mods options change; no theme switch hooks
+ * run. 'proof' makes the candidate active again and removes the copied mods.
+ */
+function proof_seo_fixture_use_theme( $slug ) {
+	if ( ! in_array( $slug, array( 'proof', 'proof-2-4-0' ), true ) || ! wp_get_theme( $slug )->exists() ) {
+		throw new RuntimeException( 'Unknown fixture theme ' . $slug );
+	}
+	if ( 'proof' === $slug ) {
+		delete_option( 'theme_mods_proof-2-4-0' );
+	} else {
+		update_option( 'theme_mods_' . $slug, get_option( 'theme_mods_proof' ) );
+	}
+	update_option( 'template', $slug );
+	update_option( 'stylesheet', $slug );
+	return array( 'stylesheet' => get_option( 'stylesheet' ), 'version' => wp_get_theme( $slug )->get( 'Version' ) );
+}
+
+/**
  * 2.3.0: the renamed template parts, located and rendered on their own, for
  * the runner to find byte for byte in the homepage and The Work it requested
  * in the same state.

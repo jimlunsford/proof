@@ -120,7 +120,10 @@ function proof_get_projects_start_here_url() {
  * project names: saved values may hold different projects than the keys
  * suggest. Never rename them. Since 2.4.0 each card also has a Build notes
  * tag (notes_tag, a post tag slug) and a status line (status, plain text),
- * both empty by default.
+ * both empty by default. Since 2.5.0 a fifth card, key fifth, follows the
+ * others: hidden, with every text field empty, so it shows nothing until it
+ * is filled in and shown. Where cards appear is a separate setting, Position
+ * (see proof_get_project_cards()).
  */
 function proof_get_project_card_defaults() {
 	return array(
@@ -164,11 +167,32 @@ function proof_get_project_card_defaults() {
 			'notes_tag'   => '',
 			'status'      => '',
 		),
+		'fifth' => array(
+			'enabled'     => false,
+			'title'       => '',
+			'description' => '',
+			'link_label'  => '',
+			'url'         => '',
+			'source_url'  => '',
+			'notes_tag'   => '',
+			'status'      => '',
+		),
 	);
 }
 
+/**
+ * Every project card with its saved settings, keyed by card key, in display
+ * order. With no position saved, that is key order: bonumark_stream,
+ * carceris, bonumark, capsarium, fifth. Since 2.5.0 each card's Position
+ * setting can move it; see proof_sort_project_cards(). The Projects page,
+ * the homepage's What I'm Building column and Build notes archives all
+ * follow this order.
+ *
+ * @return array[] Cards keyed by card key.
+ */
 function proof_get_project_cards() {
-	$cards = proof_get_project_card_defaults();
+	$cards     = proof_get_project_card_defaults();
+	$positions = array();
 
 	foreach ( $cards as $card_key => &$card ) {
 		$card['enabled']     = (bool) get_theme_mod( 'proof_project_' . $card_key . '_enabled', $card['enabled'] );
@@ -179,17 +203,94 @@ function proof_get_project_cards() {
 		$card['source_url']  = esc_url( get_theme_mod( 'proof_project_' . $card_key . '_source_url', $card['source_url'] ) );
 		$card['notes_tag']   = sanitize_title( (string) get_theme_mod( 'proof_project_' . $card_key . '_notes_tag', $card['notes_tag'] ) );
 		$card['status']      = trim( (string) get_theme_mod( 'proof_project_' . $card_key . '_status', $card['status'] ) );
+		// Since 2.5.0. Kept apart, so each card keeps the fields it had.
+		$positions[ $card_key ] = proof_get_project_card_position( $card_key );
 	}
 
 	unset( $card );
 
-	return $cards;
+	return proof_sort_project_cards( $cards, $positions );
 }
 
 /**
- * The project cards the Projects page shows, in its order: enabled cards with
- * a title or a description. The homepage's What I'm Building column shows the
- * first proof_get_identity_build_write_count() of them.
+ * Since 2.5.0: a project card's saved position, from 1 to the number of
+ * cards, or 0 when none is saved (or what is saved is not a position).
+ *
+ * @param string $card_key Card key.
+ * @return int
+ */
+function proof_get_project_card_position( $card_key ) {
+	return (int) proof_sanitize_card_position_input( get_theme_mod( 'proof_project_' . $card_key . '_position', '' ) );
+}
+
+/**
+ * Since 2.5.0: project cards in display order. A card with a saved position
+ * takes that place, counting every card, shown or hidden. Cards without one
+ * keep key order and fill the places left. Cards that share a position keep
+ * key order, one after another. With no position saved, the order is key
+ * order, exactly as before 2.5.0.
+ *
+ * For example, with only the fifth card at position 1, the order is fifth,
+ * bonumark_stream, carceris, bonumark, capsarium; with only bonumark_stream
+ * at position 3, it is carceris, bonumark, bonumark_stream, capsarium, fifth.
+ *
+ * @param array[] $cards     Cards keyed by card key, in key order.
+ * @param int[]   $positions Saved positions keyed by card key: 0, or no
+ *                           entry, for none.
+ * @return array[] The same cards, keyed by card key, in display order.
+ */
+function proof_sort_project_cards( $cards, $positions ) {
+	$placed = array();
+	$rest   = array();
+	$index  = 0;
+
+	foreach ( array_keys( $cards ) as $card_key ) {
+		$position = isset( $positions[ $card_key ] ) ? absint( $positions[ $card_key ] ) : 0;
+
+		if ( $position ) {
+			$placed[] = array(
+				'position' => $position,
+				'index'    => $index,
+				'key'      => $card_key,
+			);
+		} else {
+			$rest[] = $card_key;
+		}
+
+		++$index;
+	}
+
+	// Position, then key order. Every index differs, so the result does not
+	// depend on the sort being stable, which it is not before PHP 8.
+	usort(
+		$placed,
+		function( $a, $b ) {
+			return $a['position'] === $b['position'] ? $a['index'] - $b['index'] : $a['position'] - $b['position'];
+		}
+	);
+
+	$sorted = array();
+	$total  = count( $cards );
+
+	for ( $place = 1; $place <= $total; $place++ ) {
+		if ( $placed && ( $placed[0]['position'] <= $place || ! $rest ) ) {
+			$next     = array_shift( $placed );
+			$card_key = $next['key'];
+		} else {
+			$card_key = array_shift( $rest );
+		}
+
+		$sorted[ $card_key ] = $cards[ $card_key ];
+	}
+
+	return $sorted;
+}
+
+/**
+ * The project cards the Projects page shows, in display order (key order,
+ * or by Position since 2.5.0; see proof_sort_project_cards()): enabled cards
+ * with a title or a description. The homepage's What I'm Building column
+ * shows the first proof_get_identity_build_write_count() of them.
  *
  * @param int $limit Most cards to return; 0 returns them all.
  * @return array[] Cards from proof_get_project_cards(), keyed by card key.
@@ -346,8 +447,9 @@ function proof_get_project_card_notes_url( $card ) {
 /**
  * Since 2.4.0: the project card whose notes tag is the given tag, which makes
  * that tag's archive the card's Build notes. Cards the Projects page shows
- * come first, in its order, then hidden cards in setting order, so a tag set
- * on a shown card and a hidden one names the shown card.
+ * come first, in its order, then hidden cards in the same display order (see
+ * proof_get_project_cards()), so a tag set on a shown card and a hidden one
+ * names the shown card.
  *
  * @param WP_Term|null $term A post tag. Defaults to the tag of the current
  *                           tag archive.
@@ -409,8 +511,14 @@ function proof_get_projects_writing_heading() {
 	$default = 'Project Writing';
 	return trim( get_theme_mod( 'proof_projects_writing_heading', $default ) );
 }
+/**
+ * The category slug of the Projects page's writing section. Since 2.5.0 it is
+ * read with proof_sanitize_slug_input(), so anything saved that is not a
+ * slug, such as the setting object the field's earlier sanitize_callback could
+ * store, falls back to projects instead of breaking the page.
+ */
 function proof_get_projects_writing_category_slug() {
-	$slug = sanitize_title( get_theme_mod( 'proof_projects_writing_category_slug', 'projects' ) );
+	$slug = proof_sanitize_slug_input( get_theme_mod( 'proof_projects_writing_category_slug', 'projects' ) );
 
 	return $slug ? $slug : 'projects';
 }

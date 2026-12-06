@@ -3,11 +3,12 @@
  * Build / Write: the homepage's two doors, right after the hero.
  *
  * What I'm Building shows the first three project cards the Projects page
- * shows, in its order, each with its status line (since 2.4.0), trimmed
- * description and links. Latest Writing shows the three newest posts. A column
- * with nothing to show is left out and the other takes the full width; with
- * neither, the section is omitted. The columns sit side by side above 880px
- * and stack below, building first.
+ * shows, in the same order: card order, or each card's Position when one is
+ * set (since 2.5.0; see proof_sort_project_cards()). Each has its status line
+ * (since 2.4.0), trimmed description and links. Latest Writing shows the three
+ * newest posts. A column with nothing to show is left out and the other takes
+ * the full width; with neither, the section is omitted. The columns sit side
+ * by side above 880px and stack below, building first.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
