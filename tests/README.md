@@ -146,3 +146,5 @@ The [2.2.0 verification record](evidence/2.2.0.md) does the same for the hero bu
 The [2.3.0 verification record](evidence/2.3.0.md) does the same for the shared item, series navigation and the renamed template parts.
 
 The [2.4.0 verification record](evidence/2.4.0.md) does the same for Open to Work's settings, the résumé's Writing link, project card status lines and Build notes.
+
+The [2.5.0 verification record](evidence/2.5.0.md) does the same for the fifth project card, card Position and the Project Notes slug setting, and compares the default pages with 2.4.0's.
