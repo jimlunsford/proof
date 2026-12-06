@@ -55,12 +55,22 @@ add_filter('theme_mod_nav_menu_locations', function ($locations) {
 add_filter('theme_mod_proof_identity_hide_front_nav', function ($hidden) {
 	return isset($_COOKIE['proof_fixture_hide_front_nav']) ? true : $hidden;
 });
-// 2.2.0: proof_fixture_no_projects reads every project card as hidden, and
-// proof_fixture_no_posts empties the homepage's secondary queries for posts, so each
-// Build / Write column can be checked alone and the section without either.
-foreach (['bonumark_stream', 'carceris', 'bonumark', 'capsarium'] as $key) {
+// 2.2.0: proof_fixture_no_projects reads every project card as hidden (since
+// 2.5.0 the fifth too), and proof_fixture_no_posts empties the homepage's
+// secondary queries for posts, so each Build / Write column can be checked
+// alone and the section without either.
+foreach (['bonumark_stream', 'carceris', 'bonumark', 'capsarium', 'fifth'] as $key) {
 	add_filter('theme_mod_proof_project_'.$key.'_enabled', function ($enabled) {
 		return isset($_COOKIE['proof_fixture_no_projects']) ? false : $enabled;
+	});
+}
+// 2.5.0: proof_fixture_fifth_first fills in the fifth project card, with a
+// status line, both URLs and a notes tag with published posts, and saves it
+// at position 1, so it leads Projects and What I'm Building. Without it, the
+// fifth slot is empty and no card has a position, as on the live site.
+foreach (['enabled'=>true, 'title'=>'Fixture Fifth Project', 'description'=>'A synthetic fifth project, filled in and moved to position 1, so it leads Projects and the homepage.', 'link_label'=>'', 'url'=>'https://fifth.example/', 'source_url'=>'https://github.com/proof-fixture/fifth-project', 'notes_tag'=>'fixture-fifth-notes', 'status'=>'v0.1.0 · December 2026', 'position'=>1] as $field => $value) {
+	add_filter('theme_mod_proof_project_fifth_'.$field, function ($saved) use ($value) {
+		return isset($_COOKIE['proof_fixture_fifth_first']) ? $value : $saved;
 	});
 }
 add_filter('posts_pre_query', function ($posts, $query) {
@@ -145,6 +155,15 @@ foreach (['draft'=>-DAY_IN_SECONDS,'future'=>DAY_IN_SECONDS] as $status=>$offset
  if (is_wp_error($unpublished) || $status!==get_post_status($unpublished) || is_wp_error(wp_set_post_terms($unpublished,[$fixture_tags['fixture-draft-notes']],'post_tag'))) { throw new RuntimeException('Could not add the '.$status.' notes post'); }
 }
 $pages['resume']=wp_insert_post(['post_type'=>'page','post_title'=>'Résumé','post_name'=>'resume','post_status'=>'publish','post_content'=>'']);
+// 2.5.0: the fifth card's notes tag, on two published Projects posts. Only the
+// proof_fixture_fifth_first cookie puts it on a card; without the cookie it
+// is an ordinary tag that no page links to.
+$fifth_notes=wp_insert_term('Fixture fifth notes','post_tag',['slug'=>'fixture-fifth-notes']);
+if (is_wp_error($fifth_notes)) { throw new RuntimeException($fifth_notes->get_error_message()); }
+foreach (['project-fixture-3','project-fixture-6'] as $path) {
+ $tagged=get_page_by_path($path,OBJECT,'post');
+ if (!$tagged || is_wp_error(wp_set_post_terms($tagged->ID,[(int) $fifth_notes['term_id']],'post_tag',true))) { throw new RuntimeException('Could not tag '.$path); }
+}
 $article='<!-- wp:paragraph --><p>'.str_repeat('A useful article paragraph about building reliable publishing tools. ',12).'</p><!-- /wp:paragraph --><!-- wp:heading --><h2 class="wp-block-heading">Code and narrow screens</h2><!-- /wp:heading --><!-- wp:code --><pre class="wp-block-code"><code>'.str_repeat('A-long-code-line-with-breaks-available-',12).'</code></pre><!-- /wp:code --><!-- wp:paragraph --><p>'.str_repeat('The next practical lesson remains readable across desktop and mobile layouts. ',15).'</p><!-- /wp:paragraph -->';
 // A displayed URL in prose and a separately scrollable, preformatted example.
 $long_url = 'https://mcp.desktopcommander.app/mcp';

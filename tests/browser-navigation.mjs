@@ -1098,6 +1098,135 @@ try {
 	}
 	results.v240Screenshots = v240Captures;
 
+	// 2.5.0: the fifth card and Position. The proof_fixture_fifth_first cookie
+	// fills in the fifth card and gives it position 1, so it leads the Projects
+	// page and What I'm Building, which then shows it and the first two of the
+	// other cards. Without the cookie, both pages show the four cards above in
+	// card order and nothing of the fifth slot. At 1365 and 390 pixels, with and
+	// without JavaScript, each state shows its cards in order with their status
+	// lines and links; keeps the Projects grid and the homepage's two columns in
+	// place; has no horizontal scroll; moves Tab through the card links in the
+	// order shown, each ringed; logs no console error; and requests nothing from
+	// any other host. The fifth card's notes tag archive is titled for it only
+	// while the card uses the tag. A screenshot records every page in both
+	// states, and close-ups record the first card and its focused Build notes
+	// link with the cookie.
+	const fifthCard = ['Fixture Fifth Project', [['Visit site', 'https://fifth.example/'], ['Source', 'https://github.com/proof-fixture/fifth-project'], ['Build notes', site('/tag/fixture-fifth-notes/')]]];
+	const v250States = [
+		['defaults', [], projectCards, cardStatuses],
+		['fifth-first', ['proof_fixture_fifth_first'], [fifthCard, ...projectCards], [['Fixture Fifth Project', 'v0.1.0 · December 2026'], ...cardStatuses]],
+	];
+	// Where each card sits: in the Projects grid, two columns above 920 pixels
+	// and one below; in What I'm Building, one list.
+	const cardBoxes = () => {
+		const box = element => element.getBoundingClientRect().toJSON();
+		const list = document.querySelector('.proof-project-grid, .proof-identity-project-list');
+		return { list: box(list), cards: [...list.children].map(box) };
+	};
+	const v250Captures = [];
+	for (const [stateName, cookies, cards, statuses] of v250States) {
+		const fifth = cookies.length > 0;
+		for (const width of [1365, 390]) {
+			for (const javaScriptEnabled of [true, false]) {
+				const mode = javaScriptEnabled ? 'js' : 'nojs';
+				const context = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled });
+				await context.addCookies(cookies.map(name => ({ name, value: '1', url: base.href })));
+				const page = await context.newPage();
+				const problems = [], hosts = new Set();
+				page.on('pageerror', error => problems.push(`exception: ${error.message}`));
+				page.on('console', message => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
+				page.on('request', request => { const url = new URL(request.url()); if (!['data:', 'blob:'].includes(url.protocol)) hosts.add(url.host); });
+				for (const [name, route] of [['projects', '/projects/'], ['home', '/'], ['fifth-notes', '/tag/fixture-fifth-notes/']]) {
+					const label = `${width} ${stateName} ${name} ${javaScriptEnabled ? 'with' : 'without'} JavaScript`;
+					const response = await page.goto(site(route), { waitUntil: javaScriptEnabled ? 'networkidle' : 'load' });
+					assert.equal(response.status(), 200, `${route} must return 200`);
+					assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
+					await page.mouse.move(0, 0);
+					const state = await page.evaluate(v240State);
+					check(state.js === javaScriptEnabled && !state.overflow, `${label}: ${javaScriptEnabled ? 'runs' : 'does not run'} JavaScript; no horizontal scroll`);
+					if (output) {
+						const file = `v250-${stateName}-${name}-${width}-${mode}.png`;
+						await page.screenshot({ path: path.join(output, file), fullPage: true });
+						v250Captures.push(file);
+					}
+					if (name === 'fifth-notes') {
+						check(fifth
+							? state.heading === 'Build notes: Fixture Fifth Project' && equal(state.headerLinks, [['All projects', site('/projects/')]])
+							: state.heading === 'Fixture fifth notes' && equal(state.headerLinks, []),
+						`${label}: ${fifth ? 'titled Build notes: Fixture Fifth Project, with a link to Projects' : 'no card uses the tag, so it is an ordinary tag archive with no Projects link'}`);
+						check(equal(state.posts, ['Project fixture 3', 'Project fixture 6']), `${label}: the tag's two published posts, newest first`);
+						continue;
+					}
+					const shown = name === 'home' ? 3 : cards.length;
+					check(equal(state.cards.map(card => [card.title, card.status]), statuses.slice(0, shown)), `${label}: ${statuses.slice(0, shown).map(([title]) => title).join(', ')}, in that order, with their status lines`);
+					check(state.cards.every(card => card.placed && (!card.style || equal(card.style, ['13px', 'rgb(100, 100, 100)', '0px', '0px', '400']))), `${label}: each status line is a plain paragraph right under its title, 13px in the muted color`);
+					check(equal(state.cards.map(card => card.links), cards.slice(0, shown).map(([title, links]) => links.map(([text, href]) => [text, href, `${text}: ${title}`]))), `${label}: each card's links, named for its project${fifth ? '; the fifth card has Visit site, Source and Build notes' : ''}`);
+					const boxes = await page.evaluate(cardBoxes);
+					const columns = name === 'projects' && width > 920 ? 2 : 1;
+					const inPlace = boxes.cards.length === shown && boxes.cards.every((card, index) => {
+						const row = Math.floor(index / columns), first = boxes.cards[row * columns];
+						return Math.abs(card.top - first.top) < 0.5
+							&& (index % columns === 0 ? Math.abs(card.left - boxes.list.left) < 0.5 : card.left >= boxes.cards[index - 1].right)
+							&& card.right <= boxes.list.right + 0.5
+							&& (row === 0 || card.top >= boxes.cards[index - columns].bottom - 0.5)
+							&& (columns === 2 || Math.abs(card.width - boxes.list.width) < 0.5);
+					});
+					check(inPlace, `${label}: ${columns === 2 ? 'two cards to a row, left to right, then down' : 'one card to a row, at full width'}`);
+					if (name === 'home') {
+						const home = await homeState(page);
+						const [building, writing] = home.columns;
+						check(home.columns.length === 2 && building.heading === 'What I’m Building' && writing.heading === 'Latest Writing' && home.columns.every(column => column.contained)
+							&& (width > 880
+								? Math.abs(building.top - writing.top) < 0.5 && writing.left >= building.right && Math.abs(building.width - writing.width) < 0.5
+								: writing.top >= building.bottom - 0.5 && [building, writing].every(column => Math.abs(column.width - home.section.width) < 0.5)),
+						`${label}: What I’m Building ${width > 880 ? 'beside' : 'above'} Latest Writing, in ${width > 880 ? 'two equal columns' : 'one column'}`);
+						check(equal(home.sections.slice(0, 3), ['hero', 'build-write', 'start-here']) && equal(home.posts, newestPosts) && equal(home.more, [['All projects', site('/projects/')], ['All writing', site('/the-work/')]]), `${label}: Build / Write follows the hero, with the three newest posts and its All projects and All writing links`);
+					}
+					// Tab from just before the cards: it reaches their links in the
+					// order the cards are shown, and rings each one.
+					const started = await page.evaluate(() => {
+						const marker = document.createElement('span');
+						marker.tabIndex = -1;
+						marker.setAttribute('data-proof-tab-start', '');
+						const list = document.querySelector('.proof-project-grid, .proof-identity-project-list');
+						list.parentElement.insertBefore(marker, list);
+						marker.focus({ preventScroll: true });
+						return document.activeElement === marker;
+					});
+					const expected = cards.flatMap(([title, links]) => links.map(([text]) => `${text}: ${title}`)).slice(0, 4);
+					const stops = [];
+					for (const _ of expected) {
+						await page.keyboard.press('Tab');
+						stops.push(await page.evaluate(tabStop));
+					}
+					await page.evaluate(() => document.querySelector('[data-proof-tab-start]')?.remove());
+					check(started && equal(stops.map(stop => stop?.name), expected) && stops.every(stop => stop.link && ringed(stop)), `${label}: Tab reaches ${expected.join(', ')}, in that order, each with a focus ring${started && equal(stops.map(stop => stop?.name), expected) ? '' : ` (reached ${stops.map(stop => stop?.name).join(', ')})`}`);
+					if (fifth) {
+						const link = page.locator(name === 'home' ? '.proof-identity-build-write' : '.proof-project-cards').getByRole('link', { name: 'Build notes: Fixture Fifth Project', exact: true });
+						await link.focus();
+						await page.keyboard.press('Shift+Tab');
+						await page.keyboard.press('Tab');
+						const focus = await link.evaluate(element => [element === document.activeElement, element.matches(':focus-visible'), getComputedStyle(element).outlineStyle, getComputedStyle(element).outlineWidth, getComputedStyle(element).outlineColor, getComputedStyle(element).outlineOffset]);
+						check(equal(focus, [true, true, 'solid', '2px', 'rgb(13, 103, 198)', '3px']), `${label}: Build notes: Fixture Fifth Project shows the link-blue focus ring when reached with Tab`);
+						if (output) {
+							await still(page);
+							const card = page.locator(name === 'home' ? '.proof-identity-project-item' : '.proof-project-card').first();
+							await center(card);
+							await still(page);
+							const file = `v250-${name}-card-${width}-${mode}.png`;
+							await card.screenshot({ path: path.join(output, file) });
+							v250Captures.push(file);
+						}
+					}
+				}
+				check(problems.length === 0, `${width} 2.5.0 ${stateName} pages ${javaScriptEnabled ? 'with' : 'without'} JavaScript: no console errors or exceptions${problems.length ? ` (${problems.join(' | ')})` : ''}`);
+				check(equal([...hosts], [base.host]), `${width} 2.5.0 ${stateName} pages ${javaScriptEnabled ? 'with' : 'without'} JavaScript: every request stays on the disposable site (${[...hosts].join(', ')})`);
+				await context.close();
+			}
+		}
+	}
+	results.v250Screenshots = v250Captures;
+
 	// Smooth in-page scrolling only when the reader has not asked for reduced motion.
 	for (const reducedMotion of ['no-preference', 'reduce']) {
 		const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, reducedMotion });

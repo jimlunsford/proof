@@ -17,6 +17,10 @@ const temp = mkdtempSync(join(tmpdir(), 'proof-seo-'));
 const evidence = process.env.PROOF_TEST_RESULTS ? resolve(process.env.PROOF_TEST_RESULTS) : join(temp, 'results');
 mkdirSync(evidence, { recursive: true });
 const historicalCommit = 'ba684c6cd37d30c2292a88916f48c3ca519f19fe';
+// 2.5.0: Proof 2.4.0, the live release. With no new setting saved, the
+// candidate must render the homepage and Projects exactly as it does.
+const releasedCommit = '5fb7cb59fea27c2a38ffaf9e6b7310fedd791b4d';
+const releasedTheme = 'proof-2-4-0';
 // Both stacks are byte-for-byte pinned; 'current' matches live WordPress/TSF
 // versions as checked on November 16, 2026. 'legacy' preserves prior evidence.
 const stacks = {
@@ -116,7 +120,7 @@ async function fixture(server, action, args = []) {
   check(response.exitCode === 0, `${action}: PHP completed successfully`);
   return JSON.parse(response.text);
 }
-async function start(themePath) {
+async function start(themePath, otherThemes = {}) {
   let handler;
   const http = createServer(async (request, response) => {
     try {
@@ -139,6 +143,10 @@ async function start(themePath) {
       hooks: { beforeDatabaseSetup: async php => {
         php.mkdir('/wordpress/wp-content/themes/proof');
         await php.mount('/wordpress/wp-content/themes/proof', createNodeFsMountHandler(themePath));
+        for (const [slug, path] of Object.entries(otherThemes)) {
+          php.mkdir(`/wordpress/wp-content/themes/${slug}`);
+          await php.mount(`/wordpress/wp-content/themes/${slug}`, createNodeFsMountHandler(path));
+        }
         php.mkdir('/proof-tests');
         await php.mount('/proof-tests', createNodeFsMountHandler(here));
       } },
@@ -177,7 +185,12 @@ try {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, `Pinned plugin checksum ${name}`);
     writeFileSync(join(temp, name), bytes);
   }
-  const server = await start(theme);
+  // 2.5.0: Proof 2.4.0 from its commit, in a temporary checkout installed
+  // beside the candidate, never a change to the candidate.
+  const released = join(temp, releasedTheme);
+  mkdirSync(released);
+  execFileSync('tar', ['-x', '-C', released], { input: execFileSync('git', ['archive', releasedCommit], { cwd: theme, maxBuffer: 256 * 1024 * 1024 }) });
+  const server = await start(theme, { [releasedTheme]: released });
   try {
     let data = await fixture(server, 'proof_seo_fixture_seed');
     const runtime = await server.playground.run({ code: `<?php require '/wordpress/wp-load.php'; echo json_encode(['wordpress'=>$wp_version,'php'=>PHP_VERSION,'sapi'=>PHP_SAPI,'tsf'=>THE_SEO_FRAMEWORK_VERSION,'redirection'=>REDIRECTION_VERSION,'database'=>'SQLite via WordPress Playground']);` });
@@ -194,6 +207,32 @@ try {
     // 2.0.23. The extra pages are not posts, so later archive membership is unaffected.
     data = await fixture(server, 'proof_seo_fixture_add_pages');
     const savedHtml = label => readFileSync(join(evidence, `${label}.html`), 'utf8');
+    // 2.5.0: each route rendered by the candidate, then by Proof 2.4.0 from the
+    // same database, must be the same bytes. Only Proof 2.4.0's theme folder
+    // and version, in its asset URLs and body class, are read as the
+    // candidate's. Two things that differ on their own are set aside in both:
+    // The SEO Framework's timing comment, new on every request, and the file
+    // time after the theme version in asset URLs (functions.php adds it; Proof
+    // 2.4.0's files carry their commit's time).
+    const untimed = html => html.replace(/(<!-- \/ The SEO Framework by [^|]*\| )[0-9.]+ms meta \| [0-9.]+ms boot -->/g, '$1…ms meta | …ms boot -->')
+      .replace(/(\/themes\/proof\/[^"'\s]*?ver=[0-9.]+)-[0-9]+(?=["'&\s])/g, '$1-…');
+    const asCandidate = html => untimed(html.replaceAll(`/themes/${releasedTheme}/`, '/themes/proof/').replaceAll(`wp-theme-${releasedTheme}`, 'wp-theme-proof')
+      .replace(/(\/themes\/proof\/[^"'\s]*?ver=)2\.4\.0\b/g, (match, url) => `${url}2.5.0`));
+    const matchesRelease = async (state, routes) => {
+      for (const [route, label] of routes) same((await request(server, route, `${label}-${state}`)).status, 200, `${state}, candidate: ${route} HTTP 200`);
+      same(await fixture(server, 'proof_seo_fixture_use_theme', [`'${releasedTheme}'`]), { stylesheet: releasedTheme, version: '2.4.0' }, `${state}: Proof 2.4.0 active, with the same settings`);
+      for (const [route, label] of routes) same((await request(server, route, `${label}-${state}-2.4.0`)).status, 200, `${state}, Proof 2.4.0: ${route} HTTP 200`);
+      same(await fixture(server, 'proof_seo_fixture_use_theme', [`'proof'`]), { stylesheet: 'proof', version: '2.5.0' }, `${state}: the candidate active again`);
+      for (const [route, label] of routes) {
+        const candidate = untimed(savedHtml(`${label}-${state}`)), release = savedHtml(`${label}-${state}-2.4.0`), expected = asCandidate(release);
+        let at = 0;
+        while (at < candidate.length && candidate[at] === expected[at]) at++;
+        check(release.includes(`/themes/${releasedTheme}/`) && !candidate.includes(releasedTheme), `${state}: ${route} came from each theme in turn`);
+        check(candidate === expected, `${state}: ${route} is Proof 2.4.0's page byte for byte, but for the theme folder, version and times${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
+      }
+      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof 2.4.0 (${releasedCommit.slice(0, 7)}).`);
+    };
+    await matchesRelease('seeded', [['/', 'home-release'], ['/projects/', 'projects-release']]);
     // The Work's Recent Published Work list (newest non-Projects posts) is not paginated.
     for (const [route, label] of [['/the-work/', 'the-work'], ['/work-template-fixture/', 'work-template']]) {
       valid(await request(server, route, label), [...data.notes, data.feature], 'WebPage');
@@ -390,6 +429,59 @@ try {
     const resumeActions = savedHtml('resume').match(/<header class="proof-resume-header proof-archive-header proof-block">[\s\S]*?<p class="proof-link-row proof-resume-actions">([\s\S]*?)<\/p>/)?.[1] ?? '';
     same([...resumeActions.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map(([, href, text]) => [text, href]),
       [['Contact', site('/contact-jim-lunsford/')], ['GitHub', 'https://github.com/jimlunsford'], ['Projects', site('/projects/')], ['Writing', site('/the-work/')]], 'Résumé header: Contact, GitHub, Projects, then Writing, which leads to The Work');
+    // 2.5.0: with four cards in use, as on the live site, statuses, links and
+    // Build notes, and no new setting saved, the homepage, Projects and the
+    // Build notes archive are Proof 2.4.0's pages.
+    const notesArchive = new URL(notes.tags['proof-build-notes']).pathname;
+    await matchesRelease('four-cards', [['/', 'home-release'], ['/projects/', 'projects-release'], [notesArchive, 'build-notes-release']]);
+
+    // 2.5.0: the fifth card and each card's Position, over HTTP on Projects
+    // and the homepage, for every kind of order.
+    const order = await fixture(server, 'proof_seo_fixture_card_order');
+    same(order.status, 'PASS', 'Card order: real WordPress settings, Customizer saves, sanitize_callbacks and the filled fifth card');
+    check(order.checks >= 100, 'Card order: exercises every card\'s settings and controls, every sanitize_callback, both Customizer saves and the fifth card');
+    console.log(`PASS: ${order.checks} real WordPress fifth card and Position checks. Core functions named directly as a sanitize_callback: ${Object.entries(order.direct).map(([name, count]) => `${name}() (${count} parameter${count === 1 ? '' : 's'})`).join(', ')}.`);
+    const fifthLinks = [['Visit site', 'https://fifth.example/', 'Visit site: Fixture Fifth Project'], ['Source', 'https://github.com/proof-fixture/fifth-project', 'Source: Fixture Fifth Project'], ['Build notes', order.tag, 'Build notes: Fixture Fifth Project']];
+    const everyCard = {
+      bonumark_stream: ['Fixture Web Application', 'v0.8.2 · November 2026', [...fixtureLinks[0], notesLink]],
+      carceris: ['Fixture Browser Game', null, fixtureLinks[1]],
+      bonumark: ['Fixture Recovery Notes', null, fixtureLinks[2]],
+      capsarium: ['Fixture WordPress Plugin', 'Plugin directory · 1.2.0', fixtureLinks[3]],
+      fifth: ['Fixture Fifth Project', 'v0.1.0 · December 2026', fifthLinks],
+    };
+    const orders = {
+      'fifth-last': [['bonumark_stream', 'carceris', 'bonumark', 'capsarium', 'fifth'], 'shown with no position, the fifth card is last'],
+      'fifth-first': [['fifth', 'bonumark_stream', 'carceris', 'bonumark', 'capsarium'], 'at position 1, the fifth card is first and the four follow in key order'],
+      'fifth-third': [['bonumark_stream', 'carceris', 'fifth', 'bonumark', 'capsarium'], 'at position 3, the fifth card is third'],
+      tie: [['capsarium', 'fifth', 'bonumark_stream', 'carceris', 'bonumark'], 'card four and the fifth card both at 1 keep key order'],
+      'card-one-third': [['carceris', 'bonumark', 'bonumark_stream', 'capsarium', 'fifth'], 'card one at 3 moves down to third'],
+      'fifth-first-hidden': [['bonumark_stream', 'carceris', 'bonumark', 'capsarium'], 'hidden, the fifth card at 1 shows nowhere'],
+    };
+    const cardRows = (html, item, title) => [...html.matchAll(new RegExp(`<${item} class="${item === 'article' ? 'proof-project-card' : 'proof-identity-project-item'} proof-item proof-item--(?:card|list) proof-item--links">([\\s\\S]*?)<\\/${item}>`, 'g'))]
+      .map(([, card]) => [card.match(new RegExp(`<h3 class="${title}">([^<]*)<\\/h3>`))?.[1], statusLine(card), cardLinks(card)]);
+    for (const [state, [shown, meaning]] of Object.entries(orders)) {
+      same((await fixture(server, 'proof_seo_fixture_card_order_state', [`'${state}'`])).shown, shown, `Card order ${state}: ${meaning}`);
+      same((await request(server, '/projects/', `projects-order-${state}`)).status, 200, `Card order ${state}: Projects HTTP 200`);
+      same(cardRows(savedHtml(`projects-order-${state}`), 'article', 'proof-item-title'), shown.map(key => everyCard[key]), `Card order ${state}, Projects: ${shown.length} cards in that order, each with its own status line and links`);
+      same((await request(server, '/', `home-order-${state}`)).status, 200, `Card order ${state}: homepage HTTP 200`);
+      same(cardRows(savedHtml(`home-order-${state}`), 'li', 'proof-identity-project-title proof-item-title'), shown.slice(0, 3).map(key => everyCard[key]), `Card order ${state}, homepage: What I’m Building shows the first three of them, in the same order`);
+    }
+    // The fifth card is the same shared card on both pages, with its status
+    // line right under its title.
+    await fixture(server, 'proof_seo_fixture_card_order_state', [`'fifth-first'`]);
+    same((await request(server, '/projects/', 'projects-fifth-first')).status, 200, 'Fifth card first: Projects HTTP 200');
+    same((await request(server, '/', 'home-fifth-first')).status, 200, 'Fifth card first: homepage HTTP 200');
+    check(/<div class="proof-project-grid">\s*<article class="proof-project-card proof-item proof-item--card proof-item--links">\s*<h3 class="proof-item-title">Fixture Fifth Project<\/h3>\s*<p class="proof-project-card-status">v0\.1\.0 · December 2026<\/p>\s*<div class="proof-project-card-description proof-item-description">\s*<p>A synthetic fifth project, new in 2\.5\.0, with every field filled in\.<\/p>\s*<\/div>\s*<p class="proof-project-card-links">/.test(savedHtml('projects-fifth-first')), 'Projects: the fifth card leads the grid as a shared card: title, status line, full description, link row');
+    check(/<ul class="proof-identity-project-list proof-item-list">\s*<li class="proof-identity-project-item proof-item proof-item--list proof-item--links">\s*<h3 class="proof-identity-project-title proof-item-title">Fixture Fifth Project<\/h3>\s*<p class="proof-project-card-status">v0\.1\.0 · December 2026<\/p>\s*<p class="proof-identity-project-description proof-item-description">A synthetic fifth project, new in 2\.5\.0, with every field filled in\.<\/p>\s*<p class="proof-project-card-links">/.test(savedHtml('home-fifth-first')), 'What I’m Building: the fifth card leads the column with its status line, summary and link row');
+    // The fifth card's Build notes archive: its tag's posts, titled for the card, with a link to Projects.
+    const fifthNotes = await request(server, new URL(order.tag).pathname, 'build-notes-fifth-archive');
+    same([fifthNotes.status, fifthNotes.ids], [200, order.posts], 'Fifth card Build notes archive: HTTP 200 and the two tagged posts, newest first');
+    check(archiveHeader('build-notes-fifth-archive').includes('<h1 class="proof-page-title">Build notes: Fixture Fifth Project</h1>'), 'Fifth card Build notes archive: titled Build notes: Fixture Fifth Project');
+    same(archiveLinks('build-notes-fifth-archive'), [['All projects', site('/projects/')]], 'Fifth card Build notes archive: a link back to Projects');
+    same((await fixture(server, 'proof_seo_fixture_card_order_cleanup')).status, 'PASS', 'Card order: the fifth card, every position and the fifth notes tag removed');
+    // With them removed, the pages are Proof 2.4.0's again.
+    await matchesRelease('positions-removed', [['/', 'home-release'], ['/projects/', 'projects-release']]);
+
     same((await fixture(server, 'proof_seo_fixture_build_notes_cleanup')).status, 'PASS', 'Build notes: fixture posts, tags, résumé page and settings removed');
     same((await fixture(server, 'proof_seo_fixture_build_write_cleanup')).status, 'PASS', 'Build / Write: fixture posts removed and settings restored');
 

@@ -290,10 +290,32 @@ function proof_sanitize_url_input( $value ) {
  * Since 2.4.0: a slug, sanitized with sanitize_title(). The Customizer passes
  * the setting as a second argument, which sanitize_title() would return in
  * place of a value that sanitizes to nothing, so it is called with the value
- * alone: an empty or unusable value saves as an empty string.
+ * alone: an empty or unusable value saves as an empty string. Used by each
+ * project card's Build notes tag and, since 2.5.0, the Projects page's
+ * writing category slug.
  */
 function proof_sanitize_slug_input( $value ) {
 	return is_scalar( $value ) ? sanitize_title( (string) $value ) : '';
+}
+
+/**
+ * Since 2.5.0: a project card position, a whole number from 1 to the number
+ * of cards. Anything else, including an empty value, saves as an empty
+ * string: no position, so the card keeps key order.
+ *
+ * @param mixed $value Submitted or saved value.
+ * @return int|string
+ */
+function proof_sanitize_card_position_input( $value ) {
+	if ( is_int( $value ) ) {
+		$position = $value;
+	} elseif ( is_string( $value ) && preg_match( '/^\s*([0-9]+)\s*$/', $value, $digits ) ) {
+		$position = (int) $digits[1];
+	} else {
+		return '';
+	}
+
+	return $position >= 1 && $position <= count( proof_get_project_card_defaults() ) ? $position : '';
 }
 
 
@@ -400,7 +422,7 @@ function proof_customize_register( $wp_customize ) {
 		'proof_projects_cards',
 		array(
 			'title'       => __( 'Projects Page: Cards', 'proof' ),
-			'description' => __( 'The Projects page lists every card with Show Card checked and a title or description. The homepage shows the first three of them beside the latest writing.', 'proof' ),
+			'description' => __( 'The Projects page lists every card with Show Card checked and a title or description, in card order unless a card has a position. The homepage shows the first three of them beside the latest writing.', 'proof' ),
 			'priority'    => 36,
 		)
 	);
@@ -607,7 +629,9 @@ function proof_customize_register( $wp_customize ) {
 			'default'           => 'projects',
 			'type'              => 'text',
 			'section'           => 'proof_projects_writing',
-			'sanitize_callback' => 'sanitize_title',
+			// Since 2.5.0. sanitize_title() itself would return the setting
+			// object the Customizer passes when the value has no slug in it.
+			'sanitize_callback' => 'proof_sanitize_slug_input',
 		),
 		'proof_editorial_note'         => array(
 			'label'             => __( 'Footer editorial note', 'proof' ),
@@ -993,6 +1017,12 @@ function proof_customize_register( $wp_customize ) {
 
 	$project_card_defaults = proof_get_project_card_defaults();
 	$card_number = 0;
+	// Since 2.5.0: Position choices. The dash is no position.
+	$project_card_positions = array( '' => '—' );
+
+	for ( $position = 1; $position <= count( $project_card_defaults ); $position++ ) {
+		$project_card_positions[ $position ] = (string) $position;
+	}
 
 	foreach ( $project_card_defaults as $card_key => $card ) {
 		++$card_number;
@@ -1011,6 +1041,27 @@ function proof_customize_register( $wp_customize ) {
 				'section' => 'proof_projects_cards',
 				'label'   => sprintf( __( 'Show Card %d', 'proof' ), $card_number ),
 				'type'    => 'checkbox',
+			)
+		);
+
+		// Since 2.5.0. Empty, the default, is no position: the card keeps key
+		// order. See proof_sort_project_cards().
+		$wp_customize->add_setting(
+			'proof_project_' . $card_key . '_position',
+			array(
+				'default'           => '',
+				'sanitize_callback' => 'proof_sanitize_card_position_input',
+			)
+		);
+
+		$wp_customize->add_control(
+			'proof_project_' . $card_key . '_position',
+			array(
+				'section'     => 'proof_projects_cards',
+				'label'       => sprintf( __( 'Card %d position', 'proof' ), $card_number ),
+				'type'        => 'select',
+				'choices'     => $project_card_positions,
+				'description' => __( 'Optional. Where this card appears, counting every card, shown or hidden. A card with a position takes that place; cards without one keep card order around it. Cards with the same position keep card order.', 'proof' ),
 			)
 		);
 
