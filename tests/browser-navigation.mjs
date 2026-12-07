@@ -1357,6 +1357,135 @@ try {
 		console.log(`2.5.1 ARCHIVE HEADERS, ${key}: ${Object.entries(headers).map(([name, state]) => `${name} title at ${px(state.titleTop)}, ${px(state.titleTop - state.headerTop)} below the header's top${state.kickerDrop === undefined ? '' : `, ${px(state.kickerDrop)} lower with 2.5.0's kicker`}, ${px(state.below)} to the next block`).join('; ')}.`);
 	}
 
+	// 2.5.2: a tag archive's cards carry no category label, as a category
+	// archive's never have; a date archive's, whose posts mix categories, still
+	// do. At 1365 and 390 pixels, with and without JavaScript, no card on the
+	// Build Notes archive (three Projects posts) or the ordinary tag archive (an
+	// Articles post and a Notes post) may show a label, and each card must be
+	// laid out as a category archive's card is: the title first, the same
+	// space above it, the same gaps to the meta and the excerpt, the same type
+	// and padding, the same width, and the same grid. The year of the newest
+	// post's archive, which holds a Projects post and a Law Enforcement post,
+	// must label every card. With JavaScript the runner also puts 2.5.1's label
+	// back in front of a Build Notes card's title, in the page, and measures
+	// how far the title drops. Screenshots of each archive's cards are saved
+	// with JavaScript.
+	const feedCardState = () => {
+		const box = element => element.getBoundingClientRect();
+		const cards = [...document.querySelectorAll('.proof-post-feed > .proof-feed-item')];
+		const feeds = [...document.querySelectorAll('.proof-post-feed')];
+		return {
+			js: document.documentElement.classList.contains('js'),
+			overflow: document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth,
+			labels: [...document.querySelectorAll('.proof-feed-item .proof-item-label')].map(label => label.textContent.trim()),
+			shownLabels: [...document.querySelectorAll('.proof-feed-item .proof-item-label')].filter(label => box(label).height > 0).length,
+			grids: feeds.map(feed => { const css = getComputedStyle(feed); return [css.gridTemplateColumns.split(' ').length, css.rowGap, css.columnGap]; }),
+			cards: cards.map(card => {
+				const title = card.querySelector('.proof-item-title'), meta = card.querySelector('.proof-item-meta'), excerpt = card.querySelector('.proof-item-description');
+				const css = getComputedStyle(card), type = getComputedStyle(title);
+				return {
+					children: [...card.children].map(child => child.className),
+					firstIsTitle: card.firstElementChild === title,
+					label: card.querySelector('.proof-item-label')?.textContent.trim() ?? null,
+					padding: [css.paddingTop, css.paddingBottom, css.borderTopWidth, css.borderTopStyle, css.rowGap],
+					type: [type.fontSize, type.lineHeight, type.fontWeight, type.letterSpacing, type.marginTop, type.marginBottom],
+					titleOffset: box(title).top - box(card).top,
+					metaGap: box(meta).top - box(title).bottom,
+					excerptGap: excerpt ? box(excerpt).top - box(meta).bottom : null,
+					width: box(card).width,
+					left: box(card).left - box(card.parentElement).left,
+				};
+			}),
+		};
+	};
+	// How far a Build Notes card's title drops with 2.5.1's label back in front of it.
+	const labelDrop = () => {
+		const card = document.querySelector('.proof-post-feed > .proof-feed-item');
+		const title = card.querySelector('.proof-item-title');
+		const before = title.getBoundingClientRect().top - card.getBoundingClientRect().top;
+		const label = document.createElement('p');
+		label.className = 'proof-kicker proof-kicker-linked proof-item-label';
+		label.textContent = 'Projects';
+		card.insertBefore(label, title);
+		const drop = title.getBoundingClientRect().top - card.getBoundingClientRect().top - before;
+		label.remove();
+		return drop;
+	};
+	const close = (a, b) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 0.5;
+	const fixed = value => typeof value === 'number' ? value.toFixed(2) : 'none';
+	const v252Captures = [];
+	results.v252Cards = {};
+	for (const width of [1365, 390]) {
+		for (const javaScriptEnabled of [true, false]) {
+			const mode = javaScriptEnabled ? 'js' : 'nojs';
+			const label = `${width} ${javaScriptEnabled ? 'with' : 'without'} JavaScript`;
+			const context = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled });
+			const page = await context.newPage();
+			const problems = [], hosts = new Set();
+			page.on('pageerror', error => problems.push(`exception: ${error.message}`));
+			page.on('console', message => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
+			page.on('request', request => { const url = new URL(request.url()); if (!['data:', 'blob:'].includes(url.protocol)) hosts.add(url.host); });
+			const load = async route => {
+				const response = await page.goto(site(route), { waitUntil: javaScriptEnabled ? 'networkidle' : 'load' });
+				assert.equal(response.status(), 200, `${route} must return 200`);
+				assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
+			};
+			// The newest post, Why I Loved the Work, gives the year archive to load.
+			await load('/category/law-enforcement-corrections/');
+			const year = (await page.locator('.proof-feed-item .proof-item-meta span').first().textContent()).trim().slice(-4);
+			check(/^\d{4}$/.test(year), `${label}: the newest post's year, ${year}, read from its card`);
+			const archives = [['build-notes', '/tag/fixture-build-notes/'], ['ordinary-tag', '/tag/fixture-ordinary-tag/'], ['category', '/category/discipline-dispatch/'], ['articles', '/category/articles/'], ['date', `/${year}/`]];
+			const states = {};
+			for (const [name, route] of archives) {
+				await load(route);
+				states[name] = await page.evaluate(feedCardState);
+				if (javaScriptEnabled && name === 'build-notes') states[name].labelDrop = await page.evaluate(labelDrop);
+				if (output && javaScriptEnabled && name !== 'articles') {
+					const file = `v252-${name}-${width}.png`;
+					await page.locator('.proof-post-feed').last().screenshot({ path: path.join(output, file) });
+					v252Captures.push(file);
+				}
+			}
+			results.v252Cards[`${width}-${mode}`] = states;
+			const reference = states.category.cards[0];
+			// A card's place in the grid: the first column, or the second, one card and the column gap over.
+			const columns = width === 1365 ? 2 : 1;
+			const columnLeft = index => index % columns === 0 ? 0 : reference.width + parseFloat(states.category.grids[0][2]);
+			for (const [name, state] of Object.entries(states)) {
+				check(state.js === javaScriptEnabled && !state.overflow && state.cards.length > 0, `${label}, ${name}: ${state.cards.length} cards; ${javaScriptEnabled ? 'runs' : 'does not run'} JavaScript; no horizontal scroll`);
+				check(state.grids.every(grid => equal(grid, states.category.grids[0])) && state.grids[0][0] === (width === 1365 ? 2 : 1), `${label}, ${name}: the category archive's card grid, ${state.grids[0][0]} column${state.grids[0][0] === 1 ? '' : 's'}`);
+			}
+			for (const name of ['build-notes', 'ordinary-tag']) {
+				const state = states[name];
+				check(state.labels.length === 0 && state.shownLabels === 0 && state.cards.every(card => card.label === null), `${label}, ${name}: no card shows a category label`);
+				check(state.cards.length === (name === 'build-notes' ? 3 : 2), `${label}, ${name}: all ${state.cards.length} of its posts`);
+				for (const [index, card] of state.cards.entries()) {
+					check(card.firstIsTitle && equal(card.children, reference.children), `${label}, ${name} card ${index + 1}: the title comes first, then the meta and the excerpt, as on the category archive`);
+					check(equal(card.padding, reference.padding) && equal(card.type, reference.type), `${label}, ${name} card ${index + 1}: the category archive card's padding, gap and title type`);
+					check(close(card.titleOffset, reference.titleOffset) && close(card.metaGap, reference.metaGap) && close(card.excerptGap, reference.excerptGap),
+						`${label}, ${name} card ${index + 1}: the title ${fixed(card.titleOffset)} pixels below the card's top, then ${fixed(card.metaGap)} to the meta and ${fixed(card.excerptGap)} to the excerpt, as on the category archive`);
+					check(close(card.width, reference.width) && close(card.left, columnLeft(index)), `${label}, ${name} card ${index + 1}: ${fixed(card.width)} pixels wide in column ${index % columns + 1}, as a category archive's card`);
+				}
+			}
+			for (const other of ['category', 'articles']) {
+				check(states[other].labels.length === 0 && states[other].cards.every(card => card.firstIsTitle && close(card.titleOffset, reference.titleOffset)), `${label}, ${other}: the category archive's cards have no label and start with the title, as before`);
+			}
+			const date = states.date;
+			check(date.labels.length === date.cards.length && date.shownLabels === date.cards.length && new Set(date.labels).size > 1 && date.labels.includes('Projects'), `${label}, the ${year} archive: every card shows its category label (${[...new Set(date.labels)].join(', ')})`);
+			check(date.cards.every(card => !card.firstIsTitle && card.titleOffset > reference.titleOffset + 10), `${label}, the ${year} archive: each label sits above its card's title`);
+			if (javaScriptEnabled) check(states['build-notes'].labelDrop > 10 && close(states['build-notes'].labelDrop, date.cards[0].titleOffset - reference.titleOffset), `${label}: with 2.5.1's label back in place a Build Notes card's title drops ${fixed(states['build-notes'].labelDrop)} pixels, as far as a date archive card's title sits below its label`);
+			check(problems.length === 0, `${label}: no console errors or exceptions${problems.length ? `: ${problems.join('; ')}` : ''}`);
+			check(equal([...hosts], [base.host]), `${label}: every request goes to the disposable site`);
+			await context.close();
+		}
+	}
+	results.v252Screenshots = v252Captures;
+	// The measurements, for the release record.
+	for (const [key, states] of Object.entries(results.v252Cards)) {
+		const px = value => typeof value === 'number' ? `${value.toFixed(2)}px` : 'none';
+		console.log(`2.5.2 ARCHIVE CARDS, ${key}: ${Object.entries(states).map(([name, state]) => `${name} ${state.cards.length} cards, ${state.labels.length} labels, first title ${px(state.cards[0].titleOffset)} below the card's top, ${px(state.cards[0].metaGap)} to the meta, ${px(state.cards[0].excerptGap)} to the excerpt, ${px(state.cards[0].width)} wide${state.labelDrop === undefined ? '' : `, ${px(state.labelDrop)} lower with 2.5.1's label`}`).join('; ')}.`);
+	}
+
 	// Smooth in-page scrolling only when the reader has not asked for reduced motion.
 	for (const reducedMotion of ['no-preference', 'reduce']) {
 		const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, reducedMotion });

@@ -5,9 +5,17 @@
  * Notes:" and the card title, by proof_archive_title(), and links back to
  * Projects. Other archives are unchanged. Since 2.5.1 no archive prints a
  * kicker above its title, as category archives (category.php) never have.
+ * Since 2.5.2 a tag archive's posts carry no category label, as a category
+ * archive's do not: the proof_show_feed_category query var is false for the
+ * loop and cleared after it, as category.php does. Date and author archives
+ * keep the label, because their posts mix categories.
  */
 
 get_header();
+
+if ( is_tag() ) {
+	set_query_var( 'proof_show_feed_category', false );
+}
 ?>
 
 <div class="proof-container proof-archive-layout">
@@ -39,4 +47,5 @@ get_header();
 </div>
 
 <?php
+set_query_var( 'proof_show_feed_category', null );
 get_footer();

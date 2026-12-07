@@ -17,54 +17,30 @@ const temp = mkdtempSync(join(tmpdir(), 'proof-seo-'));
 const evidence = process.env.PROOF_TEST_RESULTS ? resolve(process.env.PROOF_TEST_RESULTS) : join(temp, 'results');
 mkdirSync(evidence, { recursive: true });
 const historicalCommit = 'ba684c6cd37d30c2292a88916f48c3ca519f19fe';
-// 2.5.1: Proof 2.5.0, the live release. With no new setting saved, the
-// candidate must render every page it is compared on exactly as Proof 2.5.0
-// does, but for the labels 2.5.1 title-cases and the "Archive" kicker it
-// removes (see relabel() below). Before 2.5.1 the release was 2.4.0
+// 2.5.2: Proof 2.5.1, the live release. With no new setting saved, the
+// candidate must render every page it is compared on exactly as Proof 2.5.1
+// does, but for the category label above each post on a tag archive, which
+// 2.5.2 removes (see unlabel() below). Before 2.5.2 the release was 2.5.0
+// (708b1c4), relabeled to 2.5.1's labels, and before 2.5.1 it was 2.4.0
 // (5fb7cb5).
-const releasedCommit = '708b1c481d191e33b13abc576851e34e226f2499';
-const releasedTheme = 'proof-2-5-0';
-const releasedVersion = '2.5.0';
-const candidateVersion = '2.5.1';
-// 2.5.1: every label it title-cases, before and after, as a page prints it.
-const relabels = [
-  ['All projects', 'All Projects'], ['All writing', 'All Writing'], ['Archived posts', 'Archived Posts'], ['Browse all writing', 'Browse All Writing'],
-  ['Build notes', 'Build Notes'], ['Core reading', 'Core Reading'], ['Follow links', 'Follow Links'], ['Footer menu', 'Footer Menu'],
-  ['Homepage destination links', 'Homepage Destination Links'], ['Latest writing', 'Latest Writing'], ['Life and work images', 'Life and Work Images'],
-  ['Page sections', 'Page Sections'], ['Post context', 'Post Context'], ['Post metadata', 'Post Metadata'], ['Post pages', 'Post Pages'],
-  ['Posts pagination', 'Posts Pagination'], ['Primary links', 'Primary Links'], ['Primary menu', 'Primary Menu'],
-  ['Project articles pagination', 'Project Articles Pagination'], ['Published posts', 'Published Posts'], ['Reading time', 'Reading Time'],
-  ['Reading time:', 'Reading Time:'], ['Recent posts', 'Recent Posts'], ['Search for:', 'Search For:'], ['Search results', 'Search Results'],
-  ['Skip to content', 'Skip to Content'], ['Start here', 'Start Here'], ['Start here path', 'Start Here Path'],
-  ['The latest published work', 'The Latest Published Work'], ['Topic hub', 'Topic Hub'], ['Visit site', 'Visit Site'],
-  ['Visit the microblog', 'Visit the Microblog'], ['Start with the Problem You Are Facing', 'Start With the Problem You Are Facing'],
-  ['Relapse and instability', 'Relapse and Instability'], ['Empty early recovery', 'Empty Early Recovery'], ['Broken self-trust', 'Broken Self-Trust'],
-  ['Identity collapse', 'Identity Collapse'], ['Recovery without dependency', 'Recovery Without Dependency'],
-  ['Need more structure and discipline', 'Need More Structure and Discipline'], ['Read the full about page', 'Read the Full About Page'],
-  ['Publishing platform', 'Publishing Platform'], ['Web application', 'Web Application'], ['Legacy modernization', 'Legacy Modernization'],
-  ['WordPress theme', 'WordPress Theme'], ['Source code', 'Source Code'], ['Project website', 'Project Website'],
-  ['Live application', 'Live Application'], ['Live website', 'Live Website'], ['New here? Start here.', 'New Here? Start Here.'],
-];
-// A label is read in its new casing only where it is a whole element text, a
-// whole aria-label, or the start of either before a colon and a space, as in
-// "Build notes: Example" and aria-label="Visit site: Example". Text that only
-// contains a label, such as a sentence or a post title, is left alone.
-const relabelRules = relabels.flatMap(([before, after]) => [
-  [`>${before}<`, `>${after}<`], [`>${before}: `, `>${after}: `], [`aria-label="${before}"`, `aria-label="${after}"`], [`aria-label="${before}: `, `aria-label="${after}: `],
-].map(([from, to]) => ({ name: before, from, to })));
-// archive.php's kicker, as Proof 2.5.0 prints it, on its own line.
-const archiveKicker = '\t\t<p class="proof-kicker">Archive</p>\n';
-function relabel(html, seen) {
-  let out = html;
-  for (const { name, from, to } of relabelRules) {
-    if (out.includes(from)) { out = out.replaceAll(from, to); seen?.add(name); }
-  }
-  // The series navigation: its name, "{series} series", and its All link,
-  // "All {series} posts ({count})".
-  out = out.replace(/(<nav class="proof-series-nav" aria-label="[^"]*) series">/g, (match, start) => { seen?.add('%s series'); return `${start} Series">`; })
-    .replace(/(<a class="proof-item-link" href="[^"]*">All [^<]*) posts (\(\d+\)<\/a>)/g, (match, start, count) => { seen?.add('All %1$s posts (%2$s)'); return `${start} Posts ${count}`; });
-  if (out.includes(archiveKicker)) { out = out.replaceAll(archiveKicker, ''); seen?.add('Archive kicker'); }
-  return out;
+const releasedCommit = '12cdf149eefb498a641c21094aaac019472ea678';
+const releasedTheme = 'proof-2-5-1';
+const releasedVersion = '2.5.1';
+const candidateVersion = '2.5.2';
+// The category label template-parts/archive/post-feed.php prints first in a
+// feed card, with the line break and the tab its conditional adds before the
+// blank line above the title, as Proof 2.5.1 prints it on every archive.php
+// page. tests/archive-feed-labels.php checks the same pattern offline.
+const feedLabel = /\t\t<p class="proof-kicker proof-kicker-linked proof-item-label">([^<]*)<\/p>\n\t(?=\n\t<h3 class="proof-feed-title proof-item-title">)/g;
+const feedLabels = html => [...html.matchAll(feedLabel)].map(([, name]) => name);
+const feedCards = html => [...html.matchAll(/<article id="post-\d+" class="[^"]*\bproof-feed-item\b[^"]*">[\s\S]*?<\/article>/g)].map(([card]) => card);
+// WordPress gives a tag archive's body the "tag" class.
+const isTagArchive = html => (html.match(/<body\b[^>]*\bclass="([^"]*)"/)?.[1] ?? '').split(/\s+/).includes('tag');
+// 2.5.2: a tag archive's cards without their category labels; any other page
+// is left as it is. Each label removed is added to removed, in page order.
+function unlabel(html, removed) {
+  if (!isTagArchive(html)) return html;
+  return html.replace(feedLabel, (match, name) => { removed?.push(name); return ''; });
 }
 // Both stacks are byte-for-byte pinned; 'current' matches live WordPress/TSF
 // versions as checked on November 16, 2026. 'legacy' preserves prior evidence.
@@ -230,8 +206,9 @@ try {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, `Pinned plugin checksum ${name}`);
     writeFileSync(join(temp, name), bytes);
   }
-  // 2.5.0: Proof 2.4.0 from its commit, in a temporary checkout installed
-  // beside the candidate, never a change to the candidate.
+  // 2.5.0: the previous release from its commit (since 2.5.2 Proof 2.5.1), in
+  // a temporary checkout installed beside the candidate, never a change to
+  // the candidate.
   const released = join(temp, releasedTheme);
   mkdirSync(released);
   execFileSync('tar', ['-x', '-C', released], { input: execFileSync('git', ['archive', releasedCommit], { cwd: theme, maxBuffer: 256 * 1024 * 1024 }) });
@@ -252,46 +229,53 @@ try {
     // 2.0.23. The extra pages are not posts, so later archive membership is unaffected.
     data = await fixture(server, 'proof_seo_fixture_add_pages');
     const savedHtml = label => readFileSync(join(evidence, `${label}.html`), 'utf8');
-    // 2.5.1: each route rendered by the candidate, then by Proof 2.5.0 from the
-    // same database, must be the same bytes, but for what 2.5.1 changes on
-    // purpose: Proof 2.5.0's page is relabeled (see relabel() above). Only
-    // Proof 2.5.0's theme folder and version, in its asset URLs and body class,
-    // are read as the candidate's. Two things that differ on their own are set
-    // aside in both: The SEO Framework's timing comment, new on every request,
-    // and the file time after the theme version in asset URLs (functions.php
-    // adds it; Proof 2.5.0's files carry their commit's time). The candidate's
-    // own page must already be in its final casing: relabeling it changes
-    // nothing.
+    // Since 2.5.0 each route rendered by the candidate, then by the previous
+    // release from the same database, must be the same bytes, but for what the
+    // candidate changes on purpose. Since 2.5.2 the release is Proof 2.5.1, and
+    // on a tag archive its cards lose their category labels (see unlabel()
+    // above). Only Proof 2.5.1's theme folder and version, in its asset URLs and
+    // body class, are read as the candidate's. Two things that differ on their
+    // own are set aside in both: The SEO Framework's timing comment, new on
+    // every request, and the file time after the theme version in asset URLs
+    // (functions.php adds it; Proof 2.5.1's files carry their commit's time).
+    // The candidate's own tag archives must already have no label: unlabeling
+    // them changes nothing.
     const untimed = html => html.replace(/(<!-- \/ The SEO Framework by [^|]*\| )[0-9.]+ms meta \| [0-9.]+ms boot -->/g, '$1…ms meta | …ms boot -->')
       .replace(/(\/themes\/proof\/[^"'\s]*?ver=[0-9.]+)-[0-9]+(?=["'&\s])/g, '$1-…');
     const releaseVersion = new RegExp(`(\\/themes\\/proof\\/[^"'\\s]*?ver=)${releasedVersion.replaceAll('.', '\\.')}\\b`, 'g');
-    const asCandidate = (html, seen) => relabel(untimed(html.replaceAll(`/themes/${releasedTheme}/`, '/themes/proof/').replaceAll(`wp-theme-${releasedTheme}`, 'wp-theme-proof')
-      .replace(releaseVersion, (match, url) => `${url}${candidateVersion}`)), seen);
-    const relabeled = new Set();
+    const asCandidate = (html, removed) => unlabel(untimed(html.replaceAll(`/themes/${releasedTheme}/`, '/themes/proof/').replaceAll(`wp-theme-${releasedTheme}`, 'wp-theme-proof')
+      .replace(releaseVersion, (match, url) => `${url}${candidateVersion}`)), removed);
+    // Every label removed from the release's pages, by state and page.
+    const unlabeled = {};
     const matchesRelease = async (state, routes) => {
-      const seen = new Set();
+      const removed = {};
       for (const [route, label, status = 200] of routes) same((await request(server, route, `${label}-${state}`)).status, status, `${state}, candidate: ${route} HTTP ${status}`);
       same(await fixture(server, 'proof_seo_fixture_use_theme', [`'${releasedTheme}'`]), { stylesheet: releasedTheme, version: releasedVersion }, `${state}: Proof ${releasedVersion} active, with the same settings`);
       for (const [route, label, status = 200] of routes) same((await request(server, route, `${label}-${state}-${releasedVersion}`)).status, status, `${state}, Proof ${releasedVersion}: ${route} HTTP ${status}`);
       same(await fixture(server, 'proof_seo_fixture_use_theme', [`'proof'`]), { stylesheet: 'proof', version: candidateVersion }, `${state}: the candidate active again`);
       for (const [route, label] of routes) {
-        const candidate = untimed(savedHtml(`${label}-${state}`)), release = savedHtml(`${label}-${state}-${releasedVersion}`), expected = asCandidate(release, seen);
+        removed[label] = [];
+        const candidate = untimed(savedHtml(`${label}-${state}`)), release = savedHtml(`${label}-${state}-${releasedVersion}`), expected = asCandidate(release, removed[label]);
         let at = 0;
         while (at < candidate.length && candidate[at] === expected[at]) at++;
         check(release.includes(`/themes/${releasedTheme}/`) && !candidate.includes(releasedTheme), `${state}: ${route} came from each theme in turn`);
-        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times and the 2.5.1 labels${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
-        check(relabel(candidate) === candidate, `${state}: ${route} prints every 2.5.1 label in its new casing, and no archive kicker`);
+        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times and the category labels on a tag archive's cards${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
+        check(isTagArchive(candidate) === isTagArchive(release), `${state}: ${route} is ${isTagArchive(release) ? '' : 'not '}a tag archive with either theme`);
+        check(unlabel(candidate) === candidate && (!isTagArchive(candidate) || feedLabels(candidate).length === 0), `${state}: ${route} prints no category label on a tag archive's cards`);
       }
-      seen.forEach(name => relabeled.add(name));
-      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for these 2.5.1 labels: ${[...seen].sort().join(', ') || 'none'}.`);
-      return seen;
+      Object.entries(removed).filter(([, names]) => names.length).forEach(([label, names]) => { unlabeled[`${state}: ${label}`] = names; });
+      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for the category labels removed from tag archive cards: ${Object.entries(removed).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
+      return removed;
     };
+    const nothingRemoved = routes => Object.fromEntries(routes.map(([, label]) => [label, []]));
     // 2.5.1: before any card is saved the homepage shows the default hero
     // button, Visit the Microblog, and The Work its default problem routes.
-    const seeded = await matchesRelease('seeded', [['/', 'home-release'], ['/projects/', 'projects-release'], ['/the-work/', 'the-work-release'], ['/unrelated-note/', 'article-release'], ['/category/notes/', 'notes-category-release']]);
-    for (const name of ['Skip to content', 'Primary menu', 'Search for:', 'Primary links', 'Visit the microblog', 'Start here', 'Project articles pagination', 'Start with the Problem You Are Facing', 'Relapse and instability', 'Need more structure and discipline', 'Post context', 'Post metadata', 'Reading time', 'Reading time:', 'New here? Start here.']) {
-      check(seeded.has(name), `seeded: Proof ${releasedVersion} printed "${name}", which the candidate title-cases`);
-    }
+    // 2.5.2: none of these pages is a tag archive, so each is Proof 2.5.1's
+    // byte for byte, and the Notes category archive's cards have no label, as
+    // a category archive's never have.
+    const seededRoutes = [['/', 'home-release'], ['/projects/', 'projects-release'], ['/the-work/', 'the-work-release'], ['/unrelated-note/', 'article-release'], ['/category/notes/', 'notes-category-release']];
+    same(await matchesRelease('seeded', seededRoutes), nothingRemoved(seededRoutes), 'seeded: no page is a tag archive; every one is Proof 2.5.1\'s, with nothing removed');
+    check(feedCards(savedHtml('notes-category-release-seeded')).length > 0 && feedLabels(savedHtml('notes-category-release-seeded')).length === 0 && !savedHtml('notes-category-release-seeded').includes('proof-item-label'), 'seeded: the Notes category archive lists its posts without a category label, as before');
     // The Work's Recent Published Work list (newest non-Projects posts) is not paginated.
     for (const [route, label] of [['/the-work/', 'the-work'], ['/work-template-fixture/', 'work-template']]) {
       valid(await request(server, route, label), [...data.notes, data.feature], 'WebPage');
@@ -491,21 +475,63 @@ try {
     // 2.5.0: with four cards in use, as on the live site, statuses, links and
     // Build Notes, and no new setting saved, the homepage, Projects and the
     // Build Notes archive are Proof 2.4.0's pages. Since 2.5.1 they, the
-    // résumé and the other tag archives are Proof 2.5.0's, relabeled.
+    // résumé and the other tag archives are Proof 2.5.0's, relabeled. Since
+    // 2.5.2 they are Proof 2.5.1's, and the tag archives' cards lose their
+    // category labels: the Build Notes archive's three posts and the ordinary
+    // tag's post are all in Notes, so Proof 2.5.1 labeled each card "Notes".
+    // The empty notes tag has no cards.
     const notesArchive = new URL(notes.tags['proof-build-notes']).pathname;
-    const fourCards = await matchesRelease('four-cards', [['/', 'home-release'], ['/projects/', 'projects-release'], [notesArchive, 'build-notes-release'],
-      [new URL(notes.tags['proof-empty-notes']).pathname, 'build-notes-empty-release'], [new URL(notes.tags['proof-ordinary-tag']).pathname, 'ordinary-tag-release'], ['/resume/', 'resume-release']]);
-    for (const name of ['Visit site', 'Build notes', 'All projects', 'All writing', 'Archive kicker', 'Archived posts', 'Publishing platform', 'Source code', 'Live application']) {
-      check(fourCards.has(name), `four-cards: Proof ${releasedVersion} printed "${name}", which the candidate title-cases or removes`);
+    same(await matchesRelease('four-cards', [['/', 'home-release'], ['/projects/', 'projects-release'], [notesArchive, 'build-notes-release'],
+      [new URL(notes.tags['proof-empty-notes']).pathname, 'build-notes-empty-release'], [new URL(notes.tags['proof-ordinary-tag']).pathname, 'ordinary-tag-release'], ['/resume/', 'resume-release']]),
+    { 'home-release': [], 'projects-release': [], 'build-notes-release': ['Notes', 'Notes', 'Notes'], 'build-notes-empty-release': [], 'ordinary-tag-release': ['Notes'], 'resume-release': [] },
+    'four-cards: Proof 2.5.1 labeled every card on the Build Notes and ordinary tag archives "Notes", and nothing else differs');
+    for (const [label, ids] of [['build-notes-release-four-cards', notes.archive['proof-build-notes']], ['ordinary-tag-release-four-cards', notes.archive['proof-ordinary-tag']]]) {
+      same(archiveItems(label), ids.map(id => [id, ['proof-item', 'proof-item--card', 'proof-item--destination']]), `${label}: its posts, newest first, in the shared single-destination card`);
+      check(feedLabels(savedHtml(label)).length === 0 && !savedHtml(label).includes('proof-item-label'), `${label}: no card has a category label`);
+      same(feedLabels(savedHtml(`${label}-${releasedVersion}`)), ids.map(() => 'Notes'), `${label}: Proof ${releasedVersion} labeled each card with its category, Notes`);
     }
     // 2.5.1: no archive has a kicker. Each tag archive's header starts with its
     // title, as a category archive's does.
     for (const label of ['build-notes-release-four-cards', 'build-notes-empty-release-four-cards', 'ordinary-tag-release-four-cards']) {
       check(/<header class="proof-section-heading proof-block">\n\t\t<h1 class="proof-page-title">/.test(savedHtml(label)) && !archiveHeader(label).includes('proof-kicker') && !/>\s*Archive\s*</.test(archiveHeader(label)), `${label}: no "Archive" kicker; the header starts with the title`);
-      check(savedHtml(`${label}-${releasedVersion}`).includes(archiveKicker), `${label}: Proof ${releasedVersion} printed the kicker there`);
+      check(!savedHtml(`${label}-${releasedVersion}`).includes('<p class="proof-kicker">'), `${label}: Proof ${releasedVersion} printed no kicker there either`);
     }
     check(archiveHeader('build-notes-release-four-cards').includes('<h1 class="proof-page-title">Build Notes: Fixture Web Application</h1>') && archiveLinks('build-notes-release-four-cards').length === 1 && archiveLinks('build-notes-release-four-cards')[0][0] === 'All Projects', 'Build Notes archive: titled Build Notes: Fixture Web Application, with All Projects');
     check(savedHtml('build-notes-release-four-cards').includes('<h2 class="screen-reader-text">Archived Posts</h2>'), 'Build Notes archive: the post list keeps its screen-reader heading, Archived Posts');
+
+    // 2.5.2: the category label on archive cards. Three posts on one day in
+    // 2001, by one author, each in a different category, with one ordinary tag.
+    // The fixture first renders archive.php in real WordPress for the Build
+    // Notes tag, that tag, the day and the author, and reads
+    // proof_show_feed_category for each card and after the loop. Over HTTP the
+    // day, the author, the tag, the new category and a search that finds the
+    // three are then compared with Proof 2.5.1: only the tag archive loses its
+    // labels. The day and the author archives mix categories, so they and the
+    // search keep every label, and the category archive never had one.
+    const feed = await fixture(server, 'proof_seo_fixture_feed_labels');
+    same(feed.status, 'PASS', 'Feed labels: real WordPress archive.php renders of a Build Notes tag, an ordinary tag, a day and an author');
+    check(feed.checks >= 20, 'Feed labels: exercises each archive\'s cards, the query var during and after the loop, and a card rendered afterwards');
+    console.log(`PASS: ${feed.checks} real WordPress feed label checks.`);
+    const feedRoutes = [[new URL(feed.urls.day).pathname, 'feed-day'], [new URL(feed.urls.author).pathname, 'feed-author'], [new URL(feed.urls.tag).pathname, 'feed-tag'],
+      [new URL(feed.urls.category).pathname, 'feed-category'], [`/?s=${feed.search}`, 'feed-search']];
+    same(await matchesRelease('feed-labels', feedRoutes), { ...nothingRemoved(feedRoutes), 'feed-tag': feed.labels },
+      `feed-labels: Proof ${releasedVersion} labeled the tag archive's cards ${feed.labels.join(', ')}, and nothing else differs on any page`);
+    const feedPage = label => savedHtml(`${label}-feed-labels`);
+    for (const label of ['feed-day', 'feed-author', 'feed-tag', 'feed-category', 'feed-search']) {
+      same(parse(feedPage(label)).ids, label === 'feed-category' ? feed.posts.slice(2) : feed.posts, `${label}: its posts, newest first`);
+    }
+    same(feedLabels(feedPage('feed-day')), feed.labels, 'Day archive: every card keeps its category label: Projects, Notes, and Proof Feed & Labels escaped');
+    same(feedLabels(feedPage('feed-author')), feed.labels, 'Author archive: every card keeps its category label');
+    same(feedLabels(feedPage('feed-search')), feed.labels, 'Search results: every card keeps its category label, as before');
+    same([feedLabels(feedPage('feed-tag')), feedLabels(feedPage('feed-category'))], [[], []], 'Tag and category archives: no card has a category label');
+    check(isTagArchive(feedPage('feed-tag')) && !['feed-day', 'feed-author', 'feed-category', 'feed-search'].some(label => isTagArchive(feedPage(label))), 'Only the tag archive has WordPress\'s tag body class');
+    // The cards themselves: the tag archive's are the day archive's without
+    // their labels, byte for byte, and the category archive's one card is the
+    // tag archive's card for the same post.
+    const unlabeledCards = feedCards(feedPage('feed-day')).map(card => card.replace(feedLabel, ''));
+    same(feedCards(feedPage('feed-tag')), unlabeledCards, 'Tag archive: its cards are the day archive\'s cards without their labels, byte for byte');
+    same(feedCards(feedPage('feed-category')), unlabeledCards.slice(2), 'Category archive: its card is the tag archive\'s card for the same post, byte for byte');
+    same((await fixture(server, 'proof_seo_fixture_feed_labels_cleanup')).status, 'PASS', 'Feed labels: posts, category, tag and author removed');
 
     // 2.5.0: the fifth card and each card's Position, over HTTP on Projects
     // and the homepage, for every kind of order.
@@ -551,7 +577,7 @@ try {
     check(archiveHeader('build-notes-fifth-archive').includes('<h1 class="proof-page-title">Build Notes: Fixture Fifth Project</h1>'), 'Fifth card Build Notes archive: titled Build Notes: Fixture Fifth Project');
     same(archiveLinks('build-notes-fifth-archive'), [['All Projects', site('/projects/')]], 'Fifth card Build Notes archive: a link back to Projects');
     same((await fixture(server, 'proof_seo_fixture_card_order_cleanup')).status, 'PASS', 'Card order: the fifth card, every position and the fifth notes tag removed');
-    // With them removed, the pages are Proof 2.5.0's again, relabeled.
+    // With them removed, the pages are Proof 2.5.1's again (since 2.5.2).
     await matchesRelease('positions-removed', [['/', 'home-release'], ['/projects/', 'projects-release']]);
 
     same((await fixture(server, 'proof_seo_fixture_build_notes_cleanup')).status, 'PASS', 'Build Notes: fixture posts, tags, résumé page and settings removed');
@@ -761,31 +787,40 @@ try {
     // Topic Hub page, and an ordinary page and a post, each in two pages; a
     // series post and the Discipline Dispatch archive; a paginated category
     // archive; The Work with its writing index; Projects; the homepage;
-    // searches with and without results; and the 404 page. Each is Proof
-    // 2.5.0's page, relabeled, and then the labels Jim checks live are read
-    // from the candidate's pages.
+    // searches with and without results; and the 404 page. Each was Proof
+    // 2.5.0's page, relabeled, and since 2.5.2 is Proof 2.5.1's, byte for byte:
+    // none is a tag archive. Then the labels Jim checks live are read from the
+    // candidate's pages.
     const labelPages = await fixture(server, 'proof_seo_fixture_labels');
     same(labelPages.status, 'PASS', '2.5.1 label pages: a Topic Hub page, a page and a post in two pages, and Discipline Dispatch\'s Start Here post');
     const pathOf = url => new URL(url).pathname;
-    const labels = await matchesRelease('labels', [
+    const labelRoutes = [
       [pathOf(labelPages.urls.hub), 'topic-hub-release'], [`${pathOf(labelPages.urls.hub)}2/`, 'topic-hub-page-2-release'], [pathOf(labelPages.urls.page), 'paged-page-release'],
       [pathOf(labelPages.urls.post), 'paged-post-release'], [pathOf(series.posts.b.url), 'series-post-release'], [pathOf(series.archives['discipline-dispatch']), 'series-archive-release'],
       [law, 'law-paged-release'], ['/the-work/', 'the-work-release'], ['/projects/', 'projects-release'], ['/', 'home-release'], ['/?s=fixture', 'search-release'],
       ['/?s=proof-no-match-fixture', 'search-no-results-release'], ['/proof-missing-fixture/', 'not-found-release', 404],
-    ]);
-    for (const name of ['Topic hub', 'Start here path', 'Core reading', 'Page sections', 'Post pages', '%s series', 'All %1$s posts (%2$s)', 'Posts pagination', 'Search results', 'Browse all writing', 'Start here', 'Skip to content', 'Primary menu', 'Search for:']) {
-      check(labels.has(name), `labels: Proof ${releasedVersion} printed "${name}", which the candidate title-cases`);
+    ];
+    same(await matchesRelease('labels', labelRoutes), nothingRemoved(labelRoutes), 'labels: no page is a tag archive; every one is Proof 2.5.1\'s, with nothing removed');
+    // 2.5.2: search results keep their category labels; the category archives do not have them.
+    // A card has a label when its post has a category (WordPress's category-*
+    // post class); the search also finds pages, which have none.
+    const hasCategory = card => /\bcategory-[\w-]+/.test(card.match(/^<article [^>]*class="([^"]*)"/)?.[1] ?? '');
+    const searchCards = feedCards(savedHtml('search-release-labels'));
+    check(searchCards.some(hasCategory) && searchCards.every(card => feedLabels(card).length === (hasCategory(card) ? 1 : 0)),
+      `Search results: each of the ${searchCards.filter(hasCategory).length} posts keeps its category label, and the ${searchCards.filter(card => !hasCategory(card)).length} pages have none, as before`);
+    for (const label of ['series-archive-release-labels', 'law-paged-release-labels']) {
+      check(feedCards(savedHtml(label)).length > 0 && feedLabels(savedHtml(label)).length === 0, `${label}: a category archive's cards have no category label, as before`);
     }
     // The Topic Hub template does not run the loop, so wp_link_pages() has no
-    // pages to link and prints nothing there, in Proof 2.5.0 as in 2.5.1 (the
-    // comparison above holds both to the same bytes). Page Sections is read
-    // from the ordinary page in two pages below.
+    // pages to link and prints nothing there, in Proof 2.5.0, 2.5.1 and 2.5.2
+    // (the comparison above holds them to the same bytes). Page Sections is
+    // read from the ordinary page in two pages below.
     const hubHtml = savedHtml('topic-hub-release-labels');
     check(hubHtml.includes('<p class="proof-kicker">Topic Hub</p>'), 'Topic Hub page: its kicker reads Topic Hub');
     check(hubHtml.includes('<p class="proof-kicker">Start Here Path</p>'), 'Topic Hub page: the Start Here Path kicker');
     check(hubHtml.includes('<h2>Core Reading</h2>'), 'Topic Hub page: the Core Reading heading');
     check(!hubHtml.includes('proof-page-links') || hubHtml.includes('<nav class="proof-page-links" aria-label="Page Sections">'), 'Topic Hub page: page links, if any, are named Page Sections');
-    console.log(`TOPIC HUB PAGE LINKS (a hub page in two pages): ${hubHtml.includes('proof-page-links') ? 'printed, named Page Sections' : 'none printed; the template does not run the loop, as in Proof 2.5.0'}.`);
+    console.log(`TOPIC HUB PAGE LINKS (a hub page in two pages): ${hubHtml.includes('proof-page-links') ? 'printed, named Page Sections' : `none printed; the template does not run the loop, as in Proof ${releasedVersion}`}.`);
     check(savedHtml('paged-page-release-labels').includes('<nav class="proof-page-links" aria-label="Page Sections">'), 'A page in two pages: Page Sections');
     const pagedPost = savedHtml('paged-post-release-labels');
     check(pagedPost.includes('<nav class="proof-page-links" aria-label="Post Pages">') && pagedPost.includes('<aside class="proof-context-rail" aria-label="Post Context">') && pagedPost.includes('<aside class="proof-meta-rail" aria-label="Post Metadata">')
@@ -803,7 +838,7 @@ try {
     }
     check(savedHtml('the-work-release-labels').includes('<h2>New Here? Start Here.</h2>') && savedHtml('the-work-release-labels').includes('<h2>Browse All Writing</h2>') && savedHtml('the-work-release-labels').includes('<h2>Start With the Problem You Are Facing</h2>'), 'The Work: "New Here? Start Here.", Browse All Writing, and Start With the Problem You Are Facing');
     same((await fixture(server, 'proof_seo_fixture_labels_cleanup')).status, 'PASS', '2.5.1 label pages removed');
-    console.log(`2.5.1 LABELS RELABELED IN PROOF ${releasedVersion}'S PAGES: ${[...relabeled].sort().join(', ')}. Not on any page compared: ${[...relabels.map(([before]) => before), '%s series', 'All %1$s posts (%2$s)', 'Archive kicker'].filter(name => !relabeled.has(name)).sort().join(', ') || 'none'}.`);
+    console.log(`2.5.2 CATEGORY LABELS REMOVED FROM PROOF ${releasedVersion}'S TAG ARCHIVE CARDS: ${Object.entries(unlabeled).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte.`);
 
     // 2.3.0: every saved page: no "Read more" link, and no single-destination
     // item with more than its title link.
