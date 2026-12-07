@@ -29,7 +29,7 @@ get_header();
 
 	<?php if ( have_posts() ) : ?>
 		<section class="proof-block">
-			<h2 class="screen-reader-text"><?php esc_html_e( 'Search results', 'proof' ); ?></h2>
+			<h2 class="screen-reader-text"><?php esc_html_e( 'Search Results', 'proof' ); ?></h2>
 			<div class="proof-post-feed">
 			<?php
 			while ( have_posts() ) :
@@ -40,7 +40,7 @@ get_header();
 			</div>
 		</section>
 
-		<?php the_posts_pagination(); ?>
+		<?php the_posts_pagination( array( 'screen_reader_text' => __( 'Posts Pagination', 'proof' ), 'aria_label' => __( 'Posts Pagination', 'proof' ) ) ); ?>
 	<?php else : ?>
 		<section class="proof-block">
 			<p><?php esc_html_e( 'Nothing matched your search.', 'proof' ); ?></p>

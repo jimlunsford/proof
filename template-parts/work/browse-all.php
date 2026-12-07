@@ -15,7 +15,7 @@ if ( empty( $proof_writing_categories ) ) {
 ?>
 <section class="proof-work-browse proof-block">
 	<div class="proof-section-heading">
-		<h2><?php esc_html_e( 'Browse all writing', 'proof' ); ?></h2>
+		<h2><?php esc_html_e( 'Browse All Writing', 'proof' ); ?></h2>
 	</div>
 
 	<div class="proof-route-grid">

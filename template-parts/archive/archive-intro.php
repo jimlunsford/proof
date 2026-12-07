@@ -25,7 +25,7 @@ $description      = ! empty( $lane['description'] ) ? $lane['description'] : $te
 
 	<?php if ( ! $compact && ! empty( $lane['start_here_url'] ) ) : ?>
 		<p class="proof-link-row">
-			<a href="<?php echo esc_url( $lane['start_here_url'] ); ?>"><?php esc_html_e( 'Start here', 'proof' ); ?></a>
+			<a href="<?php echo esc_url( $lane['start_here_url'] ); ?>"><?php esc_html_e( 'Start Here', 'proof' ); ?></a>
 			<a href="<?php echo esc_url( proof_get_subscribe_url() ); ?>"><?php esc_html_e( 'Subscribe', 'proof' ); ?></a>
 		</p>
 	<?php endif; ?>

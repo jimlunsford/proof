@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
 
-<a class="screen-reader-text skip-link" href="#content"><?php esc_html_e( 'Skip to content', 'proof' ); ?></a>
+<a class="screen-reader-text skip-link" href="#content"><?php esc_html_e( 'Skip to Content', 'proof' ); ?></a>
 
 <div id="page" class="site proof-site-shell">
 	<?php

@@ -25,7 +25,7 @@ get_header();
 						the_content();
 						wp_link_pages(
 							array(
-								'before' => '<nav class="proof-page-links" aria-label="' . esc_attr__( 'Post pages', 'proof' ) . '">',
+								'before' => '<nav class="proof-page-links" aria-label="' . esc_attr__( 'Post Pages', 'proof' ) . '">',
 								'after'  => '</nav>',
 							)
 						);
@@ -40,7 +40,7 @@ get_header();
 				</div>
 			</div>
 
-			<aside class="proof-context-rail" aria-label="<?php esc_attr_e( 'Post context', 'proof' ); ?>">
+			<aside class="proof-context-rail" aria-label="<?php esc_attr_e( 'Post Context', 'proof' ); ?>">
 				<section class="proof-context-block proof-author-block">
 					<?php echo wp_kses_post( proof_get_avatar_markup() ); ?>
 					<h2><?php echo esc_html( proof_get_author_block_heading() ); ?></h2>

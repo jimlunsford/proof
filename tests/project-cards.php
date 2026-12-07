@@ -3,8 +3,8 @@
  * Offline 2.2.0 and 2.4.0 regression tests without loading or writing a
  * WordPress site: project card links and selection, the shared Open to Work
  * part, and the homepage and Projects page section order (2.2.0); each card's
- * Build notes link and status line, Open to Work's settings, the résumé's
- * Writing link and the Build notes archive title (2.4.0).
+ * Build Notes link and status line, Open to Work's settings, the résumé's
+ * Writing link and the Build Notes archive title (2.4.0).
  */
 if ( 'cli' !== PHP_SAPI ) { exit; }
 define( 'ABSPATH', __DIR__ . '/' );
@@ -91,46 +91,46 @@ check( array( 'bonumark_stream', 'carceris' ) === array_keys( proof_get_visible_
 check( array() === proof_get_project_card_links( reset( $defaults ) ), 'Unsaved cards have no links' );
 check( 3 === proof_get_identity_build_write_count(), 'The homepage shows three projects and three posts' );
 
-// Link labels. The card URL uses its saved label, or "Visit site", or "Source"
+// Link labels. The card URL uses its saved label, or "Visit Site", or "Source"
 // when it is on github.com and there is no source URL; the source URL reads "Source".
 $title = 'Fixture Project';
 $site = 'https://webapp.example/';
 $repo = 'https://github.com/proof-fixture/web-application';
 $cases = array(
- 'card URL only' => array( array( 'url' => $site ), array( array( 'Visit site', $site, 'Visit site: Fixture Project' ) ) ),
- 'card URL and source URL' => array( array( 'url' => $site, 'source_url' => $repo ), array( array( 'Visit site', $site, 'Visit site: Fixture Project' ), array( 'Source', $repo, 'Source: Fixture Project' ) ) ),
+ 'card URL only' => array( array( 'url' => $site ), array( array( 'Visit Site', $site, 'Visit Site: Fixture Project' ) ) ),
+ 'card URL and source URL' => array( array( 'url' => $site, 'source_url' => $repo ), array( array( 'Visit Site', $site, 'Visit Site: Fixture Project' ), array( 'Source', $repo, 'Source: Fixture Project' ) ) ),
  'GitHub card URL only' => array( array( 'url' => $repo ), array( array( 'Source', $repo, 'Source: Fixture Project' ) ) ),
  'GitHub card URL, www and capitals' => array( array( 'url' => 'https://WWW.GitHub.com/proof-fixture/game' ), array( array( 'Source', 'https://WWW.GitHub.com/proof-fixture/game', 'Source: Fixture Project' ) ) ),
- 'GitHub card URL with a source URL' => array( array( 'url' => $repo, 'source_url' => 'https://github.com/proof-fixture/other' ), array( array( 'Visit site', $repo, 'Visit site: Fixture Project' ), array( 'Source', 'https://github.com/proof-fixture/other', 'Source: Fixture Project' ) ) ),
+ 'GitHub card URL with a source URL' => array( array( 'url' => $repo, 'source_url' => 'https://github.com/proof-fixture/other' ), array( array( 'Visit Site', $repo, 'Visit Site: Fixture Project' ), array( 'Source', 'https://github.com/proof-fixture/other', 'Source: Fixture Project' ) ) ),
  'GitHub card URL with a saved label' => array( array( 'url' => $repo, 'link_label' => 'Repository' ), array( array( 'Repository', $repo, 'Repository: Fixture Project' ) ) ),
  'saved label and source URL' => array( array( 'url' => $site, 'link_label' => 'Plugin page', 'source_url' => $repo ), array( array( 'Plugin page', $site, 'Plugin page: Fixture Project' ), array( 'Source', $repo, 'Source: Fixture Project' ) ) ),
- 'blank saved label' => array( array( 'url' => $site, 'link_label' => '   ' ), array( array( 'Visit site', $site, 'Visit site: Fixture Project' ) ) ),
+ 'blank saved label' => array( array( 'url' => $site, 'link_label' => '   ' ), array( array( 'Visit Site', $site, 'Visit Site: Fixture Project' ) ) ),
  'source URL only' => array( array( 'source_url' => $repo ), array( array( 'Source', $repo, 'Source: Fixture Project' ) ) ),
  'no URLs' => array( array( 'link_label' => 'Ignored' ), array() ),
 );
 foreach ( array( 'https://github.com.example/proof', 'https://notgithub.com/proof', 'https://gist.github.com/proof-fixture/1', 'https://proof-fixture.github.io/' ) as $other ) {
- $cases[ 'not github.com: ' . $other ] = array( array( 'url' => $other ), array( array( 'Visit site', $other, 'Visit site: Fixture Project' ) ) );
+ $cases[ 'not github.com: ' . $other ] = array( array( 'url' => $other ), array( array( 'Visit Site', $other, 'Visit Site: Fixture Project' ) ) );
 }
 foreach ( $cases as $name => list( $fields, $expected ) ) {
  check( $expected === card_links( array_merge( array( 'title' => $title ), $fields ) ), 'Links: ' . $name );
 }
 check( array( array( 'Source', $repo, 'Source' ) ) === card_links( array( 'url' => $repo ) ), 'Without a title the accessible name is the label' );
 
-// 2.4.0: Build notes follows the card URL and the source URL. It leads to the
+// 2.4.0: Build Notes follows the card URL and the source URL. It leads to the
 // archive of the card's notes tag, only when that tag exists, has a published
 // post and has an archive URL.
 $notes = 'https://jimlunsford.com/tag/fixture-notes/';
-$visit = array( 'Visit site', $site, 'Visit site: Fixture Project' );
+$visit = array( 'Visit Site', $site, 'Visit Site: Fixture Project' );
 $source = array( 'Source', $repo, 'Source: Fixture Project' );
-$build_notes = array( 'Build notes', $notes, 'Build notes: Fixture Project' );
+$build_notes = array( 'Build Notes', $notes, 'Build Notes: Fixture Project' );
 $GLOBALS['proof_test_calls'] = array();
-check( array( $visit, $source, $build_notes ) === card_links( array( 'title' => $title, 'url' => $site, 'source_url' => $repo, 'notes_tag' => 'fixture-notes' ) ), 'Build notes: Visit site, Source, Build notes, in that order' );
+check( array( $visit, $source, $build_notes ) === card_links( array( 'title' => $title, 'url' => $site, 'source_url' => $repo, 'notes_tag' => 'fixture-notes' ) ), 'Build Notes: Visit Site, Source, Build Notes, in that order' );
 check(
  array(
   array( 'get_term_by', 'slug', 'fixture-notes', 'post_tag' ),
   array( 'get_posts', array( 'post_type' => 'post', 'post_status' => 'publish', 'tag_id' => 101, 'posts_per_page' => 1, 'fields' => 'ids', 'ignore_sticky_posts' => true, 'no_found_rows' => true, 'update_post_meta_cache' => false, 'update_post_term_cache' => false ) ),
  ) === $GLOBALS['proof_test_calls'],
- 'Build notes: the post tag is found by slug, then asked for one published post'
+ 'Build Notes: the post tag is found by slug, then asked for one published post'
 );
 $notes_cases = array(
  'GitHub card URL and a notes tag' => array( array( 'url' => $repo, 'notes_tag' => 'fixture-notes' ), array( $source, $build_notes ) ),
@@ -144,15 +144,15 @@ $notes_cases = array(
  'tag without published posts, and no other URL' => array( array( 'notes_tag' => 'fixture-drafts' ), array() ),
 );
 foreach ( $notes_cases as $name => list( $fields, $expected ) ) {
- check( $expected === card_links( array_merge( array( 'title' => $title ), $fields ) ), 'Build notes: ' . $name );
+ check( $expected === card_links( array_merge( array( 'title' => $title ), $fields ) ), 'Build Notes: ' . $name );
 }
 $GLOBALS['proof_test_calls'] = array();
 card_links( array( 'title' => $title, 'url' => $site, 'notes_tag' => '  ' ) );
 card_links( array( 'title' => $title, 'url' => $site ) );
-check( array() === $GLOBALS['proof_test_calls'], 'Build notes: no lookup without a notes tag' );
+check( array() === $GLOBALS['proof_test_calls'], 'Build Notes: no lookup without a notes tag' );
 card_links( array( 'title' => $title, 'notes_tag' => 'fixture-missing' ) );
-check( array( array( 'get_term_by', 'slug', 'fixture-missing', 'post_tag' ) ) === $GLOBALS['proof_test_calls'], 'Build notes: no post query for a tag that does not exist' );
-check( array( array( 'Build notes', $notes, 'Build notes' ) ) === card_links( array( 'notes_tag' => 'fixture-notes' ) ), 'Build notes: without a title the accessible name is the label' );
+check( array( array( 'get_term_by', 'slug', 'fixture-missing', 'post_tag' ) ) === $GLOBALS['proof_test_calls'], 'Build Notes: no post query for a tag that does not exist' );
+check( array( array( 'Build Notes', $notes, 'Build Notes' ) ) === card_links( array( 'notes_tag' => 'fixture-notes' ) ), 'Build Notes: without a title the accessible name is the label' );
 
 // Saved values: each card reads its own source URL, through esc_url.
 $fixture = array(
@@ -169,11 +169,11 @@ $GLOBALS['proof_test_mods']['proof_project_capsarium_status'] = "  v0.8.2 · Nov
 $cards = proof_get_project_cards();
 check( 'fixture-notes' === $cards['capsarium']['notes_tag'] && 'v0.8.2 · November 2026' === $cards['capsarium']['status'], 'Each card reads proof_project_{key}_notes_tag as a slug and proof_project_{key}_status trimmed' );
 check( '' === $cards['bonumark_stream']['notes_tag'] && '' === $cards['bonumark_stream']['status'], 'Other cards keep an empty notes tag and status' );
-check( array( 'Plugin page', 'Source', 'Build notes' ) === array_column( card_links( $cards['capsarium'] ), 0 ), 'A saved notes tag adds Build notes to that card only' );
+check( array( 'Plugin page', 'Source', 'Build Notes' ) === array_column( card_links( $cards['capsarium'] ), 0 ), 'A saved notes tag adds Build Notes to that card only' );
 unset( $GLOBALS['proof_test_mods']['proof_project_capsarium_notes_tag'], $GLOBALS['proof_test_mods']['proof_project_capsarium_status'] );
 check( array( 'bonumark_stream', 'carceris', 'bonumark', 'capsarium' ) === array_keys( proof_get_visible_project_cards() ), 'Projects page: every shown card, in order' );
 check( array( 'bonumark_stream', 'carceris', 'bonumark' ) === array_keys( proof_get_visible_project_cards( 3 ) ), 'Homepage: the first three, in the same order' );
-check( array( array( 'Visit site', 'Source' ), array( 'Source' ), array(), array( 'Plugin page', 'Source' ) ) === array_values( array_map( function( $card ) { return array_column( card_links( $card ), 0 ); }, proof_get_visible_project_cards() ) ), 'Fixture cards: link labels' );
+check( array( array( 'Visit Site', 'Source' ), array( 'Source' ), array(), array( 'Plugin page', 'Source' ) ) === array_values( array_map( function( $card ) { return array_column( card_links( $card ), 0 ); }, proof_get_visible_project_cards() ) ), 'Fixture cards: link labels' );
 $GLOBALS['proof_test_mods']['proof_project_bonumark_stream_enabled'] = false;
 check( array( 'carceris', 'bonumark', 'capsarium' ) === array_keys( proof_get_visible_project_cards( 3 ) ), 'A hidden card leaves the homepage and the next one moves up' );
 $GLOBALS['proof_test_mods']['proof_project_carceris_title'] = '';
@@ -192,7 +192,7 @@ check( '' === trim( render_part( 'template-parts/projects/card-links.php', array
 check( '' === trim( render_part( 'template-parts/projects/card-links.php' ) ), 'No link row without a card' );
 $html = render_part( 'template-parts/projects/card-links.php', array( 'card' => array( 'title' => 'Fixture Web Application', 'url' => $site, 'source_url' => $repo ) ) );
 preg_match_all( '#<a\b[^>]*>[^<]*</a>#', $html, $anchors );
-check( 0 === strpos( $html, '<p class="proof-project-card-links">' ) && '</p>' === trim( substr( $html, -6 ) ) && array( '<a href="https://webapp.example/" aria-label="Visit site: Fixture Web Application">Visit site</a>', '<a href="https://github.com/proof-fixture/web-application" aria-label="Source: Fixture Web Application">Source</a>' ) === $anchors[0], 'Link row markup' );
+check( 0 === strpos( $html, '<p class="proof-project-card-links">' ) && '</p>' === trim( substr( $html, -6 ) ) && array( '<a href="https://webapp.example/" aria-label="Visit Site: Fixture Web Application">Visit Site</a>', '<a href="https://github.com/proof-fixture/web-application" aria-label="Source: Fixture Web Application">Source</a>' ) === $anchors[0], 'Link row markup' );
 $html = render_part( 'template-parts/projects/card-links.php', array( 'card' => array( 'url' => $repo ) ) );
 check( false !== strpos( $html, '<a href="https://github.com/proof-fixture/web-application">Source</a>' ), 'Without a title, no aria-label repeats the label' );
 $html = render_part( 'template-parts/projects/card-links.php', array( 'card' => array( 'title' => '<script>alert(1)</script> "quoted"', 'link_label' => '<b>Site</b> & more', 'url' => 'https://example.com/?a=1&b=" onmouseover="alert(1)' ) ) );
@@ -200,8 +200,8 @@ check( false === strpos( $html, '<script>' ) && false === strpos( $html, '<b>' )
 check( false !== strpos( $html, '>&lt;b&gt;Site&lt;/b&gt; &amp; more</a>' ) && false !== strpos( $html, 'aria-label="&lt;b&gt;Site&lt;/b&gt; &amp; more: &lt;script&gt;alert(1)&lt;/script&gt; &quot;quoted&quot;"' ), 'Label and accessible name are escaped' );
 $html = render_part( 'template-parts/projects/card-links.php', array( 'card' => array( 'title' => 'Fixture Web Application', 'url' => $site, 'source_url' => $repo, 'notes_tag' => 'fixture-notes' ) ) );
 preg_match_all( '#<a\b[^>]*>[^<]*</a>#', $html, $anchors );
-check( 0 === strpos( $html, '<p class="proof-project-card-links">' ) && array( '<a href="https://webapp.example/" aria-label="Visit site: Fixture Web Application">Visit site</a>', '<a href="https://github.com/proof-fixture/web-application" aria-label="Source: Fixture Web Application">Source</a>', '<a href="https://jimlunsford.com/tag/fixture-notes/" aria-label="Build notes: Fixture Web Application">Build notes</a>' ) === $anchors[0], 'Link row markup with Build notes' );
-check( '' === trim( render_part( 'template-parts/projects/card-links.php', array( 'card' => array( 'title' => 'Fixture', 'notes_tag' => 'fixture-drafts' ) ) ) ), 'No link row when the only link would be an empty Build notes archive' );
+check( 0 === strpos( $html, '<p class="proof-project-card-links">' ) && array( '<a href="https://webapp.example/" aria-label="Visit Site: Fixture Web Application">Visit Site</a>', '<a href="https://github.com/proof-fixture/web-application" aria-label="Source: Fixture Web Application">Source</a>', '<a href="https://jimlunsford.com/tag/fixture-notes/" aria-label="Build Notes: Fixture Web Application">Build Notes</a>' ) === $anchors[0], 'Link row markup with Build Notes' );
+check( '' === trim( render_part( 'template-parts/projects/card-links.php', array( 'card' => array( 'title' => 'Fixture', 'notes_tag' => 'fixture-drafts' ) ) ) ), 'No link row when the only link would be an empty Build Notes archive' );
 
 // 2.4.0: the status line. Plain text in its own paragraph, or nothing.
 $status = function( $card = null ) { return render_part( 'template-parts/projects/card-status.php', null === $card ? array() : array( 'card' => $card ) ); };
@@ -305,7 +305,7 @@ check( array( 'Contact', 'GitHub', 'Projects', 'Writing' ) === $resume_links[2],
 check( '<?php echo esc_url( proof_get_the_work_url() ); ?>' === $resume_links[1][3] && 'https://jimlunsford.com/the-work/' === proof_get_the_work_url(), 'Résumé header: Writing leads to The Work URL' );
 check( false === strpos( $resume, "'The Work'" ), 'Résumé: no link reads The Work' );
 
-// 2.4.0: a tag that is a card's notes tag is titled "Build notes:" and the
+// 2.4.0: a tag that is a card's notes tag is titled "Build Notes:" and the
 // card title, and its archive links to Projects. Other archives keep their title.
 $archive_title = function( $term ) { $GLOBALS['proof_test_queried'] = $term; $title = proof_archive_title( 'Fixture default title' ); $GLOBALS['proof_test_queried'] = null; return $title; };
 $notes_term = new WP_Term( 101, 'fixture-notes', 'Fixture notes' );
@@ -317,10 +317,10 @@ save_cards( array(
  'bonumark_stream' => array( 'title' => 'Fixture Web Application', 'notes_tag' => 'fixture-notes' ),
  'capsarium' => array( 'enabled' => false, 'title' => 'Fixture Hidden Plugin', 'notes_tag' => 'fixture-drafts' ),
 ) );
-check( 'Build notes: Fixture Web Application' === $archive_title( $notes_term ), 'A notes tag: "Build notes:" and the card title' );
-check( 'Build notes: Fixture Web Application' === proof_get_build_notes_title( proof_get_build_notes_card( $notes_term ) ) && proof_get_build_notes_title( proof_get_build_notes_card( $notes_term ) ) === card_links( proof_get_project_cards()['bonumark_stream'] )[0][2], 'The archive title is the Build notes link\'s accessible name' );
+check( 'Build Notes: Fixture Web Application' === $archive_title( $notes_term ), 'A notes tag: "Build Notes:" and the card title' );
+check( 'Build Notes: Fixture Web Application' === proof_get_build_notes_title( proof_get_build_notes_card( $notes_term ) ) && proof_get_build_notes_title( proof_get_build_notes_card( $notes_term ) ) === card_links( proof_get_project_cards()['bonumark_stream'] )[0][2], 'The archive title is the Build Notes link\'s accessible name' );
 check( 'Fixture plain' === $archive_title( $plain_term ) && null === proof_get_build_notes_card( $plain_term ), 'An ordinary tag keeps its name' );
-check( 'Build notes: Fixture Hidden Plugin' === $archive_title( $drafts_term ), 'A hidden card\'s notes tag is still its Build notes' );
+check( 'Build Notes: Fixture Hidden Plugin' === $archive_title( $drafts_term ), 'A hidden card\'s notes tag is still its Build Notes' );
 check( 'Fixture notes' === $archive_title( new WP_Term( 7, 'fixture-notes', 'Fixture notes', 'category' ) ) && null === proof_get_build_notes_card( new WP_Term( 7, 'fixture-notes', 'Fixture notes', 'category' ) ), 'A category with a notes tag\'s slug keeps its name' );
 check( 'Fixture default title' === $archive_title( null ) && null === proof_get_build_notes_card(), 'Other archives keep their title' );
 save_cards( array(
@@ -328,16 +328,16 @@ save_cards( array(
  'carceris' => array( 'title' => 'Fixture Shown Second', 'notes_tag' => 'fixture-notes' ),
  'bonumark' => array( 'enabled' => true, 'title' => 'Fixture Shown Third', 'notes_tag' => 'fixture-notes' ),
 ) );
-check( 'Build notes: Fixture Shown Second' === $archive_title( $notes_term ), 'A notes tag on several cards names the first card Projects shows' );
+check( 'Build Notes: Fixture Shown Second' === $archive_title( $notes_term ), 'A notes tag on several cards names the first card Projects shows' );
 save_cards( array( 'bonumark_stream' => array( 'title' => '', 'description' => 'Only a description.', 'notes_tag' => 'fixture-notes' ) ) );
-check( 'Build notes' === $archive_title( $notes_term ), 'A card without a title: "Build notes" alone' );
+check( 'Build Notes' === $archive_title( $notes_term ), 'A card without a title: "Build Notes" alone' );
 save_cards( array( 'bonumark_stream' => array( 'title' => '<em>Fixture</em> & "App"', 'notes_tag' => 'Fixture Notes' ) ) );
-check( 'Build notes: &lt;em&gt;Fixture&lt;/em&gt; &amp; &quot;App&quot;' === $archive_title( $notes_term ), 'The archive title is escaped, and a saved notes tag matches by slug' );
+check( 'Build Notes: &lt;em&gt;Fixture&lt;/em&gt; &amp; &quot;App&quot;' === $archive_title( $notes_term ), 'The archive title is escaped, and a saved notes tag matches by slug' );
 $GLOBALS['proof_test_mods'] = array();
 $archive = file_get_contents( dirname( __DIR__ ) . '/archive.php' );
-check( false !== strpos( $archive, "<?php if ( proof_get_build_notes_card() ) : ?>\n\t\t\t<p class=\"proof-link-row proof-build-notes-links\"><a href=\"<?php echo esc_url( proof_get_projects_url() ); ?>\"><?php esc_html_e( 'All projects', 'proof' ); ?></a></p>\n\t\t<?php endif; ?>" ) && strpos( $archive, 'proof_get_build_notes_card()' ) < strpos( $archive, '</header>' ), 'archive.php: a Build notes archive links to Projects in its header' );
+check( false !== strpos( $archive, "<?php if ( proof_get_build_notes_card() ) : ?>\n\t\t\t<p class=\"proof-link-row proof-build-notes-links\"><a href=\"<?php echo esc_url( proof_get_projects_url() ); ?>\"><?php esc_html_e( 'All Projects', 'proof' ); ?></a></p>\n\t\t<?php endif; ?>" ) && strpos( $archive, 'proof_get_build_notes_card()' ) < strpos( $archive, '</header>' ), 'archive.php: a Build Notes archive links to Projects in its header' );
 
 // The notes tag setting saves a slug, or an empty string. The Customizer
 // passes the setting as a second argument, which must not come back.
 check( 'fixture-notes' === proof_sanitize_slug_input( ' Fixture Notes ', new stdClass() ) && '' === proof_sanitize_slug_input( '!!!', new stdClass() ) && '' === proof_sanitize_slug_input( '', new stdClass() ) && '' === proof_sanitize_slug_input( array( 'fixture-notes' ) ), 'proof_sanitize_slug_input(): a slug or an empty string' );
-echo 'PASS: ' . $checks . " project card, Open to Work, résumé, Build notes and section order checks.\n";
+echo 'PASS: ' . $checks . " project card, Open to Work, résumé, Build Notes and section order checks.\n";

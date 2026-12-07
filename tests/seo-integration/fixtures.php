@@ -167,7 +167,7 @@ function proof_seo_fixture_front_header( $state ) {
 }
 
 /**
- * 2.1.0: categories for The Work's "Browse all writing" index. The runner adds
+ * 2.1.0: categories for The Work's "Browse All Writing" index. The runner adds
  * them after its other checks, so no earlier archive or listing changes. Two
  * categories tie on count; others are empty, draft-only, or beneath Projects.
  */
@@ -262,7 +262,7 @@ function proof_seo_fixture_writing_index() {
 		$check( 'Direct writing & standards ' . trim( str_repeat( 'word ', 24 ) ) . '&hellip;' === $entries[3]['description'], 'markup, scripts and form shortcodes removed; trimmed to 28 words' );
 
 		$xpath = $dom( $render() );
-		$check( 1 === $xpath->query( '//section[@class="proof-work-browse proof-block"]' )->length && 'Browse all writing' === $xpath->query( '//section/div/h2' )->item( 0 )->textContent, 'one section with its h2 heading' );
+		$check( 1 === $xpath->query( '//section[@class="proof-work-browse proof-block"]' )->length && 'Browse All Writing' === $xpath->query( '//section/div/h2' )->item( 0 )->textContent, 'one section with its h2 heading' );
 		$check( $expected === array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//article/h3[@class="proof-item-title"]/a[@class="proof-item-link"]' ) ) ), 'h3 links in order' );
 		// 2.3.0: each card is a shared single-destination item whose title link is its only link.
 		$check( 5 === $xpath->query( '//article[@class="proof-route-card proof-work-browse-card proof-item proof-item--card proof-item--destination"]' )->length && 5 === $xpath->query( '//article//a' )->length, 'shared single-destination cards, one link each' );
@@ -522,7 +522,7 @@ function proof_seo_fixture_build_write() {
 	$check( array( html_entity_decode( $summary ), 'A synthetic browser game whose only URL is its GitHub repository.', 'A synthetic project without any URLs.' ) === $texts( $xpath, '//li[@class="proof-identity-project-item proof-item proof-item--list proof-item--links"]/p[@class="proof-identity-project-description proof-item-description"]' ), 'card descriptions, the long one trimmed' );
 	$check( 0 === $xpath->query( '//li[@class="proof-identity-project-item proof-item proof-item--list proof-item--links"]/h3//a' )->length, 'project titles are plain text; the links sit in the row below' );
 	$check( array(
-		array( array( 'Visit site', 'https://webapp.example/', 'Visit site: Fixture Web Application' ), array( 'Source', 'https://github.com/proof-fixture/web-application', 'Source: Fixture Web Application' ) ),
+		array( array( 'Visit Site', 'https://webapp.example/', 'Visit Site: Fixture Web Application' ), array( 'Source', 'https://github.com/proof-fixture/web-application', 'Source: Fixture Web Application' ) ),
 		array( array( 'Source', 'https://github.com/proof-fixture/browser-game', 'Source: Fixture Browser Game' ) ),
 		array(),
 	) === $card_links( $xpath ) && 2 === $xpath->query( '//p[@class="proof-project-card-links"]' )->length, 'link labels, destinations and accessible names; no link row without URLs' );
@@ -530,7 +530,7 @@ function proof_seo_fixture_build_write() {
 	// 2.3.0: each post is a single-destination row whose title is its only link.
 	$check( array( 1, 1, 1 ) === array_map( function( $item ) use ( $xpath ) { return $xpath->query( './/a', $item )->length; }, iterator_to_array( $xpath->query( '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]' ) ) ) && array( 'Build write newest 1', 'Build write newest 2', 'Build write newest 3' ) === $texts( $xpath, '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]//a' ), 'one link per post, named by the post title' );
 	$check( array( 'Build write newest 1', 'Build write newest 2', 'Build write newest 3' ) === $texts( $xpath, '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]//h3[@class="proof-identity-latest-title proof-item-title"]' ) && array( 'Notes', 'Notes', 'Notes' ) === $texts( $xpath, '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]/p[@class="proof-identity-latest-label proof-item-label"]' ), 'post titles and category labels' );
-	$check( array( array( 'All projects', home_url( '/projects/' ) ), array( 'All writing', home_url( '/the-work/' ) ) ) === array_map( function( $link ) { return array( trim( $link->textContent ), $link->getAttribute( 'href' ) ); }, iterator_to_array( $xpath->query( '//p[@class="proof-identity-build-write-more"]/a' ) ) ), 'All projects and All writing links' );
+	$check( array( array( 'All Projects', home_url( '/projects/' ) ), array( 'All Writing', home_url( '/the-work/' ) ) ) === array_map( function( $link ) { return array( trim( $link->textContent ), $link->getAttribute( 'href' ) ); }, iterator_to_array( $xpath->query( '//p[@class="proof-identity-build-write-more"]/a' ) ) ), 'All projects and All writing links' );
 	$check( $created === array_slice( wp_list_pluck( proof_get_identity_latest_work_query()->posts, 'ID' ), 0, 3 ) && 5 === count( proof_get_identity_latest_work_query()->posts ) && array_slice( $created, 0, 2 ) === wp_list_pluck( proof_get_identity_latest_work_query( 2 )->posts, 'ID' ), 'the query helper selects five by default and takes a count' );
 	$check( 3 === $dom( $render( 'template-parts/home/latest-writing' ) )->query( '//li' )->length, 'Latest Writing on its own shows three posts' );
 
@@ -596,9 +596,9 @@ function proof_seo_fixture_build_write_cleanup() {
 }
 
 /**
- * 2.4.0: real-WordPress checks of the project card status and Build notes tag
- * settings, the Build notes link for every post status, the status line, the
- * Build notes archive's card, the Open to Work settings and the résumé's
+ * 2.4.0: real-WordPress checks of the project card status and Build Notes tag
+ * settings, the Build Notes link for every post status, the status line, the
+ * Build Notes archive's card, the Open to Work settings and the résumé's
  * Writing link. Runs after proof_seo_fixture_build_write(), whose four
  * synthetic cards it extends. On success it leaves, for the runner's HTTP
  * checks: a notes tag with published posts on card one (with a status), a
@@ -609,11 +609,11 @@ function proof_seo_fixture_build_write_cleanup() {
 function proof_seo_fixture_build_notes() {
 	$fixture = get_option( 'proof_seo_fixture' );
 	if ( ! $fixture || empty( $fixture['build_write'] ) || ! empty( $fixture['build_notes'] ) ) {
-		throw new RuntimeException( 'Expected the Build / Write state without Build notes state.' );
+		throw new RuntimeException( 'Expected the Build / Write state without Build Notes state.' );
 	}
 	$checks = 0;
 	$check  = function( $condition, $message ) use ( &$checks ) {
-		if ( ! $condition ) { throw new RuntimeException( 'Build notes: ' . $message ); }
+		if ( ! $condition ) { throw new RuntimeException( 'Build Notes: ' . $message ); }
 		$checks++;
 	};
 	$render = function( $slug, $args = array() ) {
@@ -670,7 +670,7 @@ function proof_seo_fixture_build_notes() {
 		// The Customizer passes the setting to its sanitizer as a second
 		// argument; a value with no slug in it must save as an empty string.
 		$check( 'proof-build-notes' === $setting->sanitize( ' Proof Build Notes ' ) && 'cafe-notes' === $setting->sanitize( 'Café Notes' ) && '' === $setting->sanitize( '' ) && '' === $setting->sanitize( '!!!' ), $id . ' saves a slug, or an empty string' );
-		$check( $control && 'proof_projects_cards' === $control->section && 'text' === $control->type && sprintf( 'Card %d build notes tag', $number ) === $control->label, $id . ' has a text control labeled Card ' . $number . ' build notes tag' );
+		$check( $control && 'proof_projects_cards' === $control->section && 'text' === $control->type && sprintf( 'Card %d Build Notes tag', $number ) === $control->label, $id . ' has a text control labeled Card ' . $number . ' Build Notes tag' );
 		$check( array_search( $id, $controls, true ) === array_search( 'proof_project_' . $key . '_source_url', $controls, true ) + 1, $id . ' control directly follows the source URL control' );
 	}
 
@@ -700,7 +700,7 @@ function proof_seo_fixture_build_notes() {
 		update_option( 'proof_seo_fixture', $fixture );
 		$tagged = wp_set_post_terms( $id, array( $tag_id ), 'post_tag' );
 		if ( is_wp_error( $tagged ) || ( 'trash' === $status && ! wp_trash_post( $id ) ) || $status !== get_post_status( $id ) ) {
-			throw new RuntimeException( 'Could not create a ' . $status . ' Build notes post.' );
+			throw new RuntimeException( 'Could not create a ' . $status . ' Build Notes post.' );
 		}
 		return $id;
 	};
@@ -736,14 +736,14 @@ function proof_seo_fixture_build_notes() {
 			wp_update_post( array( 'ID' => $cycled, 'post_status' => $status, 'post_date' => $date, 'post_date_gmt' => $date, 'edit_date' => true ) );
 		}
 		$check( $status === get_post_status( $cycled ), 'the status cycle post is ' . $status );
-		$expected = 'publish' === $status ? array( array( 'Build notes', get_term_link( $cycle, 'post_tag' ), 'Build notes: Fixture Cycle' ) ) : array();
-		$check( $expected === array_map( function( $link ) { return array( $link['label'], $link['url'], $link['name'] ); }, proof_get_project_card_links( $card ) ), 'a tag whose only post is ' . $status . ( 'publish' === $status ? ' gets' : ' gets no' ) . ' Build notes link' );
+		$expected = 'publish' === $status ? array( array( 'Build Notes', get_term_link( $cycle, 'post_tag' ), 'Build Notes: Fixture Cycle' ) ) : array();
+		$check( $expected === array_map( function( $link ) { return array( $link['label'], $link['url'], $link['name'] ); }, proof_get_project_card_links( $card ) ), 'a tag whose only post is ' . $status . ( 'publish' === $status ? ' gets' : ' gets no' ) . ' Build Notes link' );
 	}
 	$check( array() === proof_get_project_card_links( array( 'title' => 'Fixture Missing', 'notes_tag' => 'proof-missing-notes' ) ) && false === get_term_by( 'slug', 'proof-missing-notes', 'post_tag' ), 'a notes tag that does not exist gets no link' );
 	$check( array() === proof_get_project_card_links( array( 'title' => 'Fixture Empty', 'notes_tag' => 'proof-empty-notes' ) ), 'a tag with only draft, pending, private, future and trashed posts gets no link' );
 	$check( array() === proof_get_project_card_links( array( 'title' => 'Fixture Category', 'notes_tag' => 'notes' ) ), 'a category slug is not a tag' );
 
-	$check( array( array( 'Build notes', get_term_link( $cafe, 'post_tag' ), 'Build notes: Fixture Cafe' ) ) === array_map( function( $link ) { return array( $link['label'], $link['url'], $link['name'] ); }, proof_get_project_card_links( array( 'title' => 'Fixture Cafe', 'notes_tag' => $customizer->get_setting( 'proof_project_capsarium_notes_tag' )->sanitize( 'Café Notes' ) ) ) ), 'a tag name typed with an accent saves as its slug and finds the tag' );
+	$check( array( array( 'Build Notes', get_term_link( $cafe, 'post_tag' ), 'Build Notes: Fixture Cafe' ) ) === array_map( function( $link ) { return array( $link['label'], $link['url'], $link['name'] ); }, proof_get_project_card_links( array( 'title' => 'Fixture Cafe', 'notes_tag' => $customizer->get_setting( 'proof_project_capsarium_notes_tag' )->sanitize( 'Café Notes' ) ) ) ), 'a tag name typed with an accent saves as its slug and finds the tag' );
 
 	// The four synthetic cards: card one gets a notes tag with published posts
 	// and a status, card two a tag with no published post, card three a slug
@@ -762,19 +762,19 @@ function proof_seo_fixture_build_notes() {
 	$fixture['build_notes']['mods'] = array_keys( $mods );
 	update_option( 'proof_seo_fixture', $fixture );
 	$cards      = proof_get_project_cards();
-	$notes_link = array( 'Build notes', get_term_link( $notes, 'post_tag' ), 'Build notes: Fixture Web Application' );
+	$notes_link = array( 'Build Notes', get_term_link( $notes, 'post_tag' ), 'Build Notes: Fixture Web Application' );
 	$check( array(
-		array( 'Visit site', 'https://webapp.example/', 'Visit site: Fixture Web Application' ),
+		array( 'Visit Site', 'https://webapp.example/', 'Visit Site: Fixture Web Application' ),
 		array( 'Source', 'https://github.com/proof-fixture/web-application', 'Source: Fixture Web Application' ),
 		$notes_link,
-	) === $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['bonumark_stream'] ) ) ), 'card one: Visit site, Source, Build notes, with accessible names' );
-	$check( array( array( 'Source', 'https://github.com/proof-fixture/browser-game', 'Source: Fixture Browser Game' ) ) === $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['carceris'] ) ) ), 'card two: no Build notes for a tag without published posts' );
+	) === $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['bonumark_stream'] ) ) ), 'card one: Visit Site, Source, Build Notes, with accessible names' );
+	$check( array( array( 'Source', 'https://github.com/proof-fixture/browser-game', 'Source: Fixture Browser Game' ) ) === $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['carceris'] ) ) ), 'card two: no Build Notes for a tag without published posts' );
 	$check( '' === trim( $render( 'template-parts/projects/card-links', array( 'card' => $cards['bonumark'] ) ) ), 'card three: still no link row' );
 	$check( "<p class=\"proof-project-card-status\">v0.8.2 · November 2026</p>\n" === $render( 'template-parts/projects/card-status', array( 'card' => $cards['bonumark_stream'] ) ) && '' === $render( 'template-parts/projects/card-status', array( 'card' => $cards['carceris'] ) ), 'status line markup, and none without a status' );
 	$xpath = $dom( $render( 'template-parts/home/build-write' ) );
 	$check( array( 'v0.8.2 · November 2026' ) === array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//li/h3[@class="proof-identity-project-title proof-item-title"]/following-sibling::*[1][self::p][@class="proof-project-card-status"]' ) ) ) && 1 === $xpath->query( '//p[@class="proof-project-card-status"]' )->length, 'What I’m Building: the status line right under the card title, once' );
-	$check( 'Build notes: Fixture Web Application' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( $notes, 'post_tag' ) ) ) && 'Build notes: Fixture Browser Game' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( $empty, 'post_tag' ) ) ) && null === proof_get_build_notes_card( get_term( $ordinary, 'post_tag' ) ) && null === proof_get_build_notes_card( get_term( $fixture['terms']['notes'], 'category' ) ), 'the Build notes card of each tag, and none for an ordinary tag or a category' );
-	$check( array( 'Plugin page', 'Source' ) === array_column( $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['capsarium'] ) ) ), 0 ), 'card four: a category slug adds no Build notes' );
+	$check( 'Build Notes: Fixture Web Application' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( $notes, 'post_tag' ) ) ) && 'Build Notes: Fixture Browser Game' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( $empty, 'post_tag' ) ) ) && null === proof_get_build_notes_card( get_term( $ordinary, 'post_tag' ) ) && null === proof_get_build_notes_card( get_term( $fixture['terms']['notes'], 'category' ) ), 'the Build Notes card of each tag, and none for an ordinary tag or a category' );
+	$check( array( 'Plugin page', 'Source' ) === array_column( $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['capsarium'] ) ) ), 0 ), 'card four: a category slug adds no Build Notes' );
 
 	// Open to Work, rendered by WordPress with each kind of saved copy.
 	$open = function( $context ) use ( $render ) {
@@ -831,7 +831,7 @@ function proof_seo_fixture_build_notes() {
 function proof_seo_fixture_open_to_work( $state ) {
 	$fixture = get_option( 'proof_seo_fixture' );
 	if ( ! $fixture || empty( $fixture['build_notes'] ) ) {
-		throw new RuntimeException( 'Expected the Build notes state.' );
+		throw new RuntimeException( 'Expected the Build Notes state.' );
 	}
 	$states = array(
 		'saved'     => array( 'Available for Work', 'First saved paragraph.', 'Second saved paragraph.' ),
@@ -853,11 +853,11 @@ function proof_seo_fixture_open_to_work( $state ) {
 	return proof_get_open_to_work_copy();
 }
 
-/** Remove the Build notes posts, tags, résumé page and theme settings. */
+/** Remove the Build Notes posts, tags, résumé page and theme settings. */
 function proof_seo_fixture_build_notes_cleanup() {
 	$fixture = get_option( 'proof_seo_fixture' );
 	if ( empty( $fixture['build_notes'] ) ) {
-		throw new RuntimeException( 'Expected the Build notes state.' );
+		throw new RuntimeException( 'Expected the Build Notes state.' );
 	}
 	$ids = $fixture['build_notes']['posts'];
 	if ( ! empty( $fixture['build_notes']['page'] ) ) {
@@ -865,12 +865,12 @@ function proof_seo_fixture_build_notes_cleanup() {
 	}
 	foreach ( $ids as $id ) {
 		if ( ! wp_delete_post( $id, true ) ) {
-			throw new RuntimeException( 'Could not remove a disposable Build notes post.' );
+			throw new RuntimeException( 'Could not remove a disposable Build Notes post.' );
 		}
 	}
 	foreach ( $fixture['build_notes']['tags'] as $term_id ) {
 		if ( true !== wp_delete_term( $term_id, 'post_tag' ) ) {
-			throw new RuntimeException( 'Could not remove a disposable Build notes tag.' );
+			throw new RuntimeException( 'Could not remove a disposable Build Notes tag.' );
 		}
 	}
 	foreach ( array_merge( $fixture['build_notes']['mods'], array( 'proof_open_to_work_heading', 'proof_open_to_work_first_paragraph', 'proof_open_to_work_second_paragraph' ) ) as $id ) {
@@ -886,7 +886,7 @@ function proof_seo_fixture_build_notes_cleanup() {
 
 /**
  * 2.5.0: real-WordPress checks of the fifth project card and each card's
- * Position, run with the Build notes state in place: four synthetic cards,
+ * Position, run with the Build Notes state in place: four synthetic cards,
  * card one's notes tag with published posts. The Customizer has the fifth
  * card's settings and controls, numbered 5, and a Position select right after
  * each Show Card; every sanitize_callback that names a core function directly
@@ -899,7 +899,7 @@ function proof_seo_fixture_build_notes_cleanup() {
 function proof_seo_fixture_card_order() {
 	$fixture = get_option( 'proof_seo_fixture' );
 	if ( ! $fixture || empty( $fixture['build_notes'] ) || ! empty( $fixture['card_order'] ) ) {
-		throw new RuntimeException( 'Expected the Build notes state without card order state.' );
+		throw new RuntimeException( 'Expected the Build Notes state without card order state.' );
 	}
 	$checks = 0;
 	$check  = function( $condition, $message ) use ( &$checks ) {
@@ -936,7 +936,7 @@ function proof_seo_fixture_card_order() {
 		'link_label'  => array( 'Card %d link label', 'text', 'proof_sanitize_text_input' ),
 		'url'         => array( 'Card %d URL', 'url', 'proof_sanitize_url_input' ),
 		'source_url'  => array( 'Card %d source URL', 'url', 'proof_sanitize_url_input' ),
-		'notes_tag'   => array( 'Card %d build notes tag', 'text', 'proof_sanitize_slug_input' ),
+		'notes_tag'   => array( 'Card %d Build Notes tag', 'text', 'proof_sanitize_slug_input' ),
 	);
 	$number = 0;
 	foreach ( proof_get_project_card_defaults() as $key => $default ) {
@@ -1030,12 +1030,12 @@ function proof_seo_fixture_card_order() {
 	$check( array( 'proof-fifth-notes', 'https://fifth.example/' ) === array( $cards['fifth']['notes_tag'], $cards['fifth']['url'] ) && $keys === array_keys( proof_get_visible_project_cards() ), 'the fifth card reads its settings; shown with no position, it is last' );
 	$notes_url = get_term_link( (int) $term['term_id'], 'post_tag' );
 	$check( array(
-		array( 'Visit site', 'https://fifth.example/', 'Visit site: Fixture Fifth Project' ),
+		array( 'Visit Site', 'https://fifth.example/', 'Visit Site: Fixture Fifth Project' ),
 		array( 'Source', 'https://github.com/proof-fixture/fifth-project', 'Source: Fixture Fifth Project' ),
-		array( 'Build notes', $notes_url, 'Build notes: Fixture Fifth Project' ),
-	) === $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['fifth'] ) ) ), 'the fifth card links Visit site, Source and Build notes, with accessible names' );
+		array( 'Build Notes', $notes_url, 'Build Notes: Fixture Fifth Project' ),
+	) === $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['fifth'] ) ) ), 'the fifth card links Visit Site, Source and Build Notes, with accessible names' );
 	$check( "<p class=\"proof-project-card-status\">v0.1.0 · December 2026</p>\n" === $render( 'template-parts/projects/card-status', array( 'card' => $cards['fifth'] ) ), 'the fifth card\'s status line' );
-	$check( 'Build notes: Fixture Fifth Project' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( (int) $term['term_id'], 'post_tag' ) ) ), 'the fifth card\'s notes tag is its Build notes' );
+	$check( 'Build Notes: Fixture Fifth Project' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( (int) $term['term_id'], 'post_tag' ) ) ), 'the fifth card\'s notes tag is its Build Notes' );
 	return array(
 		'checks' => $checks,
 		'status' => 'PASS',
@@ -1111,11 +1111,11 @@ function proof_seo_fixture_card_order_cleanup() {
  * run. 'proof' makes the candidate active again and removes the copied mods.
  */
 function proof_seo_fixture_use_theme( $slug ) {
-	if ( ! in_array( $slug, array( 'proof', 'proof-2-4-0' ), true ) || ! wp_get_theme( $slug )->exists() ) {
+	if ( ! in_array( $slug, array( 'proof', 'proof-2-5-0' ), true ) || ! wp_get_theme( $slug )->exists() ) {
 		throw new RuntimeException( 'Unknown fixture theme ' . $slug );
 	}
 	if ( 'proof' === $slug ) {
-		delete_option( 'theme_mods_proof-2-4-0' );
+		delete_option( 'theme_mods_proof-2-5-0' );
 	} else {
 		update_option( 'theme_mods_' . $slug, get_option( 'theme_mods_proof' ) );
 	}
@@ -1324,10 +1324,10 @@ function proof_seo_fixture_series() {
 		);
 	};
 	$all = function( $series, $count, $url ) {
-		return array( 'class' => 'proof-series-all proof-item proof-item--list proof-item--destination', 'label' => null, 'links' => array( array( 'proof-item-title', 'proof-item-link', $url, '', '', 'All ' . $series . ' posts (' . $count . ')' ) ) );
+		return array( 'class' => 'proof-series-all proof-item proof-item--list proof-item--destination', 'label' => null, 'links' => array( array( 'proof-item-title', 'proof-item-link', $url, '', '', 'All ' . $series . ' Posts (' . $count . ')' ) ) );
 	};
 	$block = function( $series, $rows ) {
-		return array( 'label' => $series . ' series', 'class' => 'proof-series-nav', 'list' => 'proof-series-list proof-item-list', 'rows' => $rows );
+		return array( 'label' => $series . ' Series', 'class' => 'proof-series-nav', 'list' => 'proof-series-list proof-item-list', 'rows' => $rows );
 	};
 	$rs_all = $all( 'Recovery Standards', 8, $archive['recovery-standards'] );
 	$check( $block( 'Recovery Standards', array( $row( 'next', 'Recovery Standards', 'rs0' ), $rs_all ) ) === $rows( $render( 'rs1' ) ), 'first post: Next and the archive, no Previous' );
@@ -1355,7 +1355,7 @@ function proof_seo_fixture_series() {
 	$html = $render( 'b' );
 	remove_filter( 'the_title', $hostile_title, 99 );
 	remove_filter( 'get_the_categories', $hostile_terms, 99 );
-	$check( false !== strpos( $html, '&lt;img src=x onerror=alert(1)&gt; &amp; &quot;A&quot;' ) && false !== strpos( $html, 'aria-label="&lt;svg onload=alert(1)&gt; &amp; &quot;RS&quot; series"' ) && false === strpos( $html, '<img' ) && false === strpos( $html, '<svg' ), 'titles and series names are escaped' );
+	$check( false !== strpos( $html, '&lt;img src=x onerror=alert(1)&gt; &amp; &quot;A&quot;' ) && false !== strpos( $html, 'aria-label="&lt;svg onload=alert(1)&gt; &amp; &quot;RS&quot; Series"' ) && false === strpos( $html, '<img' ) && false === strpos( $html, '<svg' ), 'titles and series names are escaped' );
 
 	$fixture['series'] = $ids;
 	update_option( 'proof_seo_fixture', $fixture );
@@ -1364,6 +1364,65 @@ function proof_seo_fixture_series() {
 		$posts[ $key ] = array( 'url' => get_permalink( $id ), 'title' => get_the_title( $id ) );
 	}
 	return array( 'checks' => $checks, 'status' => 'PASS', 'posts' => $posts, 'archives' => $archive );
+}
+
+/**
+ * 2.5.1: pages that print the rest of the labels 2.5.1 title-cases, added
+ * last, after every listing above has been counted: a Topic Hub page whose
+ * content runs to two pages and whose Core Reading has a published post, an
+ * ordinary page and a post whose content runs to two pages, and the post the
+ * Discipline Dispatch archive's Start Here link leads to. The post and the
+ * page in two pages are filed in Notes, which is not a series.
+ */
+function proof_seo_fixture_labels() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || empty( $fixture['series'] ) || ! empty( $fixture['labels'] ) ) {
+		throw new RuntimeException( 'Expected the series fixture without the 2.5.1 label pages.' );
+	}
+	$notes = get_category_by_slug( 'notes' );
+	if ( ! $notes instanceof WP_Term ) {
+		throw new RuntimeException( 'Expected the Notes category.' );
+	}
+	$paged = '<p>Synthetic first page. No production content.</p><!--nextpage--><p>Synthetic second page.</p>';
+	$day   = 400;
+	$add   = function( $args ) use ( $notes, &$day ) {
+		$args += array( 'post_type' => 'post', 'post_status' => 'publish', 'post_content' => '<p>Synthetic label fixture. No production content.</p>' );
+		if ( 'post' === $args['post_type'] ) {
+			$args += array( 'post_category' => array( $notes->term_id ), 'post_date' => gmdate( 'Y-m-d H:i:s', time() - ( $day++ ) * DAY_IN_SECONDS ) );
+		}
+		$id = wp_insert_post( $args, true );
+		if ( is_wp_error( $id ) ) {
+			throw new RuntimeException( $id->get_error_message() );
+		}
+		return $id;
+	};
+	$ids = array(
+		'core'       => $add( array( 'post_title' => 'Core Reading fixture', 'post_name' => 'prevent-relapse-in-recovery' ) ),
+		'start_here' => $add( array( 'post_title' => 'Discipline Dispatch Start Here fixture', 'post_name' => 'what-is-the-discipline-dispatch' ) ),
+		'post'       => $add( array( 'post_title' => 'Two-page post fixture', 'post_name' => 'proof-paged-post-fixture', 'post_content' => $paged ) ),
+		'page'       => $add( array( 'post_type' => 'page', 'post_title' => 'Two-page page fixture', 'post_name' => 'proof-paged-page-fixture', 'post_content' => $paged ) ),
+		'hub'        => $add( array( 'post_type' => 'page', 'post_title' => 'Topic Hub fixture', 'post_name' => 'relapse-prevention-and-stability', 'post_content' => $paged ) ),
+	);
+	update_post_meta( $ids['hub'], '_wp_page_template', 'templates/template-topic-hub.php' );
+	$fixture['labels'] = $ids;
+	update_option( 'proof_seo_fixture', $fixture );
+	return array( 'status' => 'PASS', 'urls' => array_map( 'get_permalink', $ids ) );
+}
+
+/** 2.5.1: remove the label pages. */
+function proof_seo_fixture_labels_cleanup() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || empty( $fixture['labels'] ) ) {
+		throw new RuntimeException( 'Expected the 2.5.1 label pages.' );
+	}
+	foreach ( $fixture['labels'] as $id ) {
+		if ( ! wp_delete_post( $id, true ) ) {
+			throw new RuntimeException( 'Could not remove a 2.5.1 label page.' );
+		}
+	}
+	unset( $fixture['labels'] );
+	update_option( 'proof_seo_fixture', $fixture );
+	return array( 'status' => 'PASS' );
 }
 
 /** 2.3.0: save proof_series_categories, or remove it with null. */

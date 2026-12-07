@@ -36,6 +36,7 @@ jobs:
           php tests/project-cards.php
           php tests/project-card-order.php
           php tests/shared-items.php
+          php tests/title-case-labels.php
 
   integration:
     name: WordPress/SEO HTTP (${{ matrix.stack }})

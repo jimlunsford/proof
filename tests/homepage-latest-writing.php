@@ -178,10 +178,10 @@ try {
 	// 2.3.0: each entry is a shared single-destination row. The post title is
 	// its only link, so the link's accessible name is the post title.
 	$links = $dom->query( '//li[@class="proof-identity-latest-item proof-item proof-item--list proof-item--destination"]/div[@class="proof-identity-latest-copy"]/h3[@class="proof-identity-latest-title proof-item-title"]/a[@class="proof-identity-latest-link proof-item-link"]' );
-	proof_latest_check( 3 === $links->length && 4 === $dom->query( '//a' )->length && 0 === $dom->query( '//a//a' )->length, 'Exactly one accessible link per list entry, plus All writing, without nested anchors.' );
+	proof_latest_check( 3 === $links->length && 4 === $dom->query( '//a' )->length && 0 === $dom->query( '//a//a' )->length, 'Exactly one accessible link per list entry, plus All Writing, without nested anchors.' );
 	proof_latest_check( 1 === $dom->query( '//ul[@class="proof-identity-latest-list proof-item-list"]' )->length && 0 === $dom->query( '//li//a[not(@class="proof-identity-latest-link proof-item-link")]' )->length, 'The shared list holds no link but the post titles.' );
 	proof_latest_check( false === stripos( $before_legacy, 'Read more' ), 'No Read more link.' );
-	proof_latest_check( 1 === $dom->query( '//section/p[@class="proof-identity-build-write-more"]/a[@href="' . proof_get_the_work_url() . '"][.="All writing"]' )->length, 'All writing links to The Work.' );
+	proof_latest_check( 1 === $dom->query( '//section/p[@class="proof-identity-build-write-more"]/a[@href="' . proof_get_the_work_url() . '"][.="All Writing"]' )->length, 'All Writing links to The Work.' );
 	proof_latest_check( array_slice( $expected, 0, 3 ) === array_map( 'intval', wp_list_pluck( proof_get_identity_latest_work_query( proof_get_identity_build_write_count() )->posts, 'ID' ) ), 'The homepage asks the query helper for the three newest posts.' );
 	proof_latest_check( array_slice( $expected, 0, 2 ) === array_map( 'intval', wp_list_pluck( proof_get_identity_latest_work_query( 2 )->posts, 'ID' ) ), 'The query helper takes a count.' );
 	foreach ( array_slice( $expected, 0, 3 ) as $index => $id ) {

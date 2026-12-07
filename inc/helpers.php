@@ -118,7 +118,7 @@ function proof_get_projects_start_here_url() {
 /**
  * Project card defaults. The keys are persistent setting identities, not
  * project names: saved values may hold different projects than the keys
- * suggest. Never rename them. Since 2.4.0 each card also has a Build notes
+ * suggest. Never rename them. Since 2.4.0 each card also has a Build Notes
  * tag (notes_tag, a post tag slug) and a status line (status, plain text),
  * both empty by default. Since 2.5.0 a fifth card, key fifth, follows the
  * others: hidden, with every text field empty, so it shows nothing until it
@@ -185,7 +185,7 @@ function proof_get_project_card_defaults() {
  * order. With no position saved, that is key order: bonumark_stream,
  * carceris, bonumark, capsarium, fifth. Since 2.5.0 each card's Position
  * setting can move it; see proof_sort_project_cards(). The Projects page,
- * the homepage's What I'm Building column and Build notes archives all
+ * the homepage's What I'm Building column and Build Notes archives all
  * follow this order.
  *
  * @return array[] Cards keyed by card key.
@@ -321,11 +321,11 @@ function proof_is_github_url( $url ) {
 
 /**
  * A project card's links, in display order. The card's URL comes first,
- * labeled with its saved link label, or "Visit site" when that label is
+ * labeled with its saved link label, or "Visit Site" when that label is
  * empty. When that URL is on github.com and the card has no source URL, the
  * fallback label is "Source" instead, because the URL already leads to the
  * source. The source URL follows, labeled "Source". Since 2.4.0 a third link,
- * "Build notes", leads to the archive of the card's notes tag, when
+ * "Build Notes", leads to the archive of the card's notes tag, when
  * proof_get_project_card_notes_url() finds one. A link without a URL is left
  * out, so a card without URLs has no links.
  *
@@ -350,7 +350,7 @@ function proof_get_project_card_links( $card ) {
 		} elseif ( '' === $source_url && proof_is_github_url( $url ) ) {
 			$label = __( 'Source', 'proof' );
 		} else {
-			$label = __( 'Visit site', 'proof' );
+			$label = __( 'Visit Site', 'proof' );
 		}
 
 		$links[] = array(
@@ -369,7 +369,7 @@ function proof_get_project_card_links( $card ) {
 	if ( '' !== $notes_url ) {
 		$links[] = array(
 			'url'   => $notes_url,
-			'label' => __( 'Build notes', 'proof' ),
+			'label' => __( 'Build Notes', 'proof' ),
 		);
 	}
 
@@ -385,7 +385,7 @@ function proof_get_project_card_links( $card ) {
 /**
  * The accessible name of a project card link: its label, then the card title,
  * as in "Source: Example", or the label alone when the card has no title.
- * Since 2.4.0 a Build notes archive uses the same text as its title.
+ * Since 2.4.0 a Build Notes archive uses the same text as its title.
  *
  * @param string $label Link label.
  * @param string $title Card title.
@@ -399,7 +399,7 @@ function proof_get_project_card_link_name( $label, $title ) {
 }
 
 /**
- * Since 2.4.0: where a project card's Build notes link leads. That is the
+ * Since 2.4.0: where a project card's Build Notes link leads. That is the
  * archive of the post tag whose slug is the card's notes_tag, but only when
  * the tag exists and has at least one published post, so the link never
  * leads to a 404 or an empty archive. The check asks for the same posts a
@@ -446,7 +446,7 @@ function proof_get_project_card_notes_url( $card ) {
 
 /**
  * Since 2.4.0: the project card whose notes tag is the given tag, which makes
- * that tag's archive the card's Build notes. Cards the Projects page shows
+ * that tag's archive the card's Build Notes. Cards the Projects page shows
  * come first, in its order, then hidden cards in the same display order (see
  * proof_get_project_cards()), so a tag set on a shown card and a hidden one
  * names the shown card.
@@ -474,14 +474,14 @@ function proof_get_build_notes_card( $term = null ) {
 }
 
 /**
- * Since 2.4.0: a Build notes archive's title, in plain text: "Build notes:"
- * and the card title, the accessible name of the card's Build notes link.
+ * Since 2.4.0: a Build Notes archive's title, in plain text: "Build Notes:"
+ * and the card title, the accessible name of the card's Build Notes link.
  *
  * @param array $card A card from proof_get_project_cards().
  * @return string
  */
 function proof_get_build_notes_title( $card ) {
-	return proof_get_project_card_link_name( __( 'Build notes', 'proof' ), isset( $card['title'] ) ? $card['title'] : '' );
+	return proof_get_project_card_link_name( __( 'Build Notes', 'proof' ), isset( $card['title'] ) ? $card['title'] : '' );
 }
 
 /**
@@ -639,7 +639,7 @@ function proof_get_identity_bio() {
 }
 
 function proof_get_identity_primary_button_label() {
-	$default = 'Visit the microblog';
+	$default = 'Visit the Microblog';
 	return trim( get_theme_mod( 'proof_identity_primary_button_label', $default ) );
 }
 
@@ -1291,7 +1291,7 @@ function proof_get_pillar_data() {
 }
 
 function proof_get_problem_routing_heading() {
-	$default = 'Start with the Problem You Are Facing';
+	$default = 'Start With the Problem You Are Facing';
 	return trim( get_theme_mod( 'proof_problem_routing_heading', $default ) );
 }
 
@@ -1303,32 +1303,32 @@ function proof_get_problem_routing_intro() {
 function proof_get_problem_route_defaults() {
 	return array(
 		'relapse' => array(
-			'title'       => 'Relapse and instability',
+			'title'       => 'Relapse and Instability',
 			'description' => 'Start with structure that holds when life gets stressful.',
 			'url'         => proof_get_post_url_by_path( 'prevent-relapse-in-recovery' ),
 		),
 		'empty' => array(
-			'title'       => 'Empty early recovery',
+			'title'       => 'Empty Early Recovery',
 			'description' => 'Read this when quiet feels more like a void than peace.',
 			'url'         => proof_get_post_url_by_path( 'why-life-feels-empty-after-early-recovery' ),
 		),
 		'trust' => array(
-			'title'       => 'Broken self-trust',
+			'title'       => 'Broken Self-Trust',
 			'description' => 'Rebuild trust through proof, not promises.',
 			'url'         => proof_get_post_url_by_path( 'how-to-rebuild-self-trust-in-recovery' ),
 		),
 		'identity' => array(
-			'title'       => 'Identity collapse',
+			'title'       => 'Identity Collapse',
 			'description' => 'Start here when the old identity is gone and nothing stable has replaced it yet.',
 			'url'         => proof_get_post_url_by_path( 'how-to-rebuild-your-identity-after-addiction' ),
 		),
 		'dependency' => array(
-			'title'       => 'Recovery without dependency',
+			'title'       => 'Recovery Without Dependency',
 			'description' => 'Read the essays that challenge permanent powerlessness and borrowed stability.',
 			'url'         => proof_get_category_archive_url( 'recovery-beyond-aa' ),
 		),
 		'discipline' => array(
-			'title'       => 'Need more structure and discipline',
+			'title'       => 'Need More Structure and Discipline',
 			'description' => 'Start here if you need stronger daily structure, clearer standards, and a more disciplined way to rebuild.',
 			'url'         => proof_get_post_url_by_path( 'what-discipline-really-is' ),
 		),
@@ -1350,7 +1350,7 @@ function proof_get_problem_routes() {
 }
 
 /**
- * The Work's "Browse all writing" index: every category with published posts,
+ * The Work's "Browse All Writing" index: every category with published posts,
  * except the configured Projects category and any categories beneath it. Most
  * posts first, then by name. New categories appear once they have a post.
  *
@@ -1874,7 +1874,7 @@ function proof_get_author_block_text() {
 }
 
 function proof_get_author_block_link_label() {
-	$default = 'Read the full about page';
+	$default = 'Read the Full About Page';
 	return trim( get_theme_mod( 'proof_author_block_link_label', $default ) );
 }
 
@@ -1974,39 +1974,39 @@ function proof_get_resume_capabilities() {
 function proof_get_resume_selected_work() {
 	return array(
 		array(
-			'label'       => 'Publishing platform',
+			'label'       => 'Publishing Platform',
 			'title'       => 'Bonumark Stream',
 			'description' => 'An open-source publishing platform supporting short-form posts, media, customizable themes, content portability, and optional ActivityPub federation. I direct product requirements, development priorities, testing, documentation, and releases. The work includes defining the separation between application behavior and theme presentation, evaluating publishing workflows, and maintaining a production installation for everyday use. Project technologies: PHP, MariaDB/MySQL.',
 			'links'       => array(
-				array( 'label' => 'Source code', 'url' => 'https://github.com/jimlunsford/bonumarkstream' ),
-				array( 'label' => 'Project website', 'url' => 'https://bonumark.org/' ),
+				array( 'label' => 'Source Code', 'url' => 'https://github.com/jimlunsford/bonumarkstream' ),
+				array( 'label' => 'Project Website', 'url' => 'https://bonumark.org/' ),
 			),
 		),
 		array(
-			'label'       => 'Web application',
+			'label'       => 'Web Application',
 			'title'       => 'Only Empowerment',
 			'description' => 'A free educational application built around four frameworks I authored: The PERIOD Code, How to Rebuild Yourself, The Discipline Loop, and Pure Execution Mode. It combines teaching, worked examples, and optional interactive practice. I directed the product structure, content, interactions, accessibility requirements, testing, and production launch. The application includes complete reading editions that work without JavaScript and requires no accounts or submission of practice responses. Project technologies: TypeScript, Preact, Vite.',
 			'links'       => array(
-				array( 'label' => 'Source code', 'url' => 'https://github.com/jimlunsford/only-empowerment' ),
-				array( 'label' => 'Live application', 'url' => 'https://onlyempowerment.com/' ),
+				array( 'label' => 'Source Code', 'url' => 'https://github.com/jimlunsford/only-empowerment' ),
+				array( 'label' => 'Live Application', 'url' => 'https://onlyempowerment.com/' ),
 			),
 		),
 		array(
-			'label'       => 'Legacy modernization',
+			'label'       => 'Legacy Modernization',
 			'title'       => 'Legend of the Green Dragon: Resurrection',
 			'description' => 'A preservation and modernization project for the classic browser role-playing game Legend of the Green Dragon. I directed the work to support current PHP and database environments, address security issues and defects, and introduce a responsive interface while preserving the original gameplay. My responsibilities included defining scope, reviewing changes, testing installation and gameplay, and accepting release candidates. Project technologies: PHP, MariaDB/MySQL.',
 			'links'       => array(
-				array( 'label' => 'Source code', 'url' => 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection' ),
-				array( 'label' => 'Live application', 'url' => 'https://legendofthegreendragon.com/' ),
+				array( 'label' => 'Source Code', 'url' => 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection' ),
+				array( 'label' => 'Live Application', 'url' => 'https://legendofthegreendragon.com/' ),
 			),
 		),
 		array(
-			'label'       => 'WordPress theme',
+			'label'       => 'WordPress Theme',
 			'title'       => 'Proof',
 			'description' => 'A WordPress theme developed for JimLunsford.com to support articles, books, projects, archives, and long-form reading. I direct theme requirements, development, and evaluation. I also manage the site’s publishing workflow, content structure, metadata, internal linking, responsive presentation, and ongoing maintenance. Project technologies: PHP, CSS, JavaScript.',
 			'links'       => array(
-				array( 'label' => 'Source code', 'url' => 'https://github.com/jimlunsford/proof' ),
-				array( 'label' => 'Live website', 'url' => 'https://jimlunsford.com/' ),
+				array( 'label' => 'Source Code', 'url' => 'https://github.com/jimlunsford/proof' ),
+				array( 'label' => 'Live Website', 'url' => 'https://jimlunsford.com/' ),
 			),
 		),
 	);

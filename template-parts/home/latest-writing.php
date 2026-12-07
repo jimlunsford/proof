@@ -52,6 +52,6 @@ if ( ! $latest_work_query->have_posts() ) {
 		<?php endwhile; ?>
 	</ul>
 
-	<p class="proof-identity-build-write-more"><a href="<?php echo esc_url( proof_get_the_work_url() ); ?>"><?php esc_html_e( 'All writing', 'proof' ); ?></a></p>
+	<p class="proof-identity-build-write-more"><a href="<?php echo esc_url( proof_get_the_work_url() ); ?>"><?php esc_html_e( 'All Writing', 'proof' ); ?></a></p>
 </section>
 <?php wp_reset_postdata(); ?>

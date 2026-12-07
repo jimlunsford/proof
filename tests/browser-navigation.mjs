@@ -20,16 +20,16 @@ const check = (condition, message) => {
 	assert.ok(condition, message);
 	results.checks.push(message);
 };
-// 2.1.0: The Work's Browse all writing index for the fixture's categories.
+// 2.1.0: The Work's Browse All Writing index for the fixture's categories.
 const writingIndex = [['Articles', '6 posts', 'articles'], ['Notes', '4 posts', 'notes'], ['Discipline Dispatch', '3 posts', 'discipline-dispatch'], ['Recovery Standards', '3 posts', 'recovery-standards'], ['Recovery Beyond AA', '2 posts', 'recovery-beyond-aa'], ['Law Enforcement & Corrections', '1 post', 'law-enforcement-corrections']]
 	.map(([name, count, slug]) => [name, count, new URL(`/category/${slug}/`, base).href]);
 // 2.2.0: the fixture's saved hero buttons and project cards (browser-fixture.php),
 // its three newest posts, and the Open to Work copy shared by the homepage and Projects.
 const site = route => new URL(route, base).href;
 const heroButtons = [['See What I Build', site('/projects/')], ['Read What I Write', site('/the-work/')]];
-// Since 2.4.0 card one also links to its Build notes, the archive of its notes tag.
+// Since 2.4.0 card one also links to its Build Notes, the archive of its notes tag.
 const projectCards = [
-	['Fixture Web Application', [['Visit site', 'https://webapp.example/'], ['Source', 'https://github.com/proof-fixture/web-application'], ['Build notes', site('/tag/fixture-build-notes/')]]],
+	['Fixture Web Application', [['Visit Site', 'https://webapp.example/'], ['Source', 'https://github.com/proof-fixture/web-application'], ['Build Notes', site('/tag/fixture-build-notes/')]]],
 	['Fixture Browser Game', [['Source', 'https://github.com/proof-fixture/browser-game']]],
 	['Fixture Recovery Notes', []],
 	['Fixture WordPress Plugin', [['Plugin page', 'https://plugin.example/'], ['Source', 'https://github.com/proof-fixture/wordpress-plugin']]],
@@ -113,7 +113,7 @@ const checkHome = (state, width, label) => {
 	const words = state.projects[0].description.split(/\s+/);
 	check(words.length === 25 && words.at(-1) === 'Projects…' && state.projects[1].description === 'A synthetic browser game whose only URL is its GitHub repository.', `${label}: card descriptions trimmed to 25 words`);
 	check(equal(state.posts, newestPosts), `${label}: Latest Writing shows the three newest posts`);
-	check(equal(state.more, [['All projects', site('/projects/')], ['All writing', site('/the-work/')]]), `${label}: All projects and All writing links`);
+	check(equal(state.more, [['All Projects', site('/projects/')], ['All Writing', site('/the-work/')]]), `${label}: All Projects and All Writing links`);
 	check(equal(state.openToWork, openToWorkCopy), `${label}: Open to Work keeps its copy and links`);
 };
 const projectsState = page => page.evaluate(() => {
@@ -354,7 +354,7 @@ try {
 				check(top.masthead && top.hubBelow && !top.hidden, `${width}: homepage masthead shown above the identity hub`);
 			}
 			if (name === 'the-work') {
-				// 2.1.0: Browse all writing sits between Start Here and the problem routes,
+				// 2.1.0: Browse All Writing sits between Start Here and the problem routes,
 				// uses their card grid, and lists every category with published posts
 				// except Projects, most posts first, then by name.
 				const index = await page.evaluate(() => {
@@ -368,11 +368,11 @@ try {
 					};
 				});
 				const start = index.sections.indexOf('proof-work-start-here');
-				check(start >= 0 && index.sections[start + 1] === 'proof-work-browse' && index.sections[start + 2] === 'proof-home-problems', `${width}: Browse all writing follows Start Here and precedes the problem routes`);
-				check(index.heading === 'Browse all writing', `${width}: Browse all writing has its h2 heading`);
-				check(JSON.stringify(index.cards) === JSON.stringify(writingIndex), `${width}: Browse all writing lists categories with published posts and their counts, most first, then by name`);
-				check(!index.cards.some(([category]) => ['Projects', 'Empty fixture category'].includes(category)), `${width}: Browse all writing leaves out Projects and the empty category`);
-				check(index.columns[0] && index.columns[0] === index.columns[1], `${width}: Browse all writing uses the problem routes' card grid (${index.columns[0]})`);
+				check(start >= 0 && index.sections[start + 1] === 'proof-work-browse' && index.sections[start + 2] === 'proof-home-problems', `${width}: Browse All Writing follows Start Here and precedes the problem routes`);
+				check(index.heading === 'Browse All Writing', `${width}: Browse All Writing has its h2 heading`);
+				check(JSON.stringify(index.cards) === JSON.stringify(writingIndex), `${width}: Browse All Writing lists categories with published posts and their counts, most first, then by name`);
+				check(!index.cards.some(([category]) => ['Projects', 'Empty fixture category'].includes(category)), `${width}: Browse All Writing leaves out Projects and the empty category`);
+				check(index.columns[0] && index.columns[0] === index.columns[1], `${width}: Browse All Writing uses the problem routes' card grid (${index.columns[0]})`);
 			}
 		}
 		check(errors.length === 0, `${width}: no browser JavaScript exceptions`);
@@ -699,7 +699,7 @@ try {
 	const sharedPages = [
 		['home', '/', 200], ['the-work', '/the-work/', 200], ['projects', '/projects/', 200], ['category', '/category/articles/', 200],
 		['not-found', '/proof-missing-browser-page/', 404], ['search-empty', '/?s=proof-no-match-browser', 200], ['series', '/recovery-standards-fixture-2/', 200],
-		// 2.4.0: a Build notes archive and an ordinary tag archive.
+		// 2.4.0: a Build Notes archive and an ordinary tag archive.
 		['build-notes', '/tag/fixture-build-notes/', 200], ['ordinary-tag', '/tag/fixture-ordinary-tag/', 200],
 	];
 	// 2.4.0: the posts each fixture tag archive lists, newest first.
@@ -818,7 +818,7 @@ try {
 					check(equal(own('proof-identity-project-item').map(item => [item.title, item.links.map(([text, href]) => [text, href])]), projectCards.slice(0, 3)), `${label}: What I’m Building keeps every project link`);
 				}
 				if (name === 'the-work') {
-					check(own('proof-start-card').length === 2 && own('proof-route-card').length >= 8 && own('proof-feed-item').length >= 4, `${label}: start cards, Browse all writing, problem routes and Recent Published Work are single-destination cards`);
+					check(own('proof-start-card').length === 2 && own('proof-route-card').length >= 8 && own('proof-feed-item').length >= 4, `${label}: start cards, Browse All Writing, problem routes and Recent Published Work are single-destination cards`);
 					check(equal(own('proof-pillar-card').map(item => [item.title, item.links.map(([text]) => text)]), pillarLinks), `${label}: each pillar keeps its three links, in the link row`);
 				}
 				if (name === 'projects') {
@@ -830,7 +830,7 @@ try {
 				if (['not-found', 'search-empty'].includes(name)) check(equal(own('proof-route-card').map(item => item.title), recoveryRoutes), `${label}: six recovery routes are single-destination cards`);
 				if (name === 'series') {
 					check(equal(own('proof-series-previous').concat(own('proof-series-next'), own('proof-series-all')).map(item => [item.title, item.links[0][1]]), [
-						['Recovery Standards fixture 3', site('/recovery-standards-fixture-3/')], ['Recovery Standards fixture 1', site('/recovery-standards-fixture-1/')], ['All Recovery Standards posts (3)', site('/category/recovery-standards/')],
+						['Recovery Standards fixture 3', site('/recovery-standards-fixture-3/')], ['Recovery Standards fixture 1', site('/recovery-standards-fixture-1/')], ['All Recovery Standards Posts (3)', site('/category/recovery-standards/')],
 					]), `${label}: the series block shows the older post, the newer post and the archive with its count`);
 					check(equal(own('proof-series-previous').concat(own('proof-series-next')).map(item => item.meta.map(([kind]) => kind)), [['label'], ['label']]), `${label}: Previous and Next carry their labels`);
 				}
@@ -886,8 +886,8 @@ try {
 			// The series block at the ends of the series: no Previous on the
 			// oldest post, no Next on the newest.
 			for (const [route, rows] of [
-				['/recovery-standards-fixture-3/', [['proof-series-next', 'Recovery Standards fixture 2'], ['proof-series-all', 'All Recovery Standards posts (3)']]],
-				['/recovery-standards-fixture-1/', [['proof-series-previous', 'Recovery Standards fixture 2'], ['proof-series-all', 'All Recovery Standards posts (3)']]],
+				['/recovery-standards-fixture-3/', [['proof-series-next', 'Recovery Standards fixture 2'], ['proof-series-all', 'All Recovery Standards Posts (3)']]],
+				['/recovery-standards-fixture-1/', [['proof-series-previous', 'Recovery Standards fixture 2'], ['proof-series-all', 'All Recovery Standards Posts (3)']]],
 				['/articles-fixture-1/', []],
 			]) {
 				await go(route, 200);
@@ -903,16 +903,16 @@ try {
 				});
 				const label = `${width} ${route}${mode}`;
 				if (!rows.length) { check(series === null, `${label}: a post outside any series shows no series block`); continue; }
-				check(series.name === 'Recovery Standards series' && equal(series.rows, rows) && series.placed && !series.overflow, `${label}: ${rows[0][0] === 'proof-series-next' ? 'the oldest post has no Previous' : 'the newest post has no Next'}; the block sits between the post content and About This Writing`);
+				check(series.name === 'Recovery Standards Series' && equal(series.rows, rows) && series.placed && !series.overflow, `${label}: ${rows[0][0] === 'proof-series-next' ? 'the oldest post has no Previous' : 'the newest post has no Next'}; the block sits between the post content and About This Writing`);
 			}
 			check(errors.length === 0, `${width} shared items${mode}: no browser JavaScript exceptions`);
 			await context.close();
 		}
 	}
 
-	// 2.4.0: Projects, the homepage, the résumé, a Build notes archive and an
+	// 2.4.0: Projects, the homepage, the résumé, a Build Notes archive and an
 	// ordinary tag archive, at 1365 and 390 pixels, with and without
-	// JavaScript. Each shows the status lines, Build notes links and titles it
+	// JavaScript. Each shows the status lines, Build Notes links and titles it
 	// should; has no horizontal scroll; rings every link it reaches with Tab;
 	// logs no console error; and requests nothing from any other host. A
 	// screenshot records each page, and close-ups record card one and each new
@@ -1000,7 +1000,7 @@ try {
 					const shown = name === 'home' ? 3 : 4;
 					check(equal(state.cards.map(card => [card.title, card.status]), cardStatuses.slice(0, shown)), `${label}: a status line on ${name === 'home' ? 'card one' : 'cards one and four'} only`);
 					check(state.cards.every(card => card.placed && (!card.style || equal(card.style, ['13px', 'rgb(100, 100, 100)', '0px', '0px', '400']))), `${label}: each status line is a plain paragraph right under its title, 13px in the muted color`);
-					check(equal(state.cards.map(card => card.links), projectCards.slice(0, shown).map(([title, links]) => links.map(([text, href]) => [text, href, `${text}: ${title}`]))), `${label}: Build notes after Visit site and Source on card one only, named for its project`);
+					check(equal(state.cards.map(card => card.links), projectCards.slice(0, shown).map(([title, links]) => links.map(([text, href]) => [text, href, `${text}: ${title}`]))), `${label}: Build Notes after Visit Site and Source on card one only, named for its project`);
 					if (output) {
 						const card = page.locator(name === 'home' ? '.proof-identity-project-item' : '.proof-project-card').first();
 						await center(card);
@@ -1013,7 +1013,7 @@ try {
 					check(equal(state.headerLinks, [['Contact', site('/contact-jim-lunsford/')], ['GitHub', 'https://github.com/jimlunsford'], ['Projects', site('/projects/')], ['Writing', site('/the-work/')]]), `${label}: the header links read Contact, GitHub, Projects and Writing, which leads to The Work`);
 				}
 				if (name === 'build-notes') {
-					check(state.heading === 'Build notes: Fixture Web Application' && equal(state.headerLinks, [['All projects', site('/projects/')]]), `${label}: titled Build notes: Fixture Web Application, with a link to Projects`);
+					check(state.heading === 'Build Notes: Fixture Web Application' && equal(state.headerLinks, [['All Projects', site('/projects/')]]), `${label}: titled Build Notes: Fixture Web Application, with a link to Projects`);
 					check(equal(state.posts, tagPosts['build-notes']), `${label}: the tag's three published posts, newest first`);
 				}
 				if (name === 'ordinary-tag') {
@@ -1066,8 +1066,8 @@ try {
 				check(links.length === state.links && gaps.length === 0, `${label}: Tab reaches all ${state.links} visible links and a focus ring outlines each${links.length !== state.links || gaps.length ? ` (reached ${links.length}, from ${stops[0]?.name ?? 'nothing'} to ${stops.at(-1)?.name ?? 'nothing'}; ${gaps.join('; ') || 'no other gaps'})` : ''}`);
 				// Close-ups of the new and renamed links, focused from the keyboard.
 				const targets = {
-					projects: ['.proof-project-cards', 'Build notes: Fixture Web Application'], home: ['.proof-identity-build-write', 'Build notes: Fixture Web Application'],
-					resume: ['.proof-resume-header', 'Writing'], 'build-notes': ['.proof-archive-layout > header', 'All projects'],
+					projects: ['.proof-project-cards', 'Build Notes: Fixture Web Application'], home: ['.proof-identity-build-write', 'Build Notes: Fixture Web Application'],
+					resume: ['.proof-resume-header', 'Writing'], 'build-notes': ['.proof-archive-layout > header', 'All Projects'],
 				};
 				if (targets[name]) {
 					const link = page.locator(targets[name][0]).getByRole('link', { name: targets[name][1], exact: true });
@@ -1109,9 +1109,9 @@ try {
 	// order shown, each ringed; logs no console error; and requests nothing from
 	// any other host. The fifth card's notes tag archive is titled for it only
 	// while the card uses the tag. A screenshot records every page in both
-	// states, and close-ups record the first card and its focused Build notes
+	// states, and close-ups record the first card and its focused Build Notes
 	// link with the cookie.
-	const fifthCard = ['Fixture Fifth Project', [['Visit site', 'https://fifth.example/'], ['Source', 'https://github.com/proof-fixture/fifth-project'], ['Build notes', site('/tag/fixture-fifth-notes/')]]];
+	const fifthCard = ['Fixture Fifth Project', [['Visit Site', 'https://fifth.example/'], ['Source', 'https://github.com/proof-fixture/fifth-project'], ['Build Notes', site('/tag/fixture-fifth-notes/')]]];
 	const v250States = [
 		['defaults', [], projectCards, cardStatuses],
 		['fifth-first', ['proof_fixture_fifth_first'], [fifthCard, ...projectCards], [['Fixture Fifth Project', 'v0.1.0 · December 2026'], ...cardStatuses]],
@@ -1151,16 +1151,16 @@ try {
 					}
 					if (name === 'fifth-notes') {
 						check(fifth
-							? state.heading === 'Build notes: Fixture Fifth Project' && equal(state.headerLinks, [['All projects', site('/projects/')]])
+							? state.heading === 'Build Notes: Fixture Fifth Project' && equal(state.headerLinks, [['All Projects', site('/projects/')]])
 							: state.heading === 'Fixture fifth notes' && equal(state.headerLinks, []),
-						`${label}: ${fifth ? 'titled Build notes: Fixture Fifth Project, with a link to Projects' : 'no card uses the tag, so it is an ordinary tag archive with no Projects link'}`);
+						`${label}: ${fifth ? 'titled Build Notes: Fixture Fifth Project, with a link to Projects' : 'no card uses the tag, so it is an ordinary tag archive with no Projects link'}`);
 						check(equal(state.posts, ['Project fixture 3', 'Project fixture 6']), `${label}: the tag's two published posts, newest first`);
 						continue;
 					}
 					const shown = name === 'home' ? 3 : cards.length;
 					check(equal(state.cards.map(card => [card.title, card.status]), statuses.slice(0, shown)), `${label}: ${statuses.slice(0, shown).map(([title]) => title).join(', ')}, in that order, with their status lines`);
 					check(state.cards.every(card => card.placed && (!card.style || equal(card.style, ['13px', 'rgb(100, 100, 100)', '0px', '0px', '400']))), `${label}: each status line is a plain paragraph right under its title, 13px in the muted color`);
-					check(equal(state.cards.map(card => card.links), cards.slice(0, shown).map(([title, links]) => links.map(([text, href]) => [text, href, `${text}: ${title}`]))), `${label}: each card's links, named for its project${fifth ? '; the fifth card has Visit site, Source and Build notes' : ''}`);
+					check(equal(state.cards.map(card => card.links), cards.slice(0, shown).map(([title, links]) => links.map(([text, href]) => [text, href, `${text}: ${title}`]))), `${label}: each card's links, named for its project${fifth ? '; the fifth card has Visit Site, Source and Build Notes' : ''}`);
 					const boxes = await page.evaluate(cardBoxes);
 					const columns = name === 'projects' && width > 920 ? 2 : 1;
 					const inPlace = boxes.cards.length === shown && boxes.cards.every((card, index) => {
@@ -1180,7 +1180,7 @@ try {
 								? Math.abs(building.top - writing.top) < 0.5 && writing.left >= building.right && Math.abs(building.width - writing.width) < 0.5
 								: writing.top >= building.bottom - 0.5 && [building, writing].every(column => Math.abs(column.width - home.section.width) < 0.5)),
 						`${label}: What I’m Building ${width > 880 ? 'beside' : 'above'} Latest Writing, in ${width > 880 ? 'two equal columns' : 'one column'}`);
-						check(equal(home.sections.slice(0, 3), ['hero', 'build-write', 'start-here']) && equal(home.posts, newestPosts) && equal(home.more, [['All projects', site('/projects/')], ['All writing', site('/the-work/')]]), `${label}: Build / Write follows the hero, with the three newest posts and its All projects and All writing links`);
+						check(equal(home.sections.slice(0, 3), ['hero', 'build-write', 'start-here']) && equal(home.posts, newestPosts) && equal(home.more, [['All Projects', site('/projects/')], ['All Writing', site('/the-work/')]]), `${label}: Build / Write follows the hero, with the three newest posts and its All Projects and All Writing links`);
 					}
 					// Tab from just before the cards: it reaches their links in the
 					// order the cards are shown, and rings each one.
@@ -1202,12 +1202,12 @@ try {
 					await page.evaluate(() => document.querySelector('[data-proof-tab-start]')?.remove());
 					check(started && equal(stops.map(stop => stop?.name), expected) && stops.every(stop => stop.link && ringed(stop)), `${label}: Tab reaches ${expected.join(', ')}, in that order, each with a focus ring${started && equal(stops.map(stop => stop?.name), expected) ? '' : ` (reached ${stops.map(stop => stop?.name).join(', ')})`}`);
 					if (fifth) {
-						const link = page.locator(name === 'home' ? '.proof-identity-build-write' : '.proof-project-cards').getByRole('link', { name: 'Build notes: Fixture Fifth Project', exact: true });
+						const link = page.locator(name === 'home' ? '.proof-identity-build-write' : '.proof-project-cards').getByRole('link', { name: 'Build Notes: Fixture Fifth Project', exact: true });
 						await link.focus();
 						await page.keyboard.press('Shift+Tab');
 						await page.keyboard.press('Tab');
 						const focus = await link.evaluate(element => [element === document.activeElement, element.matches(':focus-visible'), getComputedStyle(element).outlineStyle, getComputedStyle(element).outlineWidth, getComputedStyle(element).outlineColor, getComputedStyle(element).outlineOffset]);
-						check(equal(focus, [true, true, 'solid', '2px', 'rgb(13, 103, 198)', '3px']), `${label}: Build notes: Fixture Fifth Project shows the link-blue focus ring when reached with Tab`);
+						check(equal(focus, [true, true, 'solid', '2px', 'rgb(13, 103, 198)', '3px']), `${label}: Build Notes: Fixture Fifth Project shows the link-blue focus ring when reached with Tab`);
 						if (output) {
 							await still(page);
 							const card = page.locator(name === 'home' ? '.proof-identity-project-item' : '.proof-project-card').first();
@@ -1226,6 +1226,129 @@ try {
 		}
 	}
 	results.v250Screenshots = v250Captures;
+
+	// 2.5.1: no archive has a kicker. archive.php's header (tags, Build Notes,
+	// dates, authors) starts with its title, as a category archive's does, so
+	// at 1365 and 390 pixels, with and without JavaScript, a tag archive's title
+	// must sit exactly where a category archive's sits, in the same type. Once
+	// at each width the kicker 2.5.0 printed is put back in front of the title,
+	// in the page's own DOM, to measure how far it pushed the title down:
+	// theme.css is unchanged in 2.5.1, so that is 2.5.0's layout. The live
+	// checks the deploy makes on JimLunsford.com are made here first: a Build
+	// Notes archive with no "Archive" in its header, titled "Build Notes: ..."
+	// with an All Projects link; Visit Site and Build Notes on Projects; All
+	// Projects and Latest Writing on the homepage; All Discipline Dispatch Posts
+	// in a Discipline Dispatch post's series links; Start Here and Recent Posts
+	// on the Discipline Dispatch archive. Viewport screenshots, with
+	// JavaScript, record the two tag archives' headers and a category
+	// archive's.
+	const archiveHeaderState = () => {
+		const text = element => element ? element.textContent.replace(/\s+/g, ' ').trim() : null;
+		const header = document.querySelector('.proof-archive-layout > header');
+		const title = header.querySelector('h1.proof-page-title');
+		const next = header.nextElementSibling;
+		const box = element => element.getBoundingClientRect();
+		const type = getComputedStyle(title), own = getComputedStyle(header);
+		const row = header.querySelector('.proof-link-row');
+		return {
+			js: document.documentElement.classList.contains('js'),
+			classes: header.className,
+			first: header.firstElementChild === title,
+			kickers: document.querySelectorAll('.proof-archive-layout > header .proof-kicker').length,
+			text: text(header),
+			title: text(title),
+			links: row ? [...row.querySelectorAll('a')].map(text) : [],
+			headings: [...document.querySelectorAll('.proof-archive-layout h2')].map(text),
+			headerTop: box(header).top + scrollY,
+			titleTop: box(title).top + scrollY,
+			titleLeft: box(title).left,
+			titleHeight: box(title).height,
+			type: [type.fontSize, type.lineHeight, type.fontWeight, type.letterSpacing, type.marginTop, type.marginBottom, type.color],
+			header: [own.paddingTop, own.borderTopWidth, own.borderTopStyle, own.marginTop],
+			below: next ? box(next).top - box(header).bottom : null,
+			overflow: document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth,
+		};
+	};
+	// How far the title drops with 2.5.0's kicker back in front of it.
+	const kickerDrop = () => {
+		const header = document.querySelector('.proof-archive-layout > header');
+		const title = header.querySelector('h1.proof-page-title');
+		const before = title.getBoundingClientRect().top;
+		const kicker = document.createElement('p');
+		kicker.className = 'proof-kicker';
+		kicker.textContent = 'Archive';
+		header.insertBefore(kicker, title);
+		const drop = title.getBoundingClientRect().top - before;
+		kicker.remove();
+		return drop;
+	};
+	const v251Archives = [['build-notes', '/tag/fixture-build-notes/'], ['ordinary-tag', '/tag/fixture-ordinary-tag/'], ['category', '/category/discipline-dispatch/'], ['articles', '/category/articles/']];
+	const v251Captures = [];
+	results.v251Headers = {};
+	for (const width of [1365, 390]) {
+		for (const javaScriptEnabled of [true, false]) {
+			const mode = javaScriptEnabled ? 'js' : 'nojs';
+			const context = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled });
+			const page = await context.newPage();
+			const problems = [], hosts = new Set();
+			page.on('pageerror', error => problems.push(`exception: ${error.message}`));
+			page.on('console', message => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
+			page.on('request', request => { const url = new URL(request.url()); if (!['data:', 'blob:'].includes(url.protocol)) hosts.add(url.host); });
+			const load = async route => {
+				const response = await page.goto(site(route), { waitUntil: javaScriptEnabled ? 'networkidle' : 'load' });
+				assert.equal(response.status(), 200, `${route} must return 200`);
+				assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
+			};
+			const headers = {};
+			for (const [name, route] of v251Archives) {
+				await load(route);
+				headers[name] = await page.evaluate(archiveHeaderState);
+				if (javaScriptEnabled && ['build-notes', 'ordinary-tag'].includes(name)) headers[name].kickerDrop = await page.evaluate(kickerDrop);
+				if (output && javaScriptEnabled && name !== 'articles') {
+					const file = `v251-${name}-${width}.png`;
+					await page.screenshot({ path: path.join(output, file) });
+					v251Captures.push(file);
+				}
+			}
+			const label = `${width} ${javaScriptEnabled ? 'with' : 'without'} JavaScript`;
+			results.v251Headers[`${width}-${mode}`] = headers;
+			for (const [name, state] of Object.entries(headers)) {
+				const tag = ['build-notes', 'ordinary-tag'].includes(name);
+				check(state.js === javaScriptEnabled && !state.overflow, `${label}, ${name}: ${javaScriptEnabled ? 'runs' : 'does not run'} JavaScript; no horizontal scroll`);
+				check(state.first && state.kickers === 0 && state.classes === (tag ? 'proof-section-heading proof-block' : 'proof-archive-header proof-block'), `${label}, ${name}: no kicker; the header starts with the title and keeps its classes`);
+				if (!tag) continue;
+				check(!/\bArchive\b/.test(state.text), `${label}, ${name}: no "Archive" in the header`);
+				for (const other of ['category', 'articles']) {
+					const category = headers[other];
+					check(Math.abs(state.headerTop - category.headerTop) < 0.5 && Math.abs((state.titleTop - state.headerTop) - (category.titleTop - category.headerTop)) < 0.5 && Math.abs(state.titleLeft - category.titleLeft) < 0.5,
+						`${label}, ${name}: the title sits where the ${other} archive's sits, ${(state.titleTop - state.headerTop).toFixed(2)} pixels below the header's top, at ${state.titleTop.toFixed(2)}`);
+					check(equal(state.type, category.type) && equal(state.header, category.header), `${label}, ${name}: the same title type and header padding as the ${other} archive`);
+				}
+				if (javaScriptEnabled) check(state.kickerDrop > 20, `${label}, ${name}: with 2.5.0's kicker back in place the title drops ${state.kickerDrop.toFixed(2)} pixels`);
+			}
+			check(headers['build-notes'].title === 'Build Notes: Fixture Web Application' && equal(headers['build-notes'].links, ['All Projects']), `${label}: the Build Notes archive is titled Build Notes: Fixture Web Application, with All Projects`);
+			check(headers['build-notes'].headings.includes('Archived Posts') && headers['ordinary-tag'].headings.includes('Archived Posts'), `${label}: both tag archives keep their screen-reader heading, Archived Posts`);
+			check(headers['ordinary-tag'].title === 'Fixture ordinary tag' && equal(headers['ordinary-tag'].links, []), `${label}: an ordinary tag archive is titled with its tag, with no Projects link`);
+			check(headers.category.title === 'Discipline Dispatch' && headers.category.links[0] === 'Start Here' && headers.category.headings.includes('Recent Posts'), `${label}: the Discipline Dispatch archive shows Start Here and Recent Posts`);
+			// The rest of the deploy's live checks.
+			await load('/projects/');
+			const cardLinks = await page.evaluate(() => [...document.querySelectorAll('.proof-project-card-links a')].map(link => link.textContent.trim()));
+			check(cardLinks.includes('Visit Site') && cardLinks.includes('Build Notes') && !cardLinks.some(text => ['Visit site', 'Build notes'].includes(text)), `${label}: Projects card links read Visit Site and Build Notes`);
+			await load('/');
+			const home = await page.evaluate(() => ({ links: [...document.querySelectorAll('a')].map(link => link.textContent.trim()), headings: [...document.querySelectorAll('h2')].map(heading => heading.textContent.trim()) }));
+			check(home.links.includes('All Projects') && home.headings.includes('Latest Writing') && !home.links.includes('All projects'), `${label}: the homepage shows All Projects and Latest Writing`);
+			await load('/discipline-dispatch-fixture-2/');
+			const series = await page.evaluate(() => {
+				const nav = document.querySelector('.proof-series-nav');
+				return nav && [nav.getAttribute('aria-label'), [...nav.querySelectorAll('.proof-series-all a')].map(link => link.textContent.trim())];
+			});
+			check(equal(series, ['Discipline Dispatch Series', ['All Discipline Dispatch Posts (3)']]), `${label}: a Discipline Dispatch post's series links read All Discipline Dispatch Posts (3)`);
+			check(problems.length === 0, `${label}: no console errors or exceptions${problems.length ? `: ${problems.join('; ')}` : ''}`);
+			check(equal([...hosts], [base.host]), `${label}: every request goes to the disposable site`);
+			await context.close();
+		}
+	}
+	results.v251Screenshots = v251Captures;
 
 	// Smooth in-page scrolling only when the reader has not asked for reduced motion.
 	for (const reducedMotion of ['no-preference', 'reduce']) {

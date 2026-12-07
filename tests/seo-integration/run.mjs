@@ -17,10 +17,55 @@ const temp = mkdtempSync(join(tmpdir(), 'proof-seo-'));
 const evidence = process.env.PROOF_TEST_RESULTS ? resolve(process.env.PROOF_TEST_RESULTS) : join(temp, 'results');
 mkdirSync(evidence, { recursive: true });
 const historicalCommit = 'ba684c6cd37d30c2292a88916f48c3ca519f19fe';
-// 2.5.0: Proof 2.4.0, the live release. With no new setting saved, the
-// candidate must render the homepage and Projects exactly as it does.
-const releasedCommit = '5fb7cb59fea27c2a38ffaf9e6b7310fedd791b4d';
-const releasedTheme = 'proof-2-4-0';
+// 2.5.1: Proof 2.5.0, the live release. With no new setting saved, the
+// candidate must render every page it is compared on exactly as Proof 2.5.0
+// does, but for the labels 2.5.1 title-cases and the "Archive" kicker it
+// removes (see relabel() below). Before 2.5.1 the release was 2.4.0
+// (5fb7cb5).
+const releasedCommit = '708b1c481d191e33b13abc576851e34e226f2499';
+const releasedTheme = 'proof-2-5-0';
+const releasedVersion = '2.5.0';
+const candidateVersion = '2.5.1';
+// 2.5.1: every label it title-cases, before and after, as a page prints it.
+const relabels = [
+  ['All projects', 'All Projects'], ['All writing', 'All Writing'], ['Archived posts', 'Archived Posts'], ['Browse all writing', 'Browse All Writing'],
+  ['Build notes', 'Build Notes'], ['Core reading', 'Core Reading'], ['Follow links', 'Follow Links'], ['Footer menu', 'Footer Menu'],
+  ['Homepage destination links', 'Homepage Destination Links'], ['Latest writing', 'Latest Writing'], ['Life and work images', 'Life and Work Images'],
+  ['Page sections', 'Page Sections'], ['Post context', 'Post Context'], ['Post metadata', 'Post Metadata'], ['Post pages', 'Post Pages'],
+  ['Posts pagination', 'Posts Pagination'], ['Primary links', 'Primary Links'], ['Primary menu', 'Primary Menu'],
+  ['Project articles pagination', 'Project Articles Pagination'], ['Published posts', 'Published Posts'], ['Reading time', 'Reading Time'],
+  ['Reading time:', 'Reading Time:'], ['Recent posts', 'Recent Posts'], ['Search for:', 'Search For:'], ['Search results', 'Search Results'],
+  ['Skip to content', 'Skip to Content'], ['Start here', 'Start Here'], ['Start here path', 'Start Here Path'],
+  ['The latest published work', 'The Latest Published Work'], ['Topic hub', 'Topic Hub'], ['Visit site', 'Visit Site'],
+  ['Visit the microblog', 'Visit the Microblog'], ['Start with the Problem You Are Facing', 'Start With the Problem You Are Facing'],
+  ['Relapse and instability', 'Relapse and Instability'], ['Empty early recovery', 'Empty Early Recovery'], ['Broken self-trust', 'Broken Self-Trust'],
+  ['Identity collapse', 'Identity Collapse'], ['Recovery without dependency', 'Recovery Without Dependency'],
+  ['Need more structure and discipline', 'Need More Structure and Discipline'], ['Read the full about page', 'Read the Full About Page'],
+  ['Publishing platform', 'Publishing Platform'], ['Web application', 'Web Application'], ['Legacy modernization', 'Legacy Modernization'],
+  ['WordPress theme', 'WordPress Theme'], ['Source code', 'Source Code'], ['Project website', 'Project Website'],
+  ['Live application', 'Live Application'], ['Live website', 'Live Website'],
+];
+// A label is read in its new casing only where it is a whole element text, a
+// whole aria-label, or the start of either before a colon and a space, as in
+// "Build notes: Example" and aria-label="Visit site: Example". Text that only
+// contains a label, such as a sentence or a post title, is left alone.
+const relabelRules = relabels.flatMap(([before, after]) => [
+  [`>${before}<`, `>${after}<`], [`>${before}: `, `>${after}: `], [`aria-label="${before}"`, `aria-label="${after}"`], [`aria-label="${before}: `, `aria-label="${after}: `],
+].map(([from, to]) => ({ name: before, from, to })));
+// archive.php's kicker, as Proof 2.5.0 prints it, on its own line.
+const archiveKicker = '\t\t<p class="proof-kicker">Archive</p>\n';
+function relabel(html, seen) {
+  let out = html;
+  for (const { name, from, to } of relabelRules) {
+    if (out.includes(from)) { out = out.replaceAll(from, to); seen?.add(name); }
+  }
+  // The series navigation: its name, "{series} series", and its All link,
+  // "All {series} posts ({count})".
+  out = out.replace(/(<nav class="proof-series-nav" aria-label="[^"]*) series">/g, (match, start) => { seen?.add('%s series'); return `${start} Series">`; })
+    .replace(/(<a class="proof-item-link" href="[^"]*">All [^<]*) posts (\(\d+\)<\/a>)/g, (match, start, count) => { seen?.add('All %1$s posts (%2$s)'); return `${start} Posts ${count}`; });
+  if (out.includes(archiveKicker)) { out = out.replaceAll(archiveKicker, ''); seen?.add('Archive kicker'); }
+  return out;
+}
 // Both stacks are byte-for-byte pinned; 'current' matches live WordPress/TSF
 // versions as checked on November 16, 2026. 'legacy' preserves prior evidence.
 const stacks = {
@@ -207,32 +252,46 @@ try {
     // 2.0.23. The extra pages are not posts, so later archive membership is unaffected.
     data = await fixture(server, 'proof_seo_fixture_add_pages');
     const savedHtml = label => readFileSync(join(evidence, `${label}.html`), 'utf8');
-    // 2.5.0: each route rendered by the candidate, then by Proof 2.4.0 from the
-    // same database, must be the same bytes. Only Proof 2.4.0's theme folder
-    // and version, in its asset URLs and body class, are read as the
-    // candidate's. Two things that differ on their own are set aside in both:
-    // The SEO Framework's timing comment, new on every request, and the file
-    // time after the theme version in asset URLs (functions.php adds it; Proof
-    // 2.4.0's files carry their commit's time).
+    // 2.5.1: each route rendered by the candidate, then by Proof 2.5.0 from the
+    // same database, must be the same bytes, but for what 2.5.1 changes on
+    // purpose: Proof 2.5.0's page is relabeled (see relabel() above). Only
+    // Proof 2.5.0's theme folder and version, in its asset URLs and body class,
+    // are read as the candidate's. Two things that differ on their own are set
+    // aside in both: The SEO Framework's timing comment, new on every request,
+    // and the file time after the theme version in asset URLs (functions.php
+    // adds it; Proof 2.5.0's files carry their commit's time). The candidate's
+    // own page must already be in its final casing: relabeling it changes
+    // nothing.
     const untimed = html => html.replace(/(<!-- \/ The SEO Framework by [^|]*\| )[0-9.]+ms meta \| [0-9.]+ms boot -->/g, '$1…ms meta | …ms boot -->')
       .replace(/(\/themes\/proof\/[^"'\s]*?ver=[0-9.]+)-[0-9]+(?=["'&\s])/g, '$1-…');
-    const asCandidate = html => untimed(html.replaceAll(`/themes/${releasedTheme}/`, '/themes/proof/').replaceAll(`wp-theme-${releasedTheme}`, 'wp-theme-proof')
-      .replace(/(\/themes\/proof\/[^"'\s]*?ver=)2\.4\.0\b/g, (match, url) => `${url}2.5.0`));
+    const releaseVersion = new RegExp(`(\\/themes\\/proof\\/[^"'\\s]*?ver=)${releasedVersion.replaceAll('.', '\\.')}\\b`, 'g');
+    const asCandidate = (html, seen) => relabel(untimed(html.replaceAll(`/themes/${releasedTheme}/`, '/themes/proof/').replaceAll(`wp-theme-${releasedTheme}`, 'wp-theme-proof')
+      .replace(releaseVersion, (match, url) => `${url}${candidateVersion}`)), seen);
+    const relabeled = new Set();
     const matchesRelease = async (state, routes) => {
-      for (const [route, label] of routes) same((await request(server, route, `${label}-${state}`)).status, 200, `${state}, candidate: ${route} HTTP 200`);
-      same(await fixture(server, 'proof_seo_fixture_use_theme', [`'${releasedTheme}'`]), { stylesheet: releasedTheme, version: '2.4.0' }, `${state}: Proof 2.4.0 active, with the same settings`);
-      for (const [route, label] of routes) same((await request(server, route, `${label}-${state}-2.4.0`)).status, 200, `${state}, Proof 2.4.0: ${route} HTTP 200`);
-      same(await fixture(server, 'proof_seo_fixture_use_theme', [`'proof'`]), { stylesheet: 'proof', version: '2.5.0' }, `${state}: the candidate active again`);
+      const seen = new Set();
+      for (const [route, label, status = 200] of routes) same((await request(server, route, `${label}-${state}`)).status, status, `${state}, candidate: ${route} HTTP ${status}`);
+      same(await fixture(server, 'proof_seo_fixture_use_theme', [`'${releasedTheme}'`]), { stylesheet: releasedTheme, version: releasedVersion }, `${state}: Proof ${releasedVersion} active, with the same settings`);
+      for (const [route, label, status = 200] of routes) same((await request(server, route, `${label}-${state}-${releasedVersion}`)).status, status, `${state}, Proof ${releasedVersion}: ${route} HTTP ${status}`);
+      same(await fixture(server, 'proof_seo_fixture_use_theme', [`'proof'`]), { stylesheet: 'proof', version: candidateVersion }, `${state}: the candidate active again`);
       for (const [route, label] of routes) {
-        const candidate = untimed(savedHtml(`${label}-${state}`)), release = savedHtml(`${label}-${state}-2.4.0`), expected = asCandidate(release);
+        const candidate = untimed(savedHtml(`${label}-${state}`)), release = savedHtml(`${label}-${state}-${releasedVersion}`), expected = asCandidate(release, seen);
         let at = 0;
         while (at < candidate.length && candidate[at] === expected[at]) at++;
         check(release.includes(`/themes/${releasedTheme}/`) && !candidate.includes(releasedTheme), `${state}: ${route} came from each theme in turn`);
-        check(candidate === expected, `${state}: ${route} is Proof 2.4.0's page byte for byte, but for the theme folder, version and times${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
+        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times and the 2.5.1 labels${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
+        check(relabel(candidate) === candidate, `${state}: ${route} prints every 2.5.1 label in its new casing, and no archive kicker`);
       }
-      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof 2.4.0 (${releasedCommit.slice(0, 7)}).`);
+      seen.forEach(name => relabeled.add(name));
+      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for these 2.5.1 labels: ${[...seen].sort().join(', ') || 'none'}.`);
+      return seen;
     };
-    await matchesRelease('seeded', [['/', 'home-release'], ['/projects/', 'projects-release']]);
+    // 2.5.1: before any card is saved the homepage shows the default hero
+    // button, Visit the Microblog, and The Work its default problem routes.
+    const seeded = await matchesRelease('seeded', [['/', 'home-release'], ['/projects/', 'projects-release'], ['/the-work/', 'the-work-release'], ['/unrelated-note/', 'article-release'], ['/category/notes/', 'notes-category-release']]);
+    for (const name of ['Skip to content', 'Primary menu', 'Search for:', 'Primary links', 'Visit the microblog', 'Start here', 'Project articles pagination', 'Start with the Problem You Are Facing', 'Relapse and instability', 'Need more structure and discipline', 'Post context', 'Post metadata', 'Reading time', 'Reading time:']) {
+      check(seeded.has(name), `seeded: Proof ${releasedVersion} printed "${name}", which the candidate title-cases`);
+    }
     // The Work's Recent Published Work list (newest non-Projects posts) is not paginated.
     for (const [route, label] of [['/the-work/', 'the-work'], ['/work-template-fixture/', 'work-template']]) {
       valid(await request(server, route, label), [...data.notes, data.feature], 'WebPage');
@@ -309,14 +368,14 @@ try {
       + `\t\t<a class="proof-button proof-button-primary" href="${site('/resume/')}">View Résumé</a>\n\t\t<a href="${site('/work-with-jim/')}">Work With Jim</a>\n\t\t<a href="${site('/contact-jim-lunsford/')}">Contact</a>\n\t</div>\n</section>\n`;
     const cardLinks = html => [...html.matchAll(/<a href="([^"]*)" aria-label="([^"]*)">([^<]*)<\/a>/g)].map(([, href, name, text]) => [text, href, name]);
     const fixtureLinks = [
-      [['Visit site', 'https://webapp.example/', 'Visit site: Fixture Web Application'], ['Source', 'https://github.com/proof-fixture/web-application', 'Source: Fixture Web Application']],
+      [['Visit Site', 'https://webapp.example/', 'Visit Site: Fixture Web Application'], ['Source', 'https://github.com/proof-fixture/web-application', 'Source: Fixture Web Application']],
       [['Source', 'https://github.com/proof-fixture/browser-game', 'Source: Fixture Browser Game']],
       [],
       [['Plugin page', 'https://plugin.example/', 'Plugin page: Fixture WordPress Plugin'], ['Source', 'https://github.com/proof-fixture/wordpress-plugin', 'Source: Fixture WordPress Plugin']],
     ];
     same((await request(server, '/', 'home-build-write')).status, 200, 'Build / Write homepage: HTTP 200');
     const homeHtml = savedHtml('home-build-write');
-    const heroActions = homeHtml.match(/<div class="proof-identity-actions proof-identity-hero-actions" aria-label="Primary links">([\s\S]*?)<\/div>/)?.[1] ?? '';
+    const heroActions = homeHtml.match(/<div class="proof-identity-actions proof-identity-hero-actions" aria-label="Primary Links">([\s\S]*?)<\/div>/)?.[1] ?? '';
     same([...heroActions.matchAll(/<a\b[^>]*>[^<]*<\/a>/g)].map(([tag]) => tag), [
       `<a class="proof-button proof-button-primary" href="${site('/projects/')}">See What I Build</a>`,
       `<a class="proof-button proof-button-primary" href="${site('/the-work/')}">Read What I Write</a>`,
@@ -338,7 +397,7 @@ try {
     same([...buildWriteHtml.matchAll(/<h3 class="proof-identity-latest-title proof-item-title"><a class="proof-identity-latest-link proof-item-link" href="([^"]*)">/g)].map(([, href]) => href), buildWrite.posts, 'Build / Write: the three newest posts, newest first');
     same([...buildWriteHtml.matchAll(/<li class="proof-identity-latest-item proof-item proof-item--list proof-item--destination">([\s\S]*?)<\/li>/g)].map(([, item]) => (item.match(/<a\b/g) || []).length), [1, 1, 1], 'Build / Write: each Latest Writing row has one link');
     same([...buildWriteHtml.matchAll(/<p class="proof-identity-build-write-more"><a href="([^"]*)">([^<]*)<\/a><\/p>/g)].map(([, href, text]) => [text, href]),
-      [['All projects', site('/projects/')], ['All writing', site('/the-work/')]], 'Build / Write: All projects and All writing links');
+      [['All Projects', site('/projects/')], ['All Writing', site('/the-work/')]], 'Build / Write: All Projects and All Writing links');
     check(homeHtml.includes(openToWork('proof-identity-section proof-identity-opportunities', 'proof-identity-section-heading', 'proof-identity-opportunities-title')), 'Homepage: Open to Work markup exactly as in 2.1.0, but for the 2.4.0 second paragraph');
     check(!homeHtml.includes('speaking, training') && !homeHtml.includes('recovery or rebuilding conversations'), 'Homepage: Open to Work no longer offers speaking, training, or recovery or rebuilding conversations');
     for (const rule of ['.proof-identity-actions.proof-identity-hero-actions{display:grid;', '.proof-identity-build-write{display:grid;', '@media (max-width:880px){.proof-identity-build-write{grid-auto-flow:row;}}', '@media (max-width:640px){.proof-identity-actions.proof-identity-hero-actions{grid-auto-flow:row;}}']) {
@@ -357,27 +416,27 @@ try {
     same((await request(server, '/projects/page/2/', 'projects-build-write-page-2')).status, 200, 'Build / Write Projects page two: HTTP 200');
     check(!savedHtml('projects-build-write-page-2').includes('proof-project-open-to-work') && !/class="proof-project-card[ "]/.test(savedHtml('projects-build-write-page-2')), 'Projects page two: no cards and no Open to Work');
 
-    // 2.4.0: a status line under each card title, a Build notes link after the
-    // card's other links when its tag has a published post, Build notes
+    // 2.4.0: a status line under each card title, a Build Notes link after the
+    // card's other links when its tag has a published post, Build Notes
     // archives, Open to Work's settings, and the résumé's Writing link.
     const notes = await fixture(server, 'proof_seo_fixture_build_notes');
-    same(notes.status, 'PASS', 'Build notes: real WordPress settings, tags, post statuses, links, status lines, Open to Work and résumé');
-    check(notes.checks >= 60, 'Build notes: exercises the settings, every post status, the links, status lines, archive cards and Open to Work');
-    console.log(`PASS: ${notes.checks} real WordPress Build notes, status line, Open to Work and résumé checks.`);
-    const notesLink = ['Build notes', notes.tags['proof-build-notes'], 'Build notes: Fixture Web Application'];
+    same(notes.status, 'PASS', 'Build Notes: real WordPress settings, tags, post statuses, links, status lines, Open to Work and résumé');
+    check(notes.checks >= 60, 'Build Notes: exercises the settings, every post status, the links, status lines, archive cards and Open to Work');
+    console.log(`PASS: ${notes.checks} real WordPress Build Notes, status line, Open to Work and résumé checks.`);
+    const notesLink = ['Build Notes', notes.tags['proof-build-notes'], 'Build Notes: Fixture Web Application'];
     const statusLine = html => html.match(/<p class="proof-project-card-status">([^<]*)<\/p>/)?.[1] ?? null;
-    same((await request(server, '/projects/', 'projects-build-notes')).status, 200, 'Build notes Projects page: HTTP 200');
+    same((await request(server, '/projects/', 'projects-build-notes')).status, 200, 'Build Notes Projects page: HTTP 200');
     const notesCards = [...savedHtml('projects-build-notes').matchAll(/<article class="proof-project-card proof-item proof-item--card proof-item--links">([\s\S]*?)<\/article>/g)].map(([, card]) => card);
     same(notesCards.map(card => [card.match(/<h3 class="proof-item-title">([^<]*)<\/h3>/)?.[1], statusLine(card), cardLinks(card)]), [
       ['Fixture Web Application', 'v0.8.2 · November 2026', [...fixtureLinks[0], notesLink]],
       ['Fixture Browser Game', null, fixtureLinks[1]],
       ['Fixture Recovery Notes', null, fixtureLinks[2]],
       ['Fixture WordPress Plugin', 'Plugin directory · 1.2.0', fixtureLinks[3]],
-    ], 'Projects: Build notes third, only where its tag has a published post; a status line only where one is saved');
+    ], 'Projects: Build Notes third, only where its tag has a published post; a status line only where one is saved');
     check(/<h3 class="proof-item-title">Fixture Web Application<\/h3>\s*<p class="proof-project-card-status">v0\.8\.2 · November 2026<\/p>\s*<div class="proof-project-card-description proof-item-description">/.test(notesCards[0])
       && /<h3 class="proof-item-title">Fixture Browser Game<\/h3>\s*<div class="proof-project-card-description proof-item-description">/.test(notesCards[1])
       && notesCards.every(card => (card.match(/<p class="proof-project-card-links">/g) || []).length <= 1 && (card.match(/class="proof-project-card-status"/g) || []).length <= 1), 'Projects: the status line right under the card title, and the card markup otherwise unchanged');
-    same((await request(server, '/', 'home-build-notes')).status, 200, 'Build notes homepage: HTTP 200');
+    same((await request(server, '/', 'home-build-notes')).status, 200, 'Build Notes homepage: HTTP 200');
     const notesItems = [...savedHtml('home-build-notes').matchAll(/<li class="proof-identity-project-item proof-item proof-item--list proof-item--links">([\s\S]*?)<\/li>/g)].map(([, item]) => item);
     same(notesItems.map(item => [item.match(/<h3 class="proof-identity-project-title proof-item-title">([^<]*)<\/h3>/)?.[1], statusLine(item), cardLinks(item)]), [
       ['Fixture Web Application', 'v0.8.2 · November 2026', [...fixtureLinks[0], notesLink]],
@@ -386,31 +445,31 @@ try {
     ], 'What I’m Building: the same links and status lines as Projects');
     check(/<h3 class="proof-identity-project-title proof-item-title">Fixture Web Application<\/h3>\s*<p class="proof-project-card-status">v0\.8\.2 · November 2026<\/p>\s*<p class="proof-identity-project-description proof-item-description">/.test(notesItems[0]), 'What I’m Building: the status line right under the card title');
     check(inlineCss('home-build-notes').includes('.proof-project-card-status{margin:0;color:var(--proof-muted,#646464);font-size:.8125rem;line-height:1.45;}'), 'Homepage critical CSS: the status line style');
-    const notesHrefs = ['projects-build-notes', 'home-build-notes'].flatMap(label => [...savedHtml(label).matchAll(/<a href="([^"]*)" aria-label="Build notes: [^"]*">Build notes<\/a>/g)].map(([, href]) => href));
-    same([...new Set(notesHrefs)], [notes.tags['proof-build-notes']], 'Every Build notes link leads to the one notes tag with published posts');
-    // The Build notes archive, an empty notes tag, a missing one, and an ordinary tag.
+    const notesHrefs = ['projects-build-notes', 'home-build-notes'].flatMap(label => [...savedHtml(label).matchAll(/<a href="([^"]*)" aria-label="Build Notes: [^"]*">Build Notes<\/a>/g)].map(([, href]) => href));
+    same([...new Set(notesHrefs)], [notes.tags['proof-build-notes']], 'Every Build Notes link leads to the one notes tag with published posts');
+    // The Build Notes archive, an empty notes tag, a missing one, and an ordinary tag.
     const archiveHeader = label => savedHtml(label).match(/<header class="proof-section-heading proof-block">([\s\S]*?)<\/header>/)?.[1] ?? '';
     const archiveLinks = label => [...archiveHeader(label).matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map(([, href, text]) => [text, href]);
     const archiveItems = label => [...savedHtml(label).matchAll(/<article id="post-(\d+)" class="([^"]*)">/g)].map(([, id, classes]) => [Number(id), classes.split(' ').filter(name => name.startsWith('proof-item'))]);
     const configured = await request(server, new URL(notes.tags['proof-build-notes']).pathname, 'build-notes-archive');
-    same(configured.status, 200, 'Build notes archive: HTTP 200');
-    same(configured.ids, notes.archive['proof-build-notes'], 'Build notes archive: its three published posts, newest first, nothing unpublished');
-    same(archiveItems('build-notes-archive'), notes.archive['proof-build-notes'].map(id => [id, ['proof-item', 'proof-item--card', 'proof-item--destination']]), 'Build notes archive: the shared single-destination item');
-    check(archiveHeader('build-notes-archive').includes('<h1 class="proof-page-title">Build notes: Fixture Web Application</h1>'), 'Build notes archive: titled Build notes and the card title');
-    same(archiveLinks('build-notes-archive'), [['All projects', site('/projects/')]], 'Build notes archive: a link back to Projects');
+    same(configured.status, 200, 'Build Notes archive: HTTP 200');
+    same(configured.ids, notes.archive['proof-build-notes'], 'Build Notes archive: its three published posts, newest first, nothing unpublished');
+    same(archiveItems('build-notes-archive'), notes.archive['proof-build-notes'].map(id => [id, ['proof-item', 'proof-item--card', 'proof-item--destination']]), 'Build Notes archive: the shared single-destination item');
+    check(archiveHeader('build-notes-archive').includes('<h1 class="proof-page-title">Build Notes: Fixture Web Application</h1>'), 'Build Notes archive: titled Build Notes and the card title');
+    same(archiveLinks('build-notes-archive'), [['All Projects', site('/projects/')]], 'Build Notes archive: a link back to Projects');
     const emptyNotes = await request(server, new URL(notes.tags['proof-empty-notes']).pathname, 'build-notes-empty-archive');
     same([emptyNotes.status, emptyNotes.ids], [200, []], 'A notes tag without published posts: HTTP 200 and no posts, so no card links to it');
-    check(archiveHeader('build-notes-empty-archive').includes('<h1 class="proof-page-title">Build notes: Fixture Browser Game</h1>') && savedHtml('build-notes-empty-archive').includes('<p>Nothing found.</p>'), 'A notes tag without published posts is still titled as its card’s Build notes');
+    check(archiveHeader('build-notes-empty-archive').includes('<h1 class="proof-page-title">Build Notes: Fixture Browser Game</h1>') && savedHtml('build-notes-empty-archive').includes('<p>Nothing found.</p>'), 'A notes tag without published posts is still titled as its card’s Build Notes');
     same((await request(server, '/tag/proof-missing-notes/', 'build-notes-missing-archive')).status, 404, 'A notes tag that does not exist: HTTP 404, and no card links to it');
     const ordinary = await request(server, new URL(notes.tags['proof-ordinary-tag']).pathname, 'ordinary-tag-archive');
     same([ordinary.status, ordinary.ids], [200, notes.archive['proof-ordinary-tag']], 'Ordinary tag archive: HTTP 200 and its post');
-    check(archiveHeader('ordinary-tag-archive').includes('<h1 class="proof-page-title">Proof ordinary tag</h1>') && !archiveHeader('ordinary-tag-archive').includes('Build notes'), 'Ordinary tag archive: titled with the tag name');
+    check(archiveHeader('ordinary-tag-archive').includes('<h1 class="proof-page-title">Proof ordinary tag</h1>') && !/Build Notes/i.test(archiveHeader('ordinary-tag-archive')), 'Ordinary tag archive: titled with the tag name');
     same(archiveLinks('ordinary-tag-archive'), [], 'Ordinary tag archive: no Projects link');
     // The document title stays The SEO Framework's, as on every tag archive.
-    same(configured.titles, ordinary.titles.map(title => title.replace('Proof ordinary tag', 'Proof build notes')), 'Build notes archive: the document title is left to The SEO Framework, like any tag archive');
+    same(configured.titles, ordinary.titles.map(title => title.replace('Proof ordinary tag', 'Proof build notes')), 'Build Notes archive: the document title is left to The SEO Framework, like any tag archive');
     console.log(`BUILD NOTES DOCUMENT TITLE (The SEO Framework's, unchanged): ${configured.titles.join(' | ')}`);
     same((await request(server, '/category/notes/', 'notes-category-build-notes')).status, 200, 'A category saved as a notes tag: HTTP 200');
-    check(/<h1 class="proof-page-title">\s*Notes\s*<\/h1>/.test(savedHtml('notes-category-build-notes')) && !savedHtml('notes-category-build-notes').includes('Build notes:') && !savedHtml('notes-category-build-notes').includes('proof-build-notes-links'), 'A category whose slug is saved as a notes tag keeps its title');
+    check(/<h1 class="proof-page-title">\s*Notes\s*<\/h1>/.test(savedHtml('notes-category-build-notes')) && !/Build Notes:/i.test(savedHtml('notes-category-build-notes')) && !savedHtml('notes-category-build-notes').includes('proof-build-notes-links'), 'A category whose slug is saved as a notes tag keeps its title');
     // Open to Work's saved copy, on the homepage and Projects page one.
     for (const [state, title, paragraphs] of [
       ['saved', 'Available for Work', ['First saved paragraph.', 'Second saved paragraph.']],
@@ -430,10 +489,23 @@ try {
     same([...resumeActions.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map(([, href, text]) => [text, href]),
       [['Contact', site('/contact-jim-lunsford/')], ['GitHub', 'https://github.com/jimlunsford'], ['Projects', site('/projects/')], ['Writing', site('/the-work/')]], 'Résumé header: Contact, GitHub, Projects, then Writing, which leads to The Work');
     // 2.5.0: with four cards in use, as on the live site, statuses, links and
-    // Build notes, and no new setting saved, the homepage, Projects and the
-    // Build notes archive are Proof 2.4.0's pages.
+    // Build Notes, and no new setting saved, the homepage, Projects and the
+    // Build Notes archive are Proof 2.4.0's pages. Since 2.5.1 they, the
+    // résumé and the other tag archives are Proof 2.5.0's, relabeled.
     const notesArchive = new URL(notes.tags['proof-build-notes']).pathname;
-    await matchesRelease('four-cards', [['/', 'home-release'], ['/projects/', 'projects-release'], [notesArchive, 'build-notes-release']]);
+    const fourCards = await matchesRelease('four-cards', [['/', 'home-release'], ['/projects/', 'projects-release'], [notesArchive, 'build-notes-release'],
+      [new URL(notes.tags['proof-empty-notes']).pathname, 'build-notes-empty-release'], [new URL(notes.tags['proof-ordinary-tag']).pathname, 'ordinary-tag-release'], ['/resume/', 'resume-release']]);
+    for (const name of ['Visit site', 'Build notes', 'All projects', 'All writing', 'Archive kicker', 'Archived posts', 'Publishing platform', 'Source code', 'Live application']) {
+      check(fourCards.has(name), `four-cards: Proof ${releasedVersion} printed "${name}", which the candidate title-cases or removes`);
+    }
+    // 2.5.1: no archive has a kicker. Each tag archive's header starts with its
+    // title, as a category archive's does.
+    for (const label of ['build-notes-release-four-cards', 'build-notes-empty-release-four-cards', 'ordinary-tag-release-four-cards']) {
+      check(/<header class="proof-section-heading proof-block">\n\t\t<h1 class="proof-page-title">/.test(savedHtml(label)) && !archiveHeader(label).includes('proof-kicker') && !/>\s*Archive\s*</.test(archiveHeader(label)), `${label}: no "Archive" kicker; the header starts with the title`);
+      check(savedHtml(`${label}-${releasedVersion}`).includes(archiveKicker), `${label}: Proof ${releasedVersion} printed the kicker there`);
+    }
+    check(archiveHeader('build-notes-release-four-cards').includes('<h1 class="proof-page-title">Build Notes: Fixture Web Application</h1>') && archiveLinks('build-notes-release-four-cards').length === 1 && archiveLinks('build-notes-release-four-cards')[0][0] === 'All Projects', 'Build Notes archive: titled Build Notes: Fixture Web Application, with All Projects');
+    check(savedHtml('build-notes-release-four-cards').includes('<h2 class="screen-reader-text">Archived Posts</h2>'), 'Build Notes archive: the post list keeps its screen-reader heading, Archived Posts');
 
     // 2.5.0: the fifth card and each card's Position, over HTTP on Projects
     // and the homepage, for every kind of order.
@@ -441,7 +513,7 @@ try {
     same(order.status, 'PASS', 'Card order: real WordPress settings, Customizer saves, sanitize_callbacks and the filled fifth card');
     check(order.checks >= 100, 'Card order: exercises every card\'s settings and controls, every sanitize_callback, both Customizer saves and the fifth card');
     console.log(`PASS: ${order.checks} real WordPress fifth card and Position checks. Core functions named directly as a sanitize_callback: ${Object.entries(order.direct).map(([name, count]) => `${name}() (${count} parameter${count === 1 ? '' : 's'})`).join(', ')}.`);
-    const fifthLinks = [['Visit site', 'https://fifth.example/', 'Visit site: Fixture Fifth Project'], ['Source', 'https://github.com/proof-fixture/fifth-project', 'Source: Fixture Fifth Project'], ['Build notes', order.tag, 'Build notes: Fixture Fifth Project']];
+    const fifthLinks = [['Visit Site', 'https://fifth.example/', 'Visit Site: Fixture Fifth Project'], ['Source', 'https://github.com/proof-fixture/fifth-project', 'Source: Fixture Fifth Project'], ['Build Notes', order.tag, 'Build Notes: Fixture Fifth Project']];
     const everyCard = {
       bonumark_stream: ['Fixture Web Application', 'v0.8.2 · November 2026', [...fixtureLinks[0], notesLink]],
       carceris: ['Fixture Browser Game', null, fixtureLinks[1]],
@@ -473,16 +545,16 @@ try {
     same((await request(server, '/', 'home-fifth-first')).status, 200, 'Fifth card first: homepage HTTP 200');
     check(/<div class="proof-project-grid">\s*<article class="proof-project-card proof-item proof-item--card proof-item--links">\s*<h3 class="proof-item-title">Fixture Fifth Project<\/h3>\s*<p class="proof-project-card-status">v0\.1\.0 · December 2026<\/p>\s*<div class="proof-project-card-description proof-item-description">\s*<p>A synthetic fifth project, new in 2\.5\.0, with every field filled in\.<\/p>\s*<\/div>\s*<p class="proof-project-card-links">/.test(savedHtml('projects-fifth-first')), 'Projects: the fifth card leads the grid as a shared card: title, status line, full description, link row');
     check(/<ul class="proof-identity-project-list proof-item-list">\s*<li class="proof-identity-project-item proof-item proof-item--list proof-item--links">\s*<h3 class="proof-identity-project-title proof-item-title">Fixture Fifth Project<\/h3>\s*<p class="proof-project-card-status">v0\.1\.0 · December 2026<\/p>\s*<p class="proof-identity-project-description proof-item-description">A synthetic fifth project, new in 2\.5\.0, with every field filled in\.<\/p>\s*<p class="proof-project-card-links">/.test(savedHtml('home-fifth-first')), 'What I’m Building: the fifth card leads the column with its status line, summary and link row');
-    // The fifth card's Build notes archive: its tag's posts, titled for the card, with a link to Projects.
+    // The fifth card's Build Notes archive: its tag's posts, titled for the card, with a link to Projects.
     const fifthNotes = await request(server, new URL(order.tag).pathname, 'build-notes-fifth-archive');
-    same([fifthNotes.status, fifthNotes.ids], [200, order.posts], 'Fifth card Build notes archive: HTTP 200 and the two tagged posts, newest first');
-    check(archiveHeader('build-notes-fifth-archive').includes('<h1 class="proof-page-title">Build notes: Fixture Fifth Project</h1>'), 'Fifth card Build notes archive: titled Build notes: Fixture Fifth Project');
-    same(archiveLinks('build-notes-fifth-archive'), [['All projects', site('/projects/')]], 'Fifth card Build notes archive: a link back to Projects');
+    same([fifthNotes.status, fifthNotes.ids], [200, order.posts], 'Fifth card Build Notes archive: HTTP 200 and the two tagged posts, newest first');
+    check(archiveHeader('build-notes-fifth-archive').includes('<h1 class="proof-page-title">Build Notes: Fixture Fifth Project</h1>'), 'Fifth card Build Notes archive: titled Build Notes: Fixture Fifth Project');
+    same(archiveLinks('build-notes-fifth-archive'), [['All Projects', site('/projects/')]], 'Fifth card Build Notes archive: a link back to Projects');
     same((await fixture(server, 'proof_seo_fixture_card_order_cleanup')).status, 'PASS', 'Card order: the fifth card, every position and the fifth notes tag removed');
-    // With them removed, the pages are Proof 2.4.0's again.
+    // With them removed, the pages are Proof 2.5.0's again, relabeled.
     await matchesRelease('positions-removed', [['/', 'home-release'], ['/projects/', 'projects-release']]);
 
-    same((await fixture(server, 'proof_seo_fixture_build_notes_cleanup')).status, 'PASS', 'Build notes: fixture posts, tags, résumé page and settings removed');
+    same((await fixture(server, 'proof_seo_fixture_build_notes_cleanup')).status, 'PASS', 'Build Notes: fixture posts, tags, résumé page and settings removed');
     same((await fixture(server, 'proof_seo_fixture_build_write_cleanup')).status, 'PASS', 'Build / Write: fixture posts removed and settings restored');
 
     // A search without results offers the 404 page's search form and recovery routes.
@@ -587,7 +659,7 @@ try {
     check(resumeFeed.checks >= 20, 'Resume feed exercises filtering, replacement, excerpts, and empty results');
     console.log(`PASS: ${resumeFeed.checks} real WordPress resume feed checks.`);
 
-    // 2.1.0: The Work's "Browse all writing" index. Its categories are added last
+    // 2.1.0: The Work's "Browse All Writing" index. Its categories are added last
     // so no earlier listing or archive above changes.
     const writing = await fixture(server, 'proof_seo_fixture_add_writing_categories');
     const writingIndex = await fixture(server, 'proof_seo_fixture_writing_index');
@@ -604,7 +676,7 @@ try {
       const section = html.match(/<section class="proof-work-browse proof-block">([\s\S]*?)<\/section>/)?.[1] ?? '';
       const cards = [...section.matchAll(/<article class="proof-route-card proof-work-browse-card proof-item proof-item--card proof-item--destination">\s*<h3 class="proof-item-title"><a class="proof-item-link" href="([^"]*)">([^<]*)<\/a><\/h3>\s*<p class="proof-work-browse-count proof-item-meta">([^<]*)<\/p>\s*(?:<p class="proof-item-description">([^<]*)<\/p>\s*)?<\/article>/g)]
         .map(([, href, name, count, description]) => ({ href, name, count, description: description ?? '' }));
-      same((section.match(/<h2>Browse all writing<\/h2>/g) || []).length, 1, `${label}: one Browse all writing heading`);
+      same((section.match(/<h2>Browse All Writing<\/h2>/g) || []).length, 1, `${label}: one Browse All Writing heading`);
       same((section.match(/<article\b/g) || []).length, cards.length, `${label}: every card has a linked h3 name and a count`);
       same(cards.map(card => [card.name, card.count]), expectedIndex, `${label}: categories with published posts, most first, then by name`);
       same(cards.map(card => card.href), expectedIndex.map(([name]) => writing.links[name]), `${label}: category archive links`);
@@ -645,7 +717,7 @@ try {
     });
     const seriesAll = (name, slug, count) => ({
       kind: 'proof-series-all proof-item proof-item--list proof-item--destination', label: null,
-      links: [{ class: 'proof-item-link', href: series.archives[slug], text: `All ${name} posts (${count})` }], anchors: 1,
+      links: [{ class: 'proof-item-link', href: series.archives[slug], text: `All ${name} Posts (${count})` }], anchors: 1,
     });
     const rs = ['Recovery Standards', 'recovery-standards', 8];
     const seriesCases = [
@@ -664,7 +736,7 @@ try {
       same((await request(server, new URL(series.posts[key].url).pathname, label)).status, 200, `${label}: HTTP 200`);
       const nav = seriesNav(label);
       if (!rows) { same(nav, null, `${label}: no series navigation outside a series`); continue; }
-      same(nav, { name: `${seriesName} series`, rows }, `${label}: ${seriesName} series rows, one link each, labeled and in order`);
+      same(nav, { name: `${seriesName} Series`, rows }, `${label}: ${seriesName} Series rows, one link each, labeled and in order`);
       const html = savedHtml(label);
       const at = ['<div class="proof-entry-content">', '<nav class="proof-series-nav"', '<section class="proof-post-footer-block proof-about-writing">'].map(marker => html.indexOf(marker));
       check(at[0] > 0 && at[0] < at[1] && at[1] < at[2] && /<\/div>\s*<nav class="proof-series-nav"/.test(html), `${label}: after the post content, before About This Writing`);
@@ -680,10 +752,50 @@ try {
       same((await fixture(server, 'proof_seo_fixture_series_setting', [JSON.stringify(value)])).slugs, slugs, `Series setting ${JSON.stringify(value)}: series slugs`);
       const label = `series-setting-${value === null ? 'default' : value || 'empty'}`;
       await request(server, new URL(series.posts.b.url).pathname, label);
-      same(seriesNav(label)?.name ?? null, value === null ? 'Recovery Standards series' : null, `${label}: Recovery Standards post ${value === null ? 'shows' : 'hides'} its series block`);
+      same(seriesNav(label)?.name ?? null, value === null ? 'Recovery Standards Series' : null, `${label}: Recovery Standards post ${value === null ? 'shows' : 'hides'} its series block`);
       await request(server, new URL(series.posts.two.url).pathname, `${label}-two`);
-      same(seriesNav(`${label}-two`)?.name ?? null, value === '' ? null : 'Discipline Dispatch series', `${label}: post in both series ${value === '' ? 'hides' : 'shows'} Discipline Dispatch`);
+      same(seriesNav(`${label}-two`)?.name ?? null, value === '' ? null : 'Discipline Dispatch Series', `${label}: post in both series ${value === '' ? 'hides' : 'shows'} Discipline Dispatch`);
     }
+
+    // 2.5.1: the rest of the labels it title-cases, where a page prints them: a
+    // Topic Hub page, and an ordinary page and a post, each in two pages; a
+    // series post and the Discipline Dispatch archive; a paginated category
+    // archive; The Work with its writing index; Projects; the homepage;
+    // searches with and without results; and the 404 page. Each is Proof
+    // 2.5.0's page, relabeled, and then the labels Jim checks live are read
+    // from the candidate's pages.
+    const labelPages = await fixture(server, 'proof_seo_fixture_labels');
+    same(labelPages.status, 'PASS', '2.5.1 label pages: a Topic Hub page, a page and a post in two pages, and Discipline Dispatch\'s Start Here post');
+    const pathOf = url => new URL(url).pathname;
+    const labels = await matchesRelease('labels', [
+      [pathOf(labelPages.urls.hub), 'topic-hub-release'], [`${pathOf(labelPages.urls.hub)}2/`, 'topic-hub-page-2-release'], [pathOf(labelPages.urls.page), 'paged-page-release'],
+      [pathOf(labelPages.urls.post), 'paged-post-release'], [pathOf(series.posts.b.url), 'series-post-release'], [pathOf(series.archives['discipline-dispatch']), 'series-archive-release'],
+      [law, 'law-paged-release'], ['/the-work/', 'the-work-release'], ['/projects/', 'projects-release'], ['/', 'home-release'], ['/?s=fixture', 'search-release'],
+      ['/?s=proof-no-match-fixture', 'search-no-results-release'], ['/proof-missing-fixture/', 'not-found-release', 404],
+    ]);
+    for (const name of ['Topic hub', 'Start here path', 'Core reading', 'Page sections', 'Post pages', '%s series', 'All %1$s posts (%2$s)', 'Posts pagination', 'Search results', 'Browse all writing', 'Start here', 'Skip to content', 'Primary menu', 'Search for:']) {
+      check(labels.has(name), `labels: Proof ${releasedVersion} printed "${name}", which the candidate title-cases`);
+    }
+    const hubHtml = savedHtml('topic-hub-release-labels');
+    check(hubHtml.includes('<p class="proof-kicker">Topic Hub</p>') && hubHtml.includes('<p class="proof-kicker">Start Here Path</p>') && hubHtml.includes('<h2>Core Reading</h2>') && hubHtml.includes('<nav class="proof-page-links" aria-label="Page Sections">'), 'Topic Hub page: Topic Hub, Start Here Path, Core Reading and Page Sections');
+    check(savedHtml('paged-page-release-labels').includes('<nav class="proof-page-links" aria-label="Page Sections">'), 'A page in two pages: Page Sections');
+    const pagedPost = savedHtml('paged-post-release-labels');
+    check(pagedPost.includes('<nav class="proof-page-links" aria-label="Post Pages">') && pagedPost.includes('<aside class="proof-context-rail" aria-label="Post Context">') && pagedPost.includes('<aside class="proof-meta-rail" aria-label="Post Metadata">')
+      && pagedPost.includes('<p class="proof-meta-label">Reading Time</p>') && pagedPost.includes('<strong>Reading Time:</strong>'), 'A post in two pages: Post Pages, Post Context, Post Metadata and Reading Time');
+    const seriesPost = seriesNav('series-post-release-labels');
+    check(seriesPost?.name === 'Recovery Standards Series' && seriesPost.rows.at(-1).links[0].text === 'All Recovery Standards Posts (8)', 'A Recovery Standards post: its series is named Recovery Standards Series, and its All link reads All Recovery Standards Posts (8)');
+    const ddArchive = savedHtml('series-archive-release-labels');
+    check(ddArchive.includes(`<a href="${labelPages.urls.start_here}">Start Here</a>`) && ddArchive.includes('<h2>Recent Posts</h2>') && !ddArchive.includes('proof-kicker'), 'The Discipline Dispatch archive: Start Here and Recent Posts, and no kicker');
+    check(savedHtml('law-paged-release-labels').includes('<nav class="proof-pagination" aria-label="Posts Pagination">'), 'A category archive in two pages: Posts Pagination');
+    const searchHtml = savedHtml('search-release-labels');
+    check(searchHtml.includes('<h2 class="screen-reader-text">Search Results</h2>') && searchHtml.includes('aria-label="Posts Pagination"') && searchHtml.includes('<h2 class="screen-reader-text">Posts Pagination</h2>') && !/Posts pagination/.test(searchHtml), 'Search results: Search Results, and WordPress\'s pagination named Posts Pagination');
+    for (const label of ['home-release-labels', 'not-found-release-labels', 'series-post-release-labels', 'the-work-release-labels']) {
+      const html = savedHtml(label);
+      check(html.includes('>Skip to Content</a>') && html.includes('aria-label="Primary Menu"') && />Search For:<\/label>/.test(html), `${label}: Skip to Content, Primary Menu and Search For:`);
+    }
+    check(savedHtml('the-work-release-labels').includes('<h2>Browse All Writing</h2>') && savedHtml('the-work-release-labels').includes('<h2>Start With the Problem You Are Facing</h2>'), 'The Work: Browse All Writing, and Start With the Problem You Are Facing');
+    same((await fixture(server, 'proof_seo_fixture_labels_cleanup')).status, 'PASS', '2.5.1 label pages removed');
+    console.log(`2.5.1 LABELS RELABELED IN PROOF ${releasedVersion}'S PAGES: ${[...relabeled].sort().join(', ')}. Not on any page compared: ${[...relabels.map(([before]) => before), '%s series', 'All %1$s posts (%2$s)', 'Archive kicker'].filter(name => !relabeled.has(name)).sort().join(', ') || 'none'}.`);
 
     // 2.3.0: every saved page: no "Read more" link, and no single-destination
     // item with more than its title link.

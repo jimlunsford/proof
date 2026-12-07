@@ -47,7 +47,7 @@ $social_links           = proof_get_identity_social_links();
 				<?php endif; ?>
 
 				<?php if ( ( $primary_button_label && $primary_button_url ) || ( $secondary_button_label && $secondary_button_url ) ) : ?>
-					<div class="proof-identity-actions proof-identity-hero-actions" aria-label="<?php esc_attr_e( 'Primary links', 'proof' ); ?>">
+					<div class="proof-identity-actions proof-identity-hero-actions" aria-label="<?php esc_attr_e( 'Primary Links', 'proof' ); ?>">
 						<?php if ( $primary_button_label && $primary_button_url ) : ?>
 							<a class="proof-button proof-button-primary" href="<?php echo esc_url( $primary_button_url ); ?>"><?php echo esc_html( $primary_button_label ); ?></a>
 						<?php endif; ?>
@@ -65,7 +65,7 @@ $social_links           = proof_get_identity_social_links();
 
 	<?php if ( ! empty( $destinations ) ) : ?>
 		<?php $destinations_heading = proof_get_identity_destinations_heading(); ?>
-		<section class="proof-identity-section proof-identity-destinations" <?php echo $destinations_heading ? 'aria-labelledby="proof-identity-destinations-title"' : 'aria-label="' . esc_attr__( 'Homepage destination links', 'proof' ) . '"'; ?>>
+		<section class="proof-identity-section proof-identity-destinations" <?php echo $destinations_heading ? 'aria-labelledby="proof-identity-destinations-title"' : 'aria-label="' . esc_attr__( 'Homepage Destination Links', 'proof' ) . '"'; ?>>
 			<?php if ( $destinations_heading ) : ?>
 				<div class="proof-identity-section-heading">
 					<h2 id="proof-identity-destinations-title"><?php echo esc_html( $destinations_heading ); ?></h2>
@@ -90,7 +90,7 @@ $social_links           = proof_get_identity_social_links();
 	<?php get_template_part( 'template-parts/site/open-to-work' ); ?>
 
 	<?php if ( ! empty( $gallery_image_ids ) ) : ?>
-		<section class="proof-identity-image-strip" aria-label="<?php esc_attr_e( 'Life and work images', 'proof' ); ?>">
+		<section class="proof-identity-image-strip" aria-label="<?php esc_attr_e( 'Life and Work Images', 'proof' ); ?>">
 			<?php foreach ( $gallery_image_ids as $image_id ) : ?>
 				<div class="proof-identity-strip-item">
 					<?php echo wp_get_attachment_image( $image_id, 'medium_large', false, array( 'class' => 'proof-identity-strip-image' ) ); ?>
@@ -101,7 +101,7 @@ $social_links           = proof_get_identity_social_links();
 
 	<?php if ( ! empty( $social_links ) ) : ?>
 		<?php $social_heading = proof_get_identity_social_heading(); ?>
-		<section class="proof-identity-section proof-identity-social" <?php echo $social_heading ? 'aria-labelledby="proof-identity-social-title"' : 'aria-label="' . esc_attr__( 'Follow links', 'proof' ) . '"'; ?>>
+		<section class="proof-identity-section proof-identity-social" <?php echo $social_heading ? 'aria-labelledby="proof-identity-social-title"' : 'aria-label="' . esc_attr__( 'Follow Links', 'proof' ) . '"'; ?>>
 			<?php if ( $social_heading ) : ?>
 				<h2 id="proof-identity-social-title"><?php echo esc_html( $social_heading ); ?></h2>
 			<?php endif; ?>
