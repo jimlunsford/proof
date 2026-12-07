@@ -43,7 +43,7 @@ const relabels = [
   ['Need more structure and discipline', 'Need More Structure and Discipline'], ['Read the full about page', 'Read the Full About Page'],
   ['Publishing platform', 'Publishing Platform'], ['Web application', 'Web Application'], ['Legacy modernization', 'Legacy Modernization'],
   ['WordPress theme', 'WordPress Theme'], ['Source code', 'Source Code'], ['Project website', 'Project Website'],
-  ['Live application', 'Live Application'], ['Live website', 'Live Website'],
+  ['Live application', 'Live Application'], ['Live website', 'Live Website'], ['New here? Start here.', 'New Here? Start Here.'],
 ];
 // A label is read in its new casing only where it is a whole element text, a
 // whole aria-label, or the start of either before a colon and a space, as in
@@ -289,7 +289,7 @@ try {
     // 2.5.1: before any card is saved the homepage shows the default hero
     // button, Visit the Microblog, and The Work its default problem routes.
     const seeded = await matchesRelease('seeded', [['/', 'home-release'], ['/projects/', 'projects-release'], ['/the-work/', 'the-work-release'], ['/unrelated-note/', 'article-release'], ['/category/notes/', 'notes-category-release']]);
-    for (const name of ['Skip to content', 'Primary menu', 'Search for:', 'Primary links', 'Visit the microblog', 'Start here', 'Project articles pagination', 'Start with the Problem You Are Facing', 'Relapse and instability', 'Need more structure and discipline', 'Post context', 'Post metadata', 'Reading time', 'Reading time:']) {
+    for (const name of ['Skip to content', 'Primary menu', 'Search for:', 'Primary links', 'Visit the microblog', 'Start here', 'Project articles pagination', 'Start with the Problem You Are Facing', 'Relapse and instability', 'Need more structure and discipline', 'Post context', 'Post metadata', 'Reading time', 'Reading time:', 'New here? Start here.']) {
       check(seeded.has(name), `seeded: Proof ${releasedVersion} printed "${name}", which the candidate title-cases`);
     }
     // The Work's Recent Published Work list (newest non-Projects posts) is not paginated.
@@ -801,7 +801,7 @@ try {
       const html = savedHtml(label);
       check(html.includes('>Skip to Content</a>') && html.includes('aria-label="Primary Menu"') && />Search For:<\/label>/.test(html), `${label}: Skip to Content, Primary Menu and Search For:`);
     }
-    check(savedHtml('the-work-release-labels').includes('<h2>Browse All Writing</h2>') && savedHtml('the-work-release-labels').includes('<h2>Start With the Problem You Are Facing</h2>'), 'The Work: Browse All Writing, and Start With the Problem You Are Facing');
+    check(savedHtml('the-work-release-labels').includes('<h2>New Here? Start Here.</h2>') && savedHtml('the-work-release-labels').includes('<h2>Browse All Writing</h2>') && savedHtml('the-work-release-labels').includes('<h2>Start With the Problem You Are Facing</h2>'), 'The Work: "New Here? Start Here.", Browse All Writing, and Start With the Problem You Are Facing');
     same((await fixture(server, 'proof_seo_fixture_labels_cleanup')).status, 'PASS', '2.5.1 label pages removed');
     console.log(`2.5.1 LABELS RELABELED IN PROOF ${releasedVersion}'S PAGES: ${[...relabeled].sort().join(', ')}. Not on any page compared: ${[...relabels.map(([before]) => before), '%s series', 'All %1$s posts (%2$s)', 'Archive kicker'].filter(name => !relabeled.has(name)).sort().join(', ') || 'none'}.`);
 

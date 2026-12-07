@@ -60,10 +60,10 @@ function title_case_problems( $label ) {
 }
 
 // The rule itself, on labels whose answer is known.
-foreach ( array( 'Build Notes', 'Visit Site', 'All %1$s Posts (%2$s)', 'Previous in %s', 'Skip to Content', 'Search For:', 'Broken Self-Trust', 'What It Had To Be', 'Every Deploy Has To Be Able To Go Back', 'Work With Jim', 'Read What I Write', 'Proof of Work', 'Education & Training', 'What I’m Building', 'Start Here: What Is Recovery Beyond AA?', 'Explore Book: %s' ) as $label ) {
+foreach ( array( 'Build Notes', 'Visit Site', 'All %1$s Posts (%2$s)', 'Previous in %s', 'Skip to Content', 'Search For:', 'Broken Self-Trust', 'What It Had To Be', 'Every Deploy Has To Be Able To Go Back', 'Work With Jim', 'Read What I Write', 'Proof of Work', 'Education & Training', 'What I’m Building', 'Start Here: What Is Recovery Beyond AA?', 'Explore Book: %s', 'New Here? Start Here.' ) as $label ) {
 	check( array() === title_case_problems( $label ), 'The rule accepts "' . $label . '"' );
 }
-foreach ( array( 'Build notes' => array( 'notes' ), 'All %1$s posts (%2$s)' => array( 'posts' ), 'Search for:' => array( 'for' ), 'Broken self-trust' => array( 'self', 'trust' ), 'Start with the Problem' => array( 'with' ), 'Proof Of Work' => array( 'Of' ), 'the Latest Published Work' => array( 'the' ) ) as $label => $words ) {
+foreach ( array( 'Build notes' => array( 'notes' ), 'All %1$s posts (%2$s)' => array( 'posts' ), 'Search for:' => array( 'for' ), 'Broken self-trust' => array( 'self', 'trust' ), 'Start with the Problem' => array( 'with' ), 'Proof Of Work' => array( 'Of' ), 'the Latest Published Work' => array( 'the' ), 'New here? Start here.' => array( 'here', 'here' ) ) as $label => $words ) {
 	check( $words === title_case_problems( $label ), 'The rule flags ' . implode( ', ', $words ) . ' in "' . $label . '"' );
 }
 
@@ -127,6 +127,7 @@ $changes = array(
 	array( 'inc/helpers.php', "'Recovery without dependency'", "'Recovery Without Dependency'" ),
 	array( 'inc/helpers.php', "'Need more structure and discipline'", "'Need More Structure and Discipline'" ),
 	array( 'inc/helpers.php', "'Read the full about page'", "'Read the Full About Page'" ),
+	array( 'inc/helpers.php', "'New here? Start here.'", "'New Here? Start Here.'" ),
 	array( 'inc/helpers.php', "'Publishing platform'", "'Publishing Platform'" ),
 	array( 'inc/helpers.php', "'Web application'", "'Web Application'" ),
 	array( 'inc/helpers.php', "'Legacy modernization'", "'Legacy Modernization'" ),
@@ -138,6 +139,7 @@ $changes = array(
 	array( 'functions.php', "'Visit the microblog'", "'Visit the Microblog'" ),
 	array( 'functions.php', "'Start with the Problem You Are Facing'", "'Start With the Problem You Are Facing'" ),
 	array( 'functions.php', "'Read the full about page'", "'Read the Full About Page'" ),
+	array( 'functions.php', "'New here? Start here.'", "'New Here? Start Here.'" ),
 	array( 'functions.php', "'The Work page Start here URL'", "'The Work page Start Here URL'" ),
 	array( 'functions.php', "'Projects page Start here URL'", "'Projects page Start Here URL'" ),
 	array( 'functions.php', "'Card %d build notes tag'", "'Card %d Build Notes tag'" ),
@@ -151,7 +153,7 @@ foreach ( $changes as list( $path, $before, $after ) ) {
 		if ( false !== strpos( $code, $before ) ) { $left[] = $file; }
 	}
 	check( array() === $left, $before . ' is gone from the runtime files' . ( $left ? ', but is in ' . implode( ', ', $left ) : '' ) );
-	if ( 'functions.php' !== $path || 0 === strpos( $after, "'Visit" ) || 0 === strpos( $after, "'Start" ) || 0 === strpos( $after, "'Read" ) ) {
+	if ( 'functions.php' !== $path || 0 === strpos( $after, "'Visit" ) || 0 === strpos( $after, "'Start" ) || 0 === strpos( $after, "'Read" ) || 0 === strpos( $after, "'New" ) ) {
 		check( array() === title_case_problems( trim( $after, "'“”" ) ), $after . ' follows the rule' );
 	}
 }

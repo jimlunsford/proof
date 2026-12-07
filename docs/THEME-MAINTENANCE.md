@@ -104,16 +104,15 @@ The same script listens for a load error on the element with ID `proof-navigatio
 
 ## Labels
 
-Since 2.5.1 every label a visitor reads or hears is in title case: link and button labels, card links, kickers, section and archive headings, navigation and landmark names, headings only screen readers get, and accessible names built from a label, such as "Build Notes: {card title}". Capitalize every word, including "To" before a verb, except a, an, the, and, but, or, nor and the short prepositions at, by, for, in, of, on, to and as, unless one is the first or last word, and keep proper names and product names as they are. Sentences and messages ("Nothing found."), descriptions, form placeholders and Customizer admin text stay as written, except admin text that quotes a visitor label, such as **Card N Build Notes tag**. `tests/title-case-labels.php` holds every label the theme prints to this rule, so a new label that breaks it fails CI. The list of labels 2.5.1 changed is in the [changelog](../CHANGELOG.md).
+Since 2.5.1 every label a visitor reads or hears is in title case: link and button labels, card links, kickers, section and archive headings, navigation and landmark names, headings only screen readers get, and accessible names built from a label, such as "Build Notes: {card title}". Capitalize every word, including "To" before a verb, except a, an, the, and, but, or, nor and the short prepositions at, by, for, in, of, on, to and as, unless one is the first or last word, and keep proper names and product names as they are. Headings are title-cased even when written as short sentences, as The Work's Start Here heading is: "New Here? Start Here." Sentences and messages ("Nothing found."), descriptions, form placeholders and Customizer admin text stay as written, except admin text that quotes a visitor label, such as **Card N Build Notes tag**. `tests/title-case-labels.php` holds every label the theme prints to this rule, so a new label that breaks it fails CI. The list of labels 2.5.1 changed is in the [changelog](../CHANGELOG.md).
 
 A label saved in the Customizer wins over its default and is printed as saved, so a new default changes nothing where the setting is saved, and the theme never rewrites saved settings. These settings had sentence-case defaults before 2.5.1; where one was saved with its old default or another sentence-case value, retype it under **Appearance > Customize**:
 
 - **Homepage: Identity > Primary button label** (`proof_identity_primary_button_label`, old default "Visit the microblog"; JimLunsford.com saves See What I Build).
+- **The Work Page: Start Here > The Work section heading** (`proof_start_here_heading`, old default "New here? Start here.").
 - **The Work Page: Problem Routing > The Work problem routing heading** (`proof_problem_routing_heading`, old default "Start with the Problem You Are Facing") and the six route titles (`proof_problem_route_{relapse,empty,trust,identity,dependency,discipline}_title`, old defaults "Relapse and instability", "Empty early recovery", "Broken self-trust", "Identity collapse", "Recovery without dependency" and "Need more structure and discipline").
 - **Single Posts: Author Block > Author block link label** (`proof_author_block_link_label`, old default "Read the full about page").
 - **Projects Page: Cards > Card N link label** (`proof_project_{key}_link_label`): any label saved in sentence case. A blank one shows "Visit Site" (or "Source" for a github.com URL without a source URL).
-
-The Work's Start Here heading (`proof_start_here_heading`, default "New here? Start here.") is two short sentences and keeps its casing.
 
 ## Presentation
 

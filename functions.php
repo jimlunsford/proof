@@ -642,7 +642,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_start_here_heading'      => array(
 			'label'             => __( 'The Work section heading', 'proof' ),
-			'default'           => 'New here? Start here.',
+			'default'           => 'New Here? Start Here.',
 			'type'              => 'text',
 			'section'           => 'proof_front_page_start_here',
 			'sanitize_callback' => 'proof_sanitize_text_input',

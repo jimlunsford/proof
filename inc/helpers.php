@@ -1120,7 +1120,7 @@ function proof_get_recent_work_query( $args = array() ) {
 }
 
 function proof_get_start_here_heading() {
-	$default = 'New here? Start here.';
+	$default = 'New Here? Start Here.';
 	return trim( get_theme_mod( 'proof_start_here_heading', $default ) );
 }
 
