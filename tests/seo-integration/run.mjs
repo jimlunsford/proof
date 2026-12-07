@@ -802,7 +802,12 @@ try {
     ];
     same(await matchesRelease('labels', labelRoutes), nothingRemoved(labelRoutes), 'labels: no page is a tag archive; every one is Proof 2.5.1\'s, with nothing removed');
     // 2.5.2: search results keep their category labels; the category archives do not have them.
-    check(feedLabels(savedHtml('search-release-labels')).length > 0 && feedLabels(savedHtml('search-release-labels')).length === feedCards(savedHtml('search-release-labels')).length, 'Search results: every card keeps its category label');
+    // A card has a label when its post has a category (WordPress's category-*
+    // post class); the search also finds pages, which have none.
+    const hasCategory = card => /\bcategory-[\w-]+/.test(card.match(/^<article [^>]*class="([^"]*)"/)?.[1] ?? '');
+    const searchCards = feedCards(savedHtml('search-release-labels'));
+    check(searchCards.some(hasCategory) && searchCards.every(card => feedLabels(card).length === (hasCategory(card) ? 1 : 0)),
+      `Search results: each of the ${searchCards.filter(hasCategory).length} posts keeps its category label, and the ${searchCards.filter(card => !hasCategory(card)).length} pages have none, as before`);
     for (const label of ['series-archive-release-labels', 'law-paged-release-labels']) {
       check(feedCards(savedHtml(label)).length > 0 && feedLabels(savedHtml(label)).length === 0, `${label}: a category archive's cards have no category label, as before`);
     }
