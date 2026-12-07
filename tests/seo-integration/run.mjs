@@ -776,8 +776,16 @@ try {
     for (const name of ['Topic hub', 'Start here path', 'Core reading', 'Page sections', 'Post pages', '%s series', 'All %1$s posts (%2$s)', 'Posts pagination', 'Search results', 'Browse all writing', 'Start here', 'Skip to content', 'Primary menu', 'Search for:']) {
       check(labels.has(name), `labels: Proof ${releasedVersion} printed "${name}", which the candidate title-cases`);
     }
+    // The Topic Hub template does not run the loop, so wp_link_pages() has no
+    // pages to link and prints nothing there, in Proof 2.5.0 as in 2.5.1 (the
+    // comparison above holds both to the same bytes). Page Sections is read
+    // from the ordinary page in two pages below.
     const hubHtml = savedHtml('topic-hub-release-labels');
-    check(hubHtml.includes('<p class="proof-kicker">Topic Hub</p>') && hubHtml.includes('<p class="proof-kicker">Start Here Path</p>') && hubHtml.includes('<h2>Core Reading</h2>') && hubHtml.includes('<nav class="proof-page-links" aria-label="Page Sections">'), 'Topic Hub page: Topic Hub, Start Here Path, Core Reading and Page Sections');
+    check(hubHtml.includes('<p class="proof-kicker">Topic Hub</p>'), 'Topic Hub page: its kicker reads Topic Hub');
+    check(hubHtml.includes('<p class="proof-kicker">Start Here Path</p>'), 'Topic Hub page: the Start Here Path kicker');
+    check(hubHtml.includes('<h2>Core Reading</h2>'), 'Topic Hub page: the Core Reading heading');
+    check(!hubHtml.includes('proof-page-links') || hubHtml.includes('<nav class="proof-page-links" aria-label="Page Sections">'), 'Topic Hub page: page links, if any, are named Page Sections');
+    console.log(`TOPIC HUB PAGE LINKS (a hub page in two pages): ${hubHtml.includes('proof-page-links') ? 'printed, named Page Sections' : 'none printed; the template does not run the loop, as in Proof 2.5.0'}.`);
     check(savedHtml('paged-page-release-labels').includes('<nav class="proof-page-links" aria-label="Page Sections">'), 'A page in two pages: Page Sections');
     const pagedPost = savedHtml('paged-post-release-labels');
     check(pagedPost.includes('<nav class="proof-page-links" aria-label="Post Pages">') && pagedPost.includes('<aside class="proof-context-rail" aria-label="Post Context">') && pagedPost.includes('<aside class="proof-meta-rail" aria-label="Post Metadata">')
