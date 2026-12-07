@@ -1349,6 +1349,13 @@ try {
 		}
 	}
 	results.v251Screenshots = v251Captures;
+	// The measurements, for the release record: where each archive's title
+	// sits, how far 2.5.0's kicker pushed it down, and the space between the
+	// header and what follows it.
+	for (const [key, headers] of Object.entries(results.v251Headers)) {
+		const px = value => typeof value === 'number' ? `${value.toFixed(2)}px` : 'none';
+		console.log(`2.5.1 ARCHIVE HEADERS, ${key}: ${Object.entries(headers).map(([name, state]) => `${name} title at ${px(state.titleTop)}, ${px(state.titleTop - state.headerTop)} below the header's top${state.kickerDrop === undefined ? '' : `, ${px(state.kickerDrop)} lower with 2.5.0's kicker`}, ${px(state.below)} to the next block`).join('; ')}.`);
+	}
 
 	// Smooth in-page scrolling only when the reader has not asked for reduced motion.
 	for (const reducedMotion of ['no-preference', 'reduce']) {
