@@ -1106,16 +1106,17 @@ function proof_seo_fixture_card_order_cleanup() {
 
 /**
  * 2.5.0: render with another installed theme, so the runner can compare the
- * candidate's pages with Proof 2.4.0's in the same database. Only the
- * template, stylesheet and theme mods options change; no theme switch hooks
- * run. 'proof' makes the candidate active again and removes the copied mods.
+ * candidate's pages with the previous release's (Proof 2.4.0 in 2.5.0, 2.5.0
+ * in 2.5.1, 2.5.1 since 2.5.2) in the same database. Only the template,
+ * stylesheet and theme mods options change; no theme switch hooks run.
+ * 'proof' makes the candidate active again and removes the copied mods.
  */
 function proof_seo_fixture_use_theme( $slug ) {
-	if ( ! in_array( $slug, array( 'proof', 'proof-2-5-0' ), true ) || ! wp_get_theme( $slug )->exists() ) {
+	if ( ! in_array( $slug, array( 'proof', 'proof-2-5-1' ), true ) || ! wp_get_theme( $slug )->exists() ) {
 		throw new RuntimeException( 'Unknown fixture theme ' . $slug );
 	}
 	if ( 'proof' === $slug ) {
-		delete_option( 'theme_mods_proof-2-5-0' );
+		delete_option( 'theme_mods_proof-2-5-1' );
 	} else {
 		update_option( 'theme_mods_' . $slug, get_option( 'theme_mods_proof' ) );
 	}
@@ -1423,6 +1424,168 @@ function proof_seo_fixture_labels_cleanup() {
 	unset( $fixture['labels'] );
 	update_option( 'proof_seo_fixture', $fixture );
 	return array( 'status' => 'PASS' );
+}
+
+/**
+ * 2.5.2: the category label above each post in an archive feed. Adds three
+ * published posts on February 3, 2001, an hour apart, by a new author, each in
+ * a different category (Projects, Notes and a new "Proof Feed & Labels", whose
+ * name needs escaping), all with one new ordinary tag and a word only they
+ * contain, for the runner's day, author, tag, category and search pages. Runs
+ * with the Build Notes state in place. In real WordPress it then renders
+ * archive.php as the main query of the Build Notes tag, the new tag, the day
+ * and the author, and records proof_show_feed_category as each feed card is
+ * rendered, when get_footer() runs and after the template: false for every
+ * card on a tag archive, unset on the day and author archives, and clear
+ * after the loop every time. proof_seo_fixture_feed_labels_cleanup() removes
+ * the posts, the terms and the author.
+ */
+function proof_seo_fixture_feed_labels() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || empty( $fixture['build_notes'] ) || ! empty( $fixture['feed_labels'] ) ) {
+		throw new RuntimeException( 'Expected the Build Notes state without the 2.5.2 feed label posts.' );
+	}
+	$checks = 0;
+	$check  = function( $condition, $message ) use ( &$checks ) {
+		if ( ! $condition ) { throw new RuntimeException( 'Feed labels: ' . $message ); }
+		$checks++;
+	};
+	$fixture['feed_labels'] = array( 'posts' => array() );
+	update_option( 'proof_seo_fixture', $fixture );
+	$author = wp_insert_user( array( 'user_login' => 'proof-feed-author', 'user_pass' => wp_generate_password( 24 ), 'display_name' => 'Proof Feed Author', 'role' => 'author' ) );
+	if ( is_wp_error( $author ) ) {
+		throw new RuntimeException( $author->get_error_message() );
+	}
+	$fixture['feed_labels']['author'] = (int) $author;
+	update_option( 'proof_seo_fixture', $fixture );
+	foreach ( array( 'category' => array( 'Proof Feed & Labels', 'proof-feed-labels' ), 'post_tag' => array( 'Proof feed labels tag', 'proof-feed-labels-tag' ) ) as $taxonomy => list( $name, $slug ) ) {
+		$term = wp_insert_term( $name, $taxonomy, array( 'slug' => $slug ) );
+		if ( is_wp_error( $term ) ) {
+			throw new RuntimeException( $term->get_error_message() );
+		}
+		$fixture['feed_labels'][ $taxonomy ] = (int) $term['term_id'];
+		update_option( 'proof_seo_fixture', $fixture );
+	}
+	$tag  = $fixture['feed_labels']['post_tag'];
+	$hour = 12;
+	foreach ( array( $fixture['terms']['projects'], $fixture['terms']['notes'], $fixture['feed_labels']['category'] ) as $term_id ) {
+		$id = wp_insert_post( array(
+			'post_title' => 'Feed label fixture ' . $hour, 'post_name' => 'feed-label-fixture-' . $hour, 'post_status' => 'publish', 'post_author' => $author,
+			'post_content' => '<p>Synthetic proof-feed-label regression article. No production content.</p>',
+			'post_category' => array( $term_id ), 'post_date' => sprintf( '2001-02-03 %02d:00:00', $hour-- ),
+		), true );
+		if ( is_wp_error( $id ) ) {
+			throw new RuntimeException( $id->get_error_message() );
+		}
+		$fixture['feed_labels']['posts'][] = $id;
+		update_option( 'proof_seo_fixture', $fixture );
+		if ( is_wp_error( wp_set_post_terms( $id, array( $tag ), 'post_tag' ) ) || 'publish' !== get_post_status( $id ) ) {
+			throw new RuntimeException( 'Could not publish and tag a feed label post.' );
+		}
+	}
+	$ids = $fixture['feed_labels']['posts'];
+	// Each post's label, as post-feed.php prints it: its primary category, escaped.
+	$labels = array_map( function( $id ) { return esc_html( proof_get_primary_category( $id )->name ); }, $ids );
+	$check( array( 'Projects', 'Notes', 'Proof Feed &amp; Labels' ) === $labels, 'the three posts are in Projects, Notes and Proof Feed & Labels, newest first, and the last label is escaped once' );
+	$day = get_posts( array( 'year' => 2001, 'monthnum' => 2, 'day' => 3, 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids' ) );
+	$check( $ids === array_map( 'intval', $day ), 'February 3, 2001 has exactly the three posts, newest first' );
+
+	// archive.php in real WordPress, as each archive's main query.
+	add_action( 'get_template_part_template-parts/archive/post-feed', function() {
+		$GLOBALS['proof_feed_label_vars'][] = get_query_var( 'proof_show_feed_category', 'unset' );
+	} );
+	add_action( 'get_footer', function() {
+		$GLOBALS['proof_feed_label_footer'] = get_query_var( 'proof_show_feed_category', 'unset' );
+	} );
+	$render = function( $args ) {
+		$GLOBALS['wp_query'] = $GLOBALS['wp_the_query'] = new WP_Query( $args );
+		$GLOBALS['proof_feed_label_vars']   = array();
+		$GLOBALS['proof_feed_label_footer'] = 'not called';
+		ob_start();
+		include get_template_directory() . '/archive.php';
+		$html  = ob_get_clean();
+		$state = array(
+			'html'   => $html,
+			'tag'    => is_tag(),
+			'vars'   => $GLOBALS['proof_feed_label_vars'],
+			'footer' => $GLOBALS['proof_feed_label_footer'],
+			'after'  => get_query_var( 'proof_show_feed_category', 'unset' ),
+			'labels' => preg_match_all( '#<p class="proof-kicker proof-kicker-linked proof-item-label">([^<]*)</p>#', $html, $found ) ? $found[1] : array(),
+			'cards'  => preg_match_all( '#<article id="post-(\d+)" class="[^"]*proof-feed-item[^"]*">#', $html, $found ) ? array_map( 'intval', $found[1] ) : array(),
+		);
+		wp_reset_query();
+		return $state;
+	};
+	$build_notes = get_term( $fixture['build_notes']['tags']['proof-build-notes'], 'post_tag' );
+	$archives = array(
+		'Build Notes tag' => array( array( 'tag' => $build_notes->slug ), array_fill( 0, 3, false ), array() ),
+		'ordinary tag'    => array( array( 'tag' => 'proof-feed-labels-tag' ), array( false, false, false ), array() ),
+		'day'             => array( array( 'year' => 2001, 'monthnum' => 2, 'day' => 3 ), array( 'unset', 'unset', 'unset' ), $labels ),
+		'author'          => array( array( 'author' => $author ), array( 'unset', 'unset', 'unset' ), $labels ),
+	);
+	$cards = array();
+	foreach ( $archives as $name => list( $args, $vars, $printed ) ) {
+		$state = $render( $args );
+		$check( 3 === count( $state['cards'] ) && $state['tag'] === ( false !== strpos( $name, 'tag' ) ), $name . ' archive: three cards, and is_tag() is ' . ( $state['tag'] ? 'true' : 'false' ) );
+		$check( $vars === $state['vars'], $name . ' archive: proof_show_feed_category is ' . ( $state['tag'] ? 'false' : 'not set' ) . ' for every card' );
+		$check( 'unset' === $state['footer'] && 'unset' === $state['after'], $name . ' archive: proof_show_feed_category is clear when get_footer() runs and after the template' );
+		$check( $printed === $state['labels'], $name . ' archive: ' . ( $printed ? 'every card keeps its category label' : 'no card has a category label' ) );
+		$cards[ $name ] = $state['cards'];
+	}
+	$check( $ids === $cards['ordinary tag'] && $ids === $cards['day'] && $ids === $cards['author'], 'the new tag, the day and the author list the same three posts, newest first' );
+	$check( false !== strpos( $render( array( 'tag' => $build_notes->slug ) )['html'], '<p class="proof-link-row proof-build-notes-links"><a href="' . esc_url( proof_get_projects_url() ) . '">All Projects</a></p>' ), 'the Build Notes tag archive keeps its All Projects link' );
+	// A feed card rendered after a tag archive, in the same request, has its label.
+	$render( array( 'tag' => 'proof-feed-labels-tag' ) );
+	$GLOBALS['post'] = get_post( $ids[1] );
+	setup_postdata( $GLOBALS['post'] );
+	ob_start();
+	get_template_part( 'template-parts/archive/post-feed' );
+	$after = ob_get_clean();
+	wp_reset_postdata();
+	$check( false !== strpos( $after, '<p class="proof-kicker proof-kicker-linked proof-item-label">Notes</p>' ), 'a feed card rendered after a tag archive prints its label again' );
+	return array(
+		'status' => 'PASS',
+		'checks' => $checks,
+		'posts'  => $ids,
+		'labels' => $labels,
+		'search' => 'proof-feed-label',
+		'urls'   => array(
+			'day'      => get_day_link( 2001, 2, 3 ),
+			'author'   => get_author_posts_url( $author ),
+			'tag'      => get_term_link( $tag, 'post_tag' ),
+			'category' => get_term_link( $fixture['feed_labels']['category'], 'category' ),
+		),
+	);
+}
+
+/** 2.5.2: remove the feed label posts, their category, tag and author. */
+function proof_seo_fixture_feed_labels_cleanup() {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || empty( $fixture['feed_labels'] ) ) {
+		throw new RuntimeException( 'Expected the 2.5.2 feed label posts.' );
+	}
+	$state = $fixture['feed_labels'];
+	foreach ( $state['posts'] as $id ) {
+		if ( ! wp_delete_post( $id, true ) ) {
+			throw new RuntimeException( 'Could not remove a feed label post.' );
+		}
+	}
+	foreach ( array( 'category', 'post_tag' ) as $taxonomy ) {
+		if ( ! empty( $state[ $taxonomy ] ) && true !== wp_delete_term( $state[ $taxonomy ], $taxonomy ) ) {
+			throw new RuntimeException( 'Could not remove the feed label ' . $taxonomy . '.' );
+		}
+	}
+	if ( ! empty( $state['author'] ) ) {
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+		if ( ! wp_delete_user( $state['author'] ) ) {
+			throw new RuntimeException( 'Could not remove the feed label author.' );
+		}
+	}
+	unset( $fixture['feed_labels'] );
+	update_option( 'proof_seo_fixture', $fixture );
+	$left = get_posts( array( 'post__in' => $state['posts'] ? $state['posts'] : array( 0 ), 'post_type' => 'any', 'post_status' => 'any', 'fields' => 'ids' ) );
+	$terms = get_terms( array( 'taxonomy' => array( 'category', 'post_tag' ), 'slug' => array( 'proof-feed-labels', 'proof-feed-labels-tag' ), 'hide_empty' => false, 'fields' => 'ids' ) );
+	return array( 'status' => array() === $left && array() === $terms && ! get_user_by( 'login', 'proof-feed-author' ) ? 'PASS' : 'FAIL' );
 }
 
 /** 2.3.0: save proof_series_categories, or remove it with null. */
