@@ -26,7 +26,7 @@ get_header();
 				<?php endif; ?>
 
 				<p class="proof-link-row">
-					<a href="<?php echo esc_url( proof_get_the_work_start_here_url() ); ?>"><?php esc_html_e( 'Start here', 'proof' ); ?></a>
+					<a href="<?php echo esc_url( proof_get_the_work_start_here_url() ); ?>"><?php esc_html_e( 'Start Here', 'proof' ); ?></a>
 					<a href="<?php echo esc_url( proof_get_subscribe_url() ); ?>"><?php esc_html_e( 'Subscribe', 'proof' ); ?></a>
 				</p>
 			</header>
@@ -37,7 +37,7 @@ get_header();
 					the_content();
 					wp_link_pages(
 						array(
-							'before' => '<nav class="proof-page-links" aria-label="' . esc_attr__( 'Page sections', 'proof' ) . '">',
+							'before' => '<nav class="proof-page-links" aria-label="' . esc_attr__( 'Page Sections', 'proof' ) . '">',
 							'after'  => '</nav>',
 						)
 					);

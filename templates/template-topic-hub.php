@@ -13,7 +13,7 @@ $post_ids = ! empty( $hub['paths'] ) ? proof_get_featured_post_ids_by_path( $hub
 <div class="proof-container proof-hub-layout">
 	<article id="page-<?php the_ID(); ?>" <?php post_class( 'proof-page-main' ); ?>>
 		<header class="proof-section-heading proof-block">
-			<p class="proof-kicker"><?php esc_html_e( 'Topic hub', 'proof' ); ?></p>
+			<p class="proof-kicker"><?php esc_html_e( 'Topic Hub', 'proof' ); ?></p>
 			<h1 class="proof-page-title"><?php the_title(); ?></h1>
 			<?php if ( ! empty( $hub['intro'] ) ) : ?>
 				<p class="proof-archive-description"><?php echo esc_html( $hub['intro'] ); ?></p>
@@ -25,7 +25,7 @@ $post_ids = ! empty( $hub['paths'] ) ? proof_get_featured_post_ids_by_path( $hub
 			the_content();
 			wp_link_pages(
 				array(
-					'before' => '<nav class="proof-page-links" aria-label="' . esc_attr__( 'Page sections', 'proof' ) . '">',
+					'before' => '<nav class="proof-page-links" aria-label="' . esc_attr__( 'Page Sections', 'proof' ) . '">',
 					'after'  => '</nav>',
 				)
 			);
@@ -35,8 +35,8 @@ $post_ids = ! empty( $hub['paths'] ) ? proof_get_featured_post_ids_by_path( $hub
 		<?php if ( ! empty( $post_ids ) ) : ?>
 			<section class="proof-block">
 				<div class="proof-section-heading">
-					<p class="proof-kicker"><?php esc_html_e( 'Start here path', 'proof' ); ?></p>
-					<h2><?php esc_html_e( 'Core reading', 'proof' ); ?></h2>
+					<p class="proof-kicker"><?php esc_html_e( 'Start Here Path', 'proof' ); ?></p>
+					<h2><?php esc_html_e( 'Core Reading', 'proof' ); ?></h2>
 				</div>
 				<div class="proof-post-feed">
 					<?php foreach ( $post_ids as $post_id ) : ?>

@@ -119,7 +119,7 @@ for($i=0;$i<14;$i++) {
 // Since 2.2.0 an hour old, so the homepage's three newest posts have distinct times.
 wp_insert_post(['post_title'=>'Why I Loved the Work','post_name'=>'why-i-loved-the-work','post_status'=>'publish','post_category'=>[$law['term_id']],'post_date'=>gmdate('Y-m-d H:i:s',time()-HOUR_IN_SECONDS),'post_content'=>'<p>A synthetic law story used only in disposable acceptance.</p>']);
 wp_update_term($law['term_id'],'category',['description'=>'Synthetic stories from years in law enforcement and corrections.']);
-// Writing categories for The Work's Browse all writing index, plus one empty
+// Writing categories for The Work's Browse All Writing index, plus one empty
 // category. Their posts are older than the homepage's five newest, so Latest
 // Writing shows the same posts as before 2.1.0.
 $writing=['Articles'=>[6,'Long-form writing that fully teaches a concept, framework, or hard-earned lesson.'],'Notes'=>[4,'Working thoughts, reflections, and observations shared for those who value clarity, awareness, and continual refinement.'],'Recovery Standards'=>[3,'Direct writing on stability, standards, self-governance, and the conditions that protect long-term recovery.'],'Discipline Dispatch'=>[3,'Direct execution-focused writing on discipline, ownership, identity, and standards.'],'Recovery Beyond AA'=>[2,'Long-form essays challenging dependency-based recovery models and arguing for ownership, discipline, and autonomy.'],'Empty fixture category'=>[0,'No published posts.']];
@@ -130,7 +130,7 @@ foreach ($writing as $name=>[$count,$description]) {
   wp_insert_post(['post_title'=>$name.' fixture '.$i,'post_name'=>sanitize_title($name.' fixture '.$i),'post_status'=>'publish','post_category'=>[$term['term_id']],'post_date'=>gmdate('Y-m-d H:i:s',time()-($day++)*DAY_IN_SECONDS),'post_content'=>'<p>Synthetic writing used only in disposable acceptance.</p>']);
  }
 }
-// 2.4.0: a status line on cards one and four. Card one's Build notes tag has
+// 2.4.0: a status line on cards one and four. Card one's Build Notes tag has
 // three published Projects posts; card two's has only a draft and a scheduled
 // post, so it gets no link; card three's names no tag. An ordinary tag has two
 // posts. The résumé page uses page-resume.php by its slug. Tagging existing

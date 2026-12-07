@@ -29,7 +29,7 @@ get_header();
 					<?php endif; ?>
 
 					<p class="proof-link-row">
-						<a href="<?php echo esc_url( proof_get_projects_start_here_url() ); ?>"><?php esc_html_e( 'Start here', 'proof' ); ?></a>
+						<a href="<?php echo esc_url( proof_get_projects_start_here_url() ); ?>"><?php esc_html_e( 'Start Here', 'proof' ); ?></a>
 						<a href="<?php echo esc_url( proof_get_subscribe_url() ); ?>"><?php esc_html_e( 'Subscribe', 'proof' ); ?></a>
 					</p>
 				</header>
@@ -83,7 +83,7 @@ get_header();
 
 				if ( $proof_project_writing_pagination ) :
 					?>
-					<nav class="proof-pagination" aria-label="<?php esc_attr_e( 'Project articles pagination', 'proof' ); ?>">
+					<nav class="proof-pagination" aria-label="<?php esc_attr_e( 'Project Articles Pagination', 'proof' ); ?>">
 						<?php echo wp_kses_post( $proof_project_writing_pagination ); ?>
 					</nav>
 					<?php

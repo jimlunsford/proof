@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<nav id="proof-primary-nav" class="proof-primary-nav" aria-label="<?php esc_attr_e( 'Primary menu', 'proof' ); ?>">
+<nav id="proof-primary-nav" class="proof-primary-nav" aria-label="<?php esc_attr_e( 'Primary Menu', 'proof' ); ?>">
 	<?php
 	wp_nav_menu(
 		array(

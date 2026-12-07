@@ -22,7 +22,7 @@ get_header();
 					the_content();
 					wp_link_pages(
 						array(
-							'before' => '<nav class="proof-page-links" aria-label="' . esc_attr__( 'Page sections', 'proof' ) . '">',
+							'before' => '<nav class="proof-page-links" aria-label="' . esc_attr__( 'Page Sections', 'proof' ) . '">',
 							'after'  => '</nav>',
 						)
 					);

@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <footer id="colophon" class="site-footer proof-footer">
 	<div class="proof-container proof-footer-inner">
 		<?php if ( has_nav_menu( 'footer' ) ) : ?>
-			<nav class="proof-footer-nav" aria-label="<?php esc_attr_e( 'Footer menu', 'proof' ); ?>">
+			<nav class="proof-footer-nav" aria-label="<?php esc_attr_e( 'Footer Menu', 'proof' ); ?>">
 				<?php
 				wp_nav_menu(
 					array(

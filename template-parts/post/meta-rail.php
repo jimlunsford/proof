@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 $category = proof_get_primary_category();
 $updated  = get_the_modified_time( 'U' ) > get_the_time( 'U' );
 ?>
-<aside class="proof-meta-rail" aria-label="<?php esc_attr_e( 'Post metadata', 'proof' ); ?>">
+<aside class="proof-meta-rail" aria-label="<?php esc_attr_e( 'Post Metadata', 'proof' ); ?>">
 	<div class="proof-meta-desktop">
 		<div class="proof-meta-block">
 			<p class="proof-meta-label"><?php esc_html_e( 'Published', 'proof' ); ?></p>
@@ -18,7 +18,7 @@ $updated  = get_the_modified_time( 'U' ) > get_the_time( 'U' );
 		</div>
 
 		<div class="proof-meta-block">
-			<p class="proof-meta-label"><?php esc_html_e( 'Reading time', 'proof' ); ?></p>
+			<p class="proof-meta-label"><?php esc_html_e( 'Reading Time', 'proof' ); ?></p>
 			<p><?php echo esc_html( proof_get_read_time() ); ?></p>
 		</div>
 
@@ -41,7 +41,7 @@ $updated  = get_the_modified_time( 'U' ) > get_the_time( 'U' );
 		<p class="proof-meta-compact-row">
 			<span><strong><?php esc_html_e( 'Published:', 'proof' ); ?></strong> <?php echo esc_html( get_the_date() ); ?></span>
 			<span class="proof-meta-separator" aria-hidden="true">&middot;</span>
-			<span><strong><?php esc_html_e( 'Reading time:', 'proof' ); ?></strong> <?php echo esc_html( proof_get_read_time() ); ?></span>
+			<span><strong><?php esc_html_e( 'Reading Time:', 'proof' ); ?></strong> <?php echo esc_html( proof_get_read_time() ); ?></span>
 		</p>
 
 		<p class="proof-meta-compact-row">

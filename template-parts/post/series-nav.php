@@ -33,7 +33,7 @@ if ( $proof_series_nav['previous'] ) {
 
 $proof_series_all = sprintf(
 	/* translators: 1: series (category) name, 2: number of published posts in it. */
-	__( 'All %1$s posts (%2$s)', 'proof' ),
+	__( 'All %1$s Posts (%2$s)', 'proof' ),
 	$proof_series_name,
 	number_format_i18n( $proof_series_nav['count'] )
 );
@@ -48,7 +48,7 @@ if ( $proof_series_nav['next'] ) {
 	);
 }
 ?>
-<nav class="proof-series-nav" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: series (category) name. */ __( '%s series', 'proof' ), $proof_series_name ) ); ?>">
+<nav class="proof-series-nav" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: series (category) name. */ __( '%s Series', 'proof' ), $proof_series_name ) ); ?>">
 	<ul class="proof-series-list proof-item-list">
 		<?php foreach ( $proof_series_rows as $proof_series_row ) : ?>
 			<li class="proof-series-<?php echo esc_attr( $proof_series_row['key'] ); ?> proof-item proof-item--list proof-item--destination">

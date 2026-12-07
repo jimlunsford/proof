@@ -245,6 +245,6 @@ $content    = strpos( $single_php, '<div class="proof-entry-content">' );
 $series     = strpos( $single_php, "get_template_part( 'template-parts/post/series-nav' )" );
 $about      = strpos( $single_php, "get_template_part( 'template-parts/post/about-writing' )" );
 check( false !== $content && $content < $series && $series < $about && false !== strpos( substr( $single_php, $content, $series - $content ), '</div>' ), 'single.php: series navigation after the content area, before About This Writing' );
-check( 1 === preg_match( '#<nav class="proof-series-nav" aria-label="<\?php echo esc_attr\( sprintf\( (/\*[^*]*\*/ )?__\( \'%s series\', \'proof\' \), \$proof_series_name \) \); \?>">#', $runtime['template-parts/post/series-nav.php'] ), 'Series navigation is a nav element with an accessible name' );
+check( 1 === preg_match( '#<nav class="proof-series-nav" aria-label="<\?php echo esc_attr\( sprintf\( (/\*[^*]*\*/ )?__\( \'%s Series\', \'proof\' \), \$proof_series_name \) \); \?>">#', $runtime['template-parts/post/series-nav.php'] ), 'Series navigation is a nav element with an accessible name' );
 
 echo 'PASS: ' . $checks . " shared item, critical CSS and template part checks.\n";

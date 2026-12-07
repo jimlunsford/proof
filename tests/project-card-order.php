@@ -135,9 +135,9 @@ $live = array(
 );
 $fifth = array( 'enabled' => true, 'title' => 'Fixture Fifth Project', 'description' => 'A synthetic fifth project, new in 2.5.0.', 'link_label' => '', 'url' => 'https://fifth.example/', 'source_url' => 'https://github.com/proof-fixture/fifth-project', 'notes_tag' => 'fixture-fifth-notes', 'status' => 'v0.1.0 · December 2026' );
 $fifth_links = array(
- array( 'Visit site', 'https://fifth.example/', 'Visit site: Fixture Fifth Project' ),
+ array( 'Visit Site', 'https://fifth.example/', 'Visit Site: Fixture Fifth Project' ),
  array( 'Source', 'https://github.com/proof-fixture/fifth-project', 'Source: Fixture Fifth Project' ),
- array( 'Build notes', 'https://jimlunsford.com/tag/fixture-fifth-notes/', 'Build notes: Fixture Fifth Project' ),
+ array( 'Build Notes', 'https://jimlunsford.com/tag/fixture-fifth-notes/', 'Build Notes: Fixture Fifth Project' ),
 );
 $archive_title = function( $term ) { $GLOBALS['proof_test_queried'] = $term; $title = proof_archive_title( 'Fixture default title' ); $GLOBALS['proof_test_queried'] = null; return $title; };
 $fifth_term = new WP_Term( 105, 'fixture-fifth-notes', 'Fixture fifth notes' );
@@ -163,7 +163,7 @@ $GLOBALS['proof_test_mods']['proof_project_fifth_enabled'] = true;
 check( array_keys( $live ) === array_keys( proof_get_visible_project_cards() ), 'Show Card 5 checked without a title or description: still nothing' );
 save_cards( $live + array( 'fifth' => array( 'enabled' => false ) + $fifth ) );
 check( array_keys( $live ) === array_keys( proof_get_visible_project_cards() ) && array( 'Fixture Web Application', 'Fixture Browser Game', 'Fixture Recovery Notes', 'Fixture WordPress Plugin' ) === titles( render_projects_grid(), 'proof-item-title' ), 'Filled in but hidden: the fifth card is not shown' );
-check( 'Build notes: Fixture Fifth Project' === $archive_title( $fifth_term ), 'Hidden, like any card, its notes tag still titles its Build notes archive' );
+check( 'Build Notes: Fixture Fifth Project' === $archive_title( $fifth_term ), 'Hidden, like any card, its notes tag still titles its Build Notes archive' );
 
 // 2. Filled in and shown: everything a card does, with no special case.
 save_cards( $live + array( 'fifth' => $fifth ) );
@@ -171,18 +171,18 @@ $cards = proof_get_project_cards();
 check( $fifth === $cards['fifth'], 'The fifth card reads each proof_project_fifth_{field} setting' );
 check( $keys === array_keys( proof_get_visible_project_cards() ), 'With no position, the fifth card is last on Projects' );
 check( array( 'bonumark_stream', 'carceris', 'bonumark' ) === array_keys( proof_get_visible_project_cards( proof_get_identity_build_write_count() ) ), 'With no position, the homepage keeps its first three cards' );
-check( $fifth_links === card_links( $cards['fifth'] ), 'The fifth card links Visit site, Source and Build notes, named for its project' );
+check( $fifth_links === card_links( $cards['fifth'] ), 'The fifth card links Visit Site, Source and Build Notes, named for its project' );
 check( "<p class=\"proof-project-card-status\">v0.1.0 · December 2026</p>\n" === render_part( 'template-parts/projects/card-status.php', array( 'card' => $cards['fifth'] ) ), 'The fifth card prints its status line' );
 $html = render_part( 'template-parts/projects/card-links.php', array( 'card' => $cards['fifth'] ) );
 preg_match_all( '#<a\b[^>]*>[^<]*</a>#', $html, $anchors );
-check( 0 === strpos( $html, '<p class="proof-project-card-links">' ) && array( '<a href="https://fifth.example/" aria-label="Visit site: Fixture Fifth Project">Visit site</a>', '<a href="https://github.com/proof-fixture/fifth-project" aria-label="Source: Fixture Fifth Project">Source</a>', '<a href="https://jimlunsford.com/tag/fixture-fifth-notes/" aria-label="Build notes: Fixture Fifth Project">Build notes</a>' ) === $anchors[0], 'The fifth card\'s link row markup' );
+check( 0 === strpos( $html, '<p class="proof-project-card-links">' ) && array( '<a href="https://fifth.example/" aria-label="Visit Site: Fixture Fifth Project">Visit Site</a>', '<a href="https://github.com/proof-fixture/fifth-project" aria-label="Source: Fixture Fifth Project">Source</a>', '<a href="https://jimlunsford.com/tag/fixture-fifth-notes/" aria-label="Build Notes: Fixture Fifth Project">Build Notes</a>' ) === $anchors[0], 'The fifth card\'s link row markup' );
 $grid = render_projects_grid();
 check( array( 'Fixture Web Application', 'Fixture Browser Game', 'Fixture Recovery Notes', 'Fixture WordPress Plugin', 'Fixture Fifth Project' ) === titles( $grid, 'proof-item-title' ), 'Projects: five cards, the fifth last' );
 check( 1 === preg_match( '#<article class="proof-project-card proof-item proof-item--card proof-item--links">\s*<h3 class="proof-item-title">Fixture Fifth Project</h3>\s*<p class="proof-project-card-status">v0\.1\.0 · December 2026</p>\s*<div class="proof-project-card-description proof-item-description">\s*<p>A synthetic fifth project, new in 2\.5\.0\.</p>\s*</div>\s*<p class="proof-project-card-links">\s*' . preg_quote( implode( '', $anchors[0] ), '#' ) . '#', preg_replace( '#</a>\s*<a#', '</a><a', $grid ) ), 'Projects: the fifth card is the same shared card, with its status, description and links' );
-check( 'Build notes: Fixture Fifth Project' === $archive_title( $fifth_term ) && $cards['fifth'] === proof_get_build_notes_card( $fifth_term ), 'The fifth card\'s notes tag archive is titled Build notes: Fixture Fifth Project' );
-check( $fifth_links[2][2] === proof_get_build_notes_title( proof_get_build_notes_card( $fifth_term ) ), 'The archive title is the fifth card\'s Build notes accessible name' );
+check( 'Build Notes: Fixture Fifth Project' === $archive_title( $fifth_term ) && $cards['fifth'] === proof_get_build_notes_card( $fifth_term ), 'The fifth card\'s notes tag archive is titled Build Notes: Fixture Fifth Project' );
+check( $fifth_links[2][2] === proof_get_build_notes_title( proof_get_build_notes_card( $fifth_term ) ), 'The archive title is the fifth card\'s Build Notes accessible name' );
 $GLOBALS['proof_test_mods']['proof_project_fifth_notes_tag'] = 'fixture-drafts';
-check( array_slice( $fifth_links, 0, 2 ) === card_links( proof_get_project_cards()['fifth'] ), 'A notes tag without a published post: no Build notes link on the fifth card' );
+check( array_slice( $fifth_links, 0, 2 ) === card_links( proof_get_project_cards()['fifth'] ), 'A notes tag without a published post: no Build Notes link on the fifth card' );
 $GLOBALS['proof_test_mods']['proof_project_fifth_notes_tag'] = 'fixture-fifth-notes';
 
 // 3. Position. A card with a saved position takes that place, counting every
@@ -254,7 +254,7 @@ $grid = render_projects_grid();
 check( array( 'Fixture Fifth Project', 'Fixture Web Application', 'Fixture Browser Game', 'Fixture Recovery Notes', 'Fixture WordPress Plugin' ) === titles( $grid, 'proof-item-title' ) && array( 'v0.1.0 · December 2026', 'v0.8.2 · November 2026', null, null, 'Plugin directory · 1.2.0' ) === statuses( $grid, 'article' ), 'Projects markup: the fifth card first, each card with its own status line' );
 $home = render_part( 'template-parts/home/build-write.php' );
 check( array( 'Fixture Fifth Project', 'Fixture Web Application', 'Fixture Browser Game' ) === titles( $home, 'proof-identity-project-title proof-item-title' ) && array( 'v0.1.0 · December 2026', 'v0.8.2 · November 2026', null ) === statuses( $home, 'li' ), 'Homepage markup: What I\'m Building shows the fifth card, then cards one and two' );
-check( 1 === substr_count( $home, 'aria-label="Build notes: Fixture Fifth Project"' ) && 1 === substr_count( $home, 'aria-label="Build notes: Fixture Web Application"' ) && false === strpos( $home, 'Fixture Recovery Notes' ), 'Homepage markup: each card\'s Build notes link; card three has moved off' );
+check( 1 === substr_count( $home, 'aria-label="Build Notes: Fixture Fifth Project"' ) && 1 === substr_count( $home, 'aria-label="Build Notes: Fixture Web Application"' ) && false === strpos( $home, 'Fixture Recovery Notes' ), 'Homepage markup: each card\'s Build Notes link; card three has moved off' );
 $GLOBALS['proof_test_mods']['proof_project_fifth_enabled'] = false;
 check( array( 'bonumark_stream', 'carceris', 'bonumark' ) === array_keys( proof_get_visible_project_cards( 3 ) ), 'Hidden, a card at position 1 leaves the homepage and the next three show' );
 $GLOBALS['proof_test_mods']['proof_project_fifth_enabled'] = true;
@@ -270,9 +270,9 @@ save_cards( array(
  'fifth' => array( 'enabled' => true, 'title' => 'Fixture Shown Fifth', 'notes_tag' => 'fixture-notes' ),
 ) );
 $notes_term = new WP_Term( 101, 'fixture-notes', 'Fixture notes' );
-check( 'Build notes: Fixture Shown Second' === $archive_title( $notes_term ), 'A notes tag on two shown cards names the first one Projects shows' );
+check( 'Build Notes: Fixture Shown Second' === $archive_title( $notes_term ), 'A notes tag on two shown cards names the first one Projects shows' );
 $GLOBALS['proof_test_mods']['proof_project_fifth_position'] = 1;
-check( 'Build notes: Fixture Shown Fifth' === $archive_title( $notes_term ), 'Moved first, the fifth card names that tag\'s archive' );
+check( 'Build Notes: Fixture Shown Fifth' === $archive_title( $notes_term ), 'Moved first, the fifth card names that tag\'s archive' );
 
 // 5. Nothing new saved: the cards and their order are exactly 2.4.0's. Proof
 // 2.4.0's defaults and proof_get_project_cards(), verbatim but for the name,
@@ -334,7 +334,7 @@ $fields = array(
  'link_label' => array( 'Card %d link label', 'text', 'proof_sanitize_text_input' ),
  'url' => array( 'Card %d URL', 'url', 'proof_sanitize_url_input' ),
  'source_url' => array( 'Card %d source URL', 'url', 'proof_sanitize_url_input' ),
- 'notes_tag' => array( 'Card %d build notes tag', 'text', 'proof_sanitize_slug_input' ),
+ 'notes_tag' => array( 'Card %d Build Notes tag', 'text', 'proof_sanitize_slug_input' ),
 );
 $choices = array( '' => '—', 1 => '1', 2 => '2', 3 => '3', 4 => '4', 5 => '5' );
 $number = 0;

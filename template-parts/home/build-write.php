@@ -49,7 +49,7 @@ if ( empty( $cards ) && ! $latest_query->have_posts() ) {
 				<?php endforeach; ?>
 			</ul>
 
-			<p class="proof-identity-build-write-more"><a href="<?php echo esc_url( proof_get_projects_url() ); ?>"><?php esc_html_e( 'All projects', 'proof' ); ?></a></p>
+			<p class="proof-identity-build-write-more"><a href="<?php echo esc_url( proof_get_projects_url() ); ?>"><?php esc_html_e( 'All Projects', 'proof' ); ?></a></p>
 		</section>
 	<?php endif; ?>
 

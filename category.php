@@ -55,7 +55,7 @@ $is_law_archive = 'law-enforcement-corrections' === $slug;
 
 		if ( $proof_pagination ) :
 			?>
-			<nav class="proof-pagination" aria-label="<?php esc_attr_e( 'Posts pagination', 'proof' ); ?>">
+			<nav class="proof-pagination" aria-label="<?php esc_attr_e( 'Posts Pagination', 'proof' ); ?>">
 				<?php echo wp_kses_post( $proof_pagination ); ?>
 			</nav>
 			<?php

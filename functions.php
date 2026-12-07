@@ -225,7 +225,7 @@ function proof_archive_title( $title ) {
 	}
 
 	if ( is_tag() ) {
-		// Since 2.4.0 a project card's notes tag is titled as its Build notes.
+		// Since 2.4.0 a project card's notes tag is titled as its Build Notes.
 		$build_notes = proof_get_build_notes_card();
 
 		if ( $build_notes ) {
@@ -291,7 +291,7 @@ function proof_sanitize_url_input( $value ) {
  * the setting as a second argument, which sanitize_title() would return in
  * place of a value that sanitizes to nothing, so it is called with the value
  * alone: an empty or unusable value saves as an empty string. Used by each
- * project card's Build notes tag and, since 2.5.0, the Projects page's
+ * project card's Build Notes tag and, since 2.5.0, the Projects page's
  * writing category slug.
  */
 function proof_sanitize_slug_input( $value ) {
@@ -512,7 +512,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_identity_primary_button_label' => array(
 			'label'             => __( 'Primary button label', 'proof' ),
-			'default'           => 'Visit the microblog',
+			'default'           => 'Visit the Microblog',
 			'type'              => 'text',
 			'section'           => 'proof_identity_hub',
 			'sanitize_callback' => 'proof_sanitize_text_input',
@@ -597,7 +597,7 @@ function proof_customize_register( $wp_customize ) {
 			'sanitize_callback' => 'proof_sanitize_textarea_input',
 		),
 		'proof_the_work_start_here_url' => array(
-			'label'             => __( 'The Work page Start here URL', 'proof' ),
+			'label'             => __( 'The Work page Start Here URL', 'proof' ),
 			'default'           => proof_get_post_url_by_path( 'start-here-raise-your-standards' ),
 			'type'              => 'url',
 			'section'           => 'proof_the_work_header',
@@ -611,7 +611,7 @@ function proof_customize_register( $wp_customize ) {
 			'sanitize_callback' => 'proof_sanitize_textarea_input',
 		),
 		'proof_projects_start_here_url' => array(
-			'label'             => __( 'Projects page Start here URL', 'proof' ),
+			'label'             => __( 'Projects page Start Here URL', 'proof' ),
 			'default'           => proof_get_about_url(),
 			'type'              => 'url',
 			'section'           => 'proof_projects_header',
@@ -642,7 +642,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_start_here_heading'      => array(
 			'label'             => __( 'The Work section heading', 'proof' ),
-			'default'           => 'New here? Start here.',
+			'default'           => 'New Here? Start Here.',
 			'type'              => 'text',
 			'section'           => 'proof_front_page_start_here',
 			'sanitize_callback' => 'proof_sanitize_text_input',
@@ -663,7 +663,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_problem_routing_heading' => array(
 			'label'             => __( 'The Work problem routing heading', 'proof' ),
-			'default'           => 'Start with the Problem You Are Facing',
+			'default'           => 'Start With the Problem You Are Facing',
 			'type'              => 'text',
 			'section'           => 'proof_front_page_problem_routing',
 			'sanitize_callback' => 'proof_sanitize_text_input',
@@ -691,7 +691,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_author_block_link_label' => array(
 			'label'             => __( 'Author block link label', 'proof' ),
-			'default'           => 'Read the full about page',
+			'default'           => 'Read the Full About Page',
 			'type'              => 'text',
 			'section'           => 'proof_single_post_author_block',
 			'sanitize_callback' => 'proof_sanitize_text_input',
@@ -1133,7 +1133,7 @@ function proof_customize_register( $wp_customize ) {
 				'section'     => 'proof_projects_cards',
 				'label'       => sprintf( __( 'Card %d link label', 'proof' ), $card_number ),
 				'type'        => 'text',
-				'description' => __( 'Optional. The text of the link to the card URL, which shows only when the URL is set. Left blank, it reads “Visit site”, or “Source” when the URL is on github.com and the card has no source URL.', 'proof' ),
+				'description' => __( 'Optional. The text of the link to the card URL, which shows only when the URL is set. Left blank, it reads “Visit Site”, or “Source” when the URL is on github.com and the card has no source URL.', 'proof' ),
 			)
 		);
 
@@ -1186,9 +1186,9 @@ function proof_customize_register( $wp_customize ) {
 			'proof_project_' . $card_key . '_notes_tag',
 			array(
 				'section'     => 'proof_projects_cards',
-				'label'       => sprintf( __( 'Card %d build notes tag', 'proof' ), $card_number ),
+				'label'       => sprintf( __( 'Card %d Build Notes tag', 'proof' ), $card_number ),
 				'type'        => 'text',
-				'description' => __( 'Optional. The slug of a post tag from Posts > Tags, such as project-notes. Once the tag has a published post, “Build notes” follows the card’s other links and leads to every post with that tag.', 'proof' ),
+				'description' => __( 'Optional. The slug of a post tag from Posts > Tags, such as project-notes. Once the tag has a published post, “Build Notes” follows the card’s other links and leads to every post with that tag.', 'proof' ),
 			)
 		);
 	}
