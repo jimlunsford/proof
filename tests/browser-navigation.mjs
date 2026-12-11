@@ -1518,7 +1518,10 @@ try {
 	const v260Resume = () => {
 		const box = element => element.getBoundingClientRect();
 		const text = element => element?.textContent.trim();
-		const sizes = ['width', 'height', 'inline-size', 'block-size', 'transform-origin', 'perspective-origin'];
+		// The entry is a grid whose rows are as tall as its text, so its computed
+		// grid-template-rows is a length in pixels that differs with the
+		// description's length, as its height does.
+		const sizes = ['width', 'height', 'inline-size', 'block-size', 'transform-origin', 'perspective-origin', 'grid-template-rows'];
 		const items = [...document.querySelectorAll('.proof-resume-work-list > .proof-resume-work-item')];
 		const parts = item => [item, item.querySelector('.proof-resume-label'), item.querySelector('.proof-resume-work-copy'), item.querySelector('h3'), item.querySelector('.proof-resume-work-copy > p:not(.proof-resume-inline-links)'), item.querySelector('.proof-resume-inline-links'), ...item.querySelectorAll('.proof-resume-inline-links a')];
 		// Each part's place in its entry, and its computed style but for its size.
