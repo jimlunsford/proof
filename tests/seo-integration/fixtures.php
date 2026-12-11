@@ -641,7 +641,7 @@ function proof_seo_fixture_build_notes() {
 	$section  = $customizer->get_section( 'proof_open_to_work' );
 	$check( $section && 'Open to Work' === $section->title && $section->priority > $customizer->get_section( 'proof_identity_published_books' )->priority, 'Open to Work has its own Customizer section, after Published Books' );
 	$defaults = proof_get_open_to_work_defaults();
-	$check( array( 'heading' => 'Open to Work', 'first_paragraph' => 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.', 'second_paragraph' => 'I’m also open to selected project work.' ) === $defaults, 'Open to Work defaults' );
+	$check( array( 'heading' => 'Open to Work', 'first_paragraph' => 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing software, testing, and technical operations.', 'second_paragraph' => 'I’m also open to selected project work.' ) === $defaults, 'Open to Work defaults' );
 	$previous = null;
 	foreach ( array( 'heading' => array( 'Heading', 'text', 'proof_sanitize_text_input' ), 'first_paragraph' => array( 'First paragraph', 'textarea', 'proof_sanitize_textarea_input' ), 'second_paragraph' => array( 'Second paragraph', 'textarea', 'proof_sanitize_textarea_input' ) ) as $field => list( $label, $type, $sanitizer ) ) {
 		$id      = 'proof_open_to_work_' . $field;
@@ -851,6 +851,72 @@ function proof_seo_fixture_open_to_work( $state ) {
 		}
 	}
 	return proof_get_open_to_work_copy();
+}
+
+/**
+ * 2.6.0: Follow's YouTube slot, right after LinkedIn. In real WordPress the
+ * Customizer registers every slot's label and URL as theme mods, with the
+ * slot's default, the sanitize callbacks every slot uses, and controls
+ * numbered in slot order: YouTube is Link 5, after LinkedIn's Link 4, and
+ * Contact and Facebook follow as Link 6 and 7. Then the runner's state is
+ * saved through the Customizer, as an administrator saves it: 'saved' saves
+ * a URL and a label, 'blank' saves an empty URL, which hides the link, and
+ * 'default' removes both. Returns the homepage's Follow links as the theme
+ * reads them back.
+ */
+function proof_seo_fixture_follow( $state ) {
+	$states = array(
+		'saved'   => array( 'url' => 'https://video.example/@proof-fixture', 'label' => 'Fixture Videos' ),
+		'blank'   => array( 'url' => '', 'label' => null ),
+		'default' => array( 'url' => null, 'label' => null ),
+	);
+	if ( ! isset( $states[ $state ] ) ) {
+		throw new RuntimeException( 'Unknown Follow state.' );
+	}
+	$checks = 0;
+	$check  = function( $condition, $message ) use ( &$checks ) {
+		if ( ! $condition ) { throw new RuntimeException( 'Follow: ' . $message ); }
+		$checks++;
+	};
+	require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+	$customizer = new WP_Customize_Manager();
+	proof_customize_register( $customizer );
+	$defaults = proof_get_identity_social_defaults();
+	$slots    = array( 'microblog', 'x', 'github', 'linkedin', 'youtube', 'contact', 'facebook' );
+	$check( $slots === array_keys( $defaults ), 'seven slots, YouTube right after LinkedIn' );
+	$check( array( 'label' => 'LinkedIn', 'url' => 'https://www.linkedin.com/in/lunsfordjim/' ) === $defaults['linkedin'] && array( 'label' => 'YouTube', 'url' => 'https://www.youtube.com/@jimlunsford' ) === $defaults['youtube'], 'LinkedIn and YouTube default to Jim\'s profile and channel' );
+	$controls = array_keys( $customizer->controls() );
+	$ids      = array();
+	foreach ( $slots as $index => $slot ) {
+		foreach ( array( 'label' => array( 'text', 'proof_sanitize_text_input', 'Link %d label' ), 'url' => array( 'url', 'proof_sanitize_url_input', 'Link %d URL' ) ) as $field => list( $type, $sanitizer, $label ) ) {
+			$id      = 'proof_identity_social_' . $slot . '_' . $field;
+			$ids[]   = $id;
+			$setting = $customizer->get_setting( $id );
+			$control = $customizer->get_control( $id );
+			$check( $setting && $defaults[ $slot ][ $field ] === $setting->default && $sanitizer === $setting->sanitize_callback && 'theme_mod' === $setting->type, $id . ' is a theme mod with its default, sanitized by ' . $sanitizer );
+			$check( $control && 'proof_identity_social' === $control->section && $type === $control->type && sprintf( $label, $index + 1 ) === $control->label, $id . ' has a ' . $type . ' control labeled ' . sprintf( $label, $index + 1 ) );
+		}
+	}
+	$check( $ids === array_slice( $controls, (int) array_search( $ids[0], $controls, true ), count( $ids ) ), 'the slots\' controls in slot order, each label before its URL' );
+	$user   = get_current_user_id();
+	$admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ids' ) );
+	$check( ! empty( $admins ), 'the disposable site has an administrator' );
+	wp_set_current_user( (int) $admins[0] );
+	foreach ( $states[ $state ] as $field => $value ) {
+		$id = 'proof_identity_social_youtube_' . $field;
+		if ( null === $value ) {
+			remove_theme_mod( $id );
+			$mods = get_theme_mods();
+			$check( ! is_array( $mods ) || ! array_key_exists( $id, $mods ), $id . ' removed' );
+		} else {
+			$customizer->set_post_value( $id, $value );
+			$customizer->get_setting( $id )->save();
+			$check( $value === get_theme_mod( $id ), $id . ' saved through the Customizer as ' . ( '' === $value ? 'an empty string' : $value ) );
+		}
+	}
+	wp_set_current_user( $user );
+	$links = array_map( function( $link ) { return array( $link['label'], $link['url'] ); }, proof_get_identity_social_links() );
+	return array( 'checks' => $checks, 'links' => $links );
 }
 
 /** Remove the Build Notes posts, tags, résumé page and theme settings. */
@@ -1107,16 +1173,16 @@ function proof_seo_fixture_card_order_cleanup() {
 /**
  * 2.5.0: render with another installed theme, so the runner can compare the
  * candidate's pages with the previous release's (Proof 2.4.0 in 2.5.0, 2.5.0
- * in 2.5.1, 2.5.1 since 2.5.2) in the same database. Only the template,
- * stylesheet and theme mods options change; no theme switch hooks run.
- * 'proof' makes the candidate active again and removes the copied mods.
+ * in 2.5.1, 2.5.1 in 2.5.2, 2.5.2 since 2.6.0) in the same database. Only the
+ * template, stylesheet and theme mods options change; no theme switch hooks
+ * run. 'proof' makes the candidate active again and removes the copied mods.
  */
 function proof_seo_fixture_use_theme( $slug ) {
-	if ( ! in_array( $slug, array( 'proof', 'proof-2-5-1' ), true ) || ! wp_get_theme( $slug )->exists() ) {
+	if ( ! in_array( $slug, array( 'proof', 'proof-2-5-2' ), true ) || ! wp_get_theme( $slug )->exists() ) {
 		throw new RuntimeException( 'Unknown fixture theme ' . $slug );
 	}
 	if ( 'proof' === $slug ) {
-		delete_option( 'theme_mods_proof-2-5-1' );
+		delete_option( 'theme_mods_proof-2-5-2' );
 	} else {
 		update_option( 'theme_mods_' . $slug, get_option( 'theme_mods_proof' ) );
 	}

@@ -584,7 +584,7 @@ function proof_get_contact_url() {
 function proof_get_open_to_work_defaults() {
 	return array(
 		'heading'          => 'Open to Work',
-		'first_paragraph'  => 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.',
+		'first_paragraph'  => 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing software, testing, and technical operations.',
 		'second_paragraph' => 'I’m also open to selected project work.',
 	);
 }
@@ -629,12 +629,12 @@ function proof_get_identity_name() {
 }
 
 function proof_get_identity_line() {
-	$default = 'I build tools, write when something is worth saying, and share work from a life I had to rebuild.';
+	$default = 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery.';
 	return trim( get_theme_mod( 'proof_identity_line', $default ) );
 }
 
 function proof_get_identity_bio() {
-	$default = 'My work comes from recovery, discipline, ownership, fatherhood, fitness, night shifts, software projects, and the daily choice to keep becoming the man I said I was going to be.';
+	$default = 'I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.';
 	return trim( get_theme_mod( 'proof_identity_bio', $default ) );
 }
 
@@ -999,7 +999,11 @@ function proof_get_identity_social_defaults() {
 		),
 		'linkedin'  => array(
 			'label' => 'LinkedIn',
-			'url'   => 'https://linkedin.com/in/jim-lunsford-63421a6',
+			'url'   => 'https://www.linkedin.com/in/lunsfordjim/',
+		),
+		'youtube'   => array(
+			'label' => 'YouTube',
+			'url'   => 'https://www.youtube.com/@jimlunsford',
 		),
 		'contact'   => array(
 			'label' => 'Contact',
@@ -1869,7 +1873,7 @@ function proof_get_author_block_heading() {
 }
 
 function proof_get_author_block_text() {
-	$default = 'Jim Lunsford builds tools, writes when something matters, keeps his standards, and shares lessons from recovery, law enforcement, corrections, fitness, and real life.';
+	$default = 'Jim Lunsford builds and maintains web applications, browser games, and publishing software, using AI workflows he built for coding and publishing. He writes about AI and technology, and has published books on discipline and recovery.';
 	return trim( get_theme_mod( 'proof_author_block_text', $default ) );
 }
 
@@ -1915,11 +1919,11 @@ function proof_get_avatar_markup() {
  * Resume page helpers.
  */
 function proof_get_resume_headline() {
-	return 'Web Applications | Product Development | Publishing Systems | Technical Operations';
+	return 'Web Applications | Product Development | Publishing Software | Technical Operations';
 }
 
 function proof_get_resume_summary() {
-	return 'I build and maintain web applications, publishing systems, and WordPress software. My work includes original products, custom themes, and the modernization of legacy applications. I define requirements, direct AI-assisted implementation, evaluate the results, and manage testing, documentation, deployment, and ongoing maintenance. My background also includes government IT, computer repair, staff training, and operational roles requiring independent judgment and accurate documentation.';
+	return 'I build and maintain web applications, browser games, and publishing software. My work includes original products, custom themes, and the modernization of a legacy PHP game. I define requirements, direct AI-assisted implementation, evaluate the results, and manage testing, documentation, deployment, and ongoing maintenance. My background also includes government IT, computer repair, staff training, and operational roles requiring independent judgment and accurate documentation.';
 }
 
 function proof_get_resume_interest_line() {
@@ -1974,6 +1978,15 @@ function proof_get_resume_capabilities() {
 function proof_get_resume_selected_work() {
 	return array(
 		array(
+			'label'       => 'Browser Game',
+			'title'       => 'Free Country',
+			'description' => 'A free-to-play browser game for phones, set in an invaded Columbus, Indiana. I planned it in a design document and build plan, then directed it phase by phase: each phase goes through reviewed pull requests, is deployed to a dev server, and is played through before the next one starts. The code is public on GitHub. Project technologies: PHP, MariaDB.',
+			'links'       => array(
+				array( 'label' => 'Source Code', 'url' => 'https://github.com/jimlunsford/freecountry' ),
+				array( 'label' => 'Project Website', 'url' => 'https://freecountrygame.com/' ),
+			),
+		),
+		array(
 			'label'       => 'Publishing Platform',
 			'title'       => 'Bonumark Stream',
 			'description' => 'An open-source publishing platform supporting short-form posts, media, customizable themes, content portability, and optional ActivityPub federation. I direct product requirements, development priorities, testing, documentation, and releases. The work includes defining the separation between application behavior and theme presentation, evaluating publishing workflows, and maintaining a production installation for everyday use. Project technologies: PHP, MariaDB/MySQL.',
@@ -1983,21 +1996,21 @@ function proof_get_resume_selected_work() {
 			),
 		),
 		array(
-			'label'       => 'Web Application',
-			'title'       => 'Only Empowerment',
-			'description' => 'A free educational application built around four frameworks I authored: The PERIOD Code, How to Rebuild Yourself, The Discipline Loop, and Pure Execution Mode. It combines teaching, worked examples, and optional interactive practice. I directed the product structure, content, interactions, accessibility requirements, testing, and production launch. The application includes complete reading editions that work without JavaScript and requires no accounts or submission of practice responses. Project technologies: TypeScript, Preact, Vite.',
-			'links'       => array(
-				array( 'label' => 'Source Code', 'url' => 'https://github.com/jimlunsford/only-empowerment' ),
-				array( 'label' => 'Live Application', 'url' => 'https://onlyempowerment.com/' ),
-			),
-		),
-		array(
 			'label'       => 'Legacy Modernization',
 			'title'       => 'Legend of the Green Dragon: Resurrection',
 			'description' => 'A preservation and modernization project for the classic browser role-playing game Legend of the Green Dragon. I directed the work to support current PHP and database environments, address security issues and defects, and introduce a responsive interface while preserving the original gameplay. My responsibilities included defining scope, reviewing changes, testing installation and gameplay, and accepting release candidates. Project technologies: PHP, MariaDB/MySQL.',
 			'links'       => array(
 				array( 'label' => 'Source Code', 'url' => 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection' ),
 				array( 'label' => 'Live Application', 'url' => 'https://legendofthegreendragon.com/' ),
+			),
+		),
+		array(
+			'label'       => 'Web Application',
+			'title'       => 'Only Empowerment',
+			'description' => 'A free educational application built around four frameworks I authored: The PERIOD Code, How to Rebuild Yourself, The Discipline Loop, and Pure Execution Mode. It combines teaching, worked examples, and optional interactive practice. I directed the product structure, content, interactions, accessibility requirements, testing, and production launch. The application includes complete reading editions that work without JavaScript and requires no accounts or submission of practice responses. Project technologies: TypeScript, Preact, Vite.',
+			'links'       => array(
+				array( 'label' => 'Source Code', 'url' => 'https://github.com/jimlunsford/only-empowerment' ),
+				array( 'label' => 'Live Application', 'url' => 'https://onlyempowerment.com/' ),
 			),
 		),
 		array(

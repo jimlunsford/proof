@@ -498,14 +498,14 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_identity_line'          => array(
 			'label'             => __( 'Identity line', 'proof' ),
-			'default'           => 'I build tools, write when something is worth saying, and share work from a life I had to rebuild.',
+			'default'           => 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery.',
 			'type'              => 'textarea',
 			'section'           => 'proof_identity_hub',
 			'sanitize_callback' => 'proof_sanitize_textarea_input',
 		),
 		'proof_identity_bio'           => array(
 			'label'             => __( 'Short bio', 'proof' ),
-			'default'           => 'My work comes from recovery, discipline, ownership, fatherhood, fitness, night shifts, software projects, and the daily choice to keep becoming the man I said I was going to be.',
+			'default'           => 'I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.',
 			'type'              => 'textarea',
 			'section'           => 'proof_identity_hub',
 			'sanitize_callback' => 'proof_sanitize_textarea_input',
@@ -684,7 +684,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_author_block_text'      => array(
 			'label'             => __( 'Author block text', 'proof' ),
-			'default'           => 'Jim Lunsford builds tools, writes when something matters, keeps his standards, and shares lessons from recovery, law enforcement, corrections, fitness, and real life.',
+			'default'           => 'Jim Lunsford builds and maintains web applications, browser games, and publishing software, using AI workflows he built for coding and publishing. He writes about AI and technology, and has published books on discipline and recovery.',
 			'type'              => 'textarea',
 			'section'           => 'proof_single_post_author_block',
 			'sanitize_callback' => 'proof_sanitize_textarea_input',

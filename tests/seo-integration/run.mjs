@@ -17,16 +17,17 @@ const temp = mkdtempSync(join(tmpdir(), 'proof-seo-'));
 const evidence = process.env.PROOF_TEST_RESULTS ? resolve(process.env.PROOF_TEST_RESULTS) : join(temp, 'results');
 mkdirSync(evidence, { recursive: true });
 const historicalCommit = 'ba684c6cd37d30c2292a88916f48c3ca519f19fe';
-// 2.5.2: Proof 2.5.1, the live release. With no new setting saved, the
-// candidate must render every page it is compared on exactly as Proof 2.5.1
-// does, but for the category label above each post on a tag archive, which
-// 2.5.2 removes (see unlabel() below). Before 2.5.2 the release was 2.5.0
-// (708b1c4), relabeled to 2.5.1's labels, and before 2.5.1 it was 2.4.0
-// (5fb7cb5).
-const releasedCommit = '12cdf149eefb498a641c21094aaac019472ea678';
-const releasedTheme = 'proof-2-5-1';
-const releasedVersion = '2.5.1';
-const candidateVersion = '2.5.2';
+// 2.6.0: Proof 2.5.2, the live release. With no new setting saved, the
+// candidate must render every page it is compared on exactly as Proof 2.5.2
+// does, but for the copy 2.6.0 rewords, the YouTube link it adds to Follow,
+// and Free Country, which it adds to the résumé's Selected Work (see reword()
+// below). Before 2.6.0 the release was 2.5.1 (12cdf14), less the category
+// labels on its tag archives' cards; before 2.5.2 it was 2.5.0 (708b1c4),
+// relabeled to 2.5.1's labels; and before 2.5.1 it was 2.4.0 (5fb7cb5).
+const releasedCommit = '634b0725eeac4b188fbe3d00bac213737f8617b0';
+const releasedTheme = 'proof-2-5-2';
+const releasedVersion = '2.5.2';
+const candidateVersion = '2.6.0';
 // The category label template-parts/archive/post-feed.php prints first in a
 // feed card, with the line break and the tab its conditional adds before the
 // blank line above the title, as Proof 2.5.1 prints it on every archive.php
@@ -41,6 +42,94 @@ const isTagArchive = html => (html.match(/<body\b[^>]*\bclass="([^"]*)"/)?.[1] ?
 function unlabel(html, removed) {
   if (!isTagArchive(html)) return html;
   return html.replace(feedLabel, (match, name) => { removed?.push(name); return ''; });
+}
+// 2.6.0: each passage it rewords where it prints with no setting saved, as
+// Proof 2.5.2 prints it and as 2.6.0 does: Open to Work's first paragraph
+// (the homepage and Projects page one), the homepage's identity line and
+// short bio, the author block on a post, the résumé's headline, summary,
+// Selected Work introduction and Opportunities line, and the LinkedIn address
+// in the homepage's Follow list. Each is copied from the two releases' files
+// and escaped as its template prints it.
+const rewordings = [
+  ['Open to Work',
+    '<p>I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.</p>',
+    '<p>I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing software, testing, and technical operations.</p>'],
+  ['identity line',
+    '<p class="proof-identity-line">I build tools, write when something is worth saying, and share work from a life I had to rebuild.</p>',
+    '<p class="proof-identity-line">I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I&#039;ve published books on discipline and recovery.</p>'],
+  ['short bio',
+    '<p class="proof-identity-bio">My work comes from recovery, discipline, ownership, fatherhood, fitness, night shifts, software projects, and the daily choice to keep becoming the man I said I was going to be.</p>',
+    '<p class="proof-identity-bio">I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.</p>'],
+  ['author block',
+    '<p>Jim Lunsford builds tools, writes when something matters, keeps his standards, and shares lessons from recovery, law enforcement, corrections, fitness, and real life.</p>',
+    '<p>Jim Lunsford builds and maintains web applications, browser games, and publishing software, using AI workflows he built for coding and publishing. He writes about AI and technology, and has published books on discipline and recovery.</p>'],
+  ['résumé headline',
+    '<p class="proof-resume-headline">Web Applications | Product Development | Publishing Systems | Technical Operations</p>',
+    '<p class="proof-resume-headline">Web Applications | Product Development | Publishing Software | Technical Operations</p>'],
+  ['résumé summary',
+    '<p class="proof-resume-summary">I build and maintain web applications, publishing systems, and WordPress software. My work includes original products, custom themes, and the modernization of legacy applications. I define requirements, direct AI-assisted implementation, evaluate the results, and manage testing, documentation, deployment, and ongoing maintenance. My background also includes government IT, computer repair, staff training, and operational roles requiring independent judgment and accurate documentation.</p>',
+    '<p class="proof-resume-summary">I build and maintain web applications, browser games, and publishing software. My work includes original products, custom themes, and the modernization of a legacy PHP game. I define requirements, direct AI-assisted implementation, evaluate the results, and manage testing, documentation, deployment, and ongoing maintenance. My background also includes government IT, computer repair, staff training, and operational roles requiring independent judgment and accurate documentation.</p>'],
+  ['Selected Work introduction',
+    '<p>I manage projects from initial requirements through production use. These examples show the applications and publishing systems I direct, test, release, and maintain.</p>',
+    '<p>I manage projects from initial requirements through production use. These examples show the applications, games, and publishing software I direct, test, release, and maintain.</p>'],
+  ['Opportunities line',
+    '<p>I am interested in roles involving web applications, WordPress and publishing systems, product implementation, QA and testing, technical support, documentation, or technical operations.</p>',
+    '<p>I am interested in roles involving web applications, WordPress and publishing software, product implementation, QA and testing, technical support, documentation, or technical operations.</p>'],
+  ['LinkedIn address',
+    'href="https://linkedin.com/in/jim-lunsford-63421a6"',
+    'href="https://www.linkedin.com/in/lunsfordjim/"'],
+];
+// 2.6.0: Follow lists YouTube right after LinkedIn. Each link is printed as
+// the loop in template-parts/home/identity-hub.php prints it, from the first
+// tab of its item to the tabs before the next item or the end of the list.
+const linkedInItem = '\t\t\t\t\t<li class="proof-identity-social-item">\n\t\t\t\t\t\t<a class="proof-identity-social-link" href="https://www.linkedin.com/in/lunsfordjim/">\n\t\t\t\t\t\t\t<span>LinkedIn</span>\n\t\t\t\t\t\t</a>\n\t\t\t\t\t</li>\n\t\t\t\t';
+const youTubeItem = linkedInItem.replace('https://www.linkedin.com/in/lunsfordjim/', 'https://www.youtube.com/@jimlunsford').replace('<span>LinkedIn</span>', '<span>YouTube</span>');
+// 2.6.0: the résumé's Selected Work. Proof 2.5.2 lists Bonumark Stream, Only
+// Empowerment, Legend of the Green Dragon: Resurrection and Proof. 2.6.0
+// lists Free Country first, then Bonumark Stream, Legend of the Green Dragon:
+// Resurrection, Only Empowerment and Proof. Each entry is printed as the loop
+// in page-resume.php prints it, and Free Country's is Bonumark Stream's with
+// its label, title, description and link addresses in place of Bonumark
+// Stream's.
+const releasedWork = ['Bonumark Stream', 'Only Empowerment', 'Legend of the Green Dragon: Resurrection', 'Proof'];
+const freeCountry = [
+  ['<p class="proof-resume-label">Publishing Platform</p>',
+    '<p class="proof-resume-label">Browser Game</p>'],
+  ['<h3>Bonumark Stream</h3>',
+    '<h3>Free Country</h3>'],
+  ['<p>An open-source publishing platform supporting short-form posts, media, customizable themes, content portability, and optional ActivityPub federation. I direct product requirements, development priorities, testing, documentation, and releases. The work includes defining the separation between application behavior and theme presentation, evaluating publishing workflows, and maintaining a production installation for everyday use. Project technologies: PHP, MariaDB/MySQL.</p>',
+    '<p>A free-to-play browser game for phones, set in an invaded Columbus, Indiana. I planned it in a design document and build plan, then directed it phase by phase: each phase goes through reviewed pull requests, is deployed to a dev server, and is played through before the next one starts. The code is public on GitHub. Project technologies: PHP, MariaDB.</p>'],
+  ['<a href="https://github.com/jimlunsford/bonumarkstream">Source Code</a>',
+    '<a href="https://github.com/jimlunsford/freecountry">Source Code</a>'],
+  ['<a href="https://bonumark.org/">Project Website</a>',
+    '<a href="https://freecountrygame.com/">Project Website</a>'],
+];
+const workItems = html => [...html.matchAll(/\t\t\t\t\t\t<article class="proof-resume-work-item">[\s\S]*?<\/article>\n\t\t\t\t\t/g)];
+const workTitle = item => item.match(/<h3>([^<]*)<\/h3>/)?.[1];
+// Proof 2.5.2's page as 2.6.0 prints it: its copy, the YouTube link after
+// LinkedIn, and Free Country first in Selected Work with Legend of the Green
+// Dragon: Resurrection before Only Empowerment. Each change made is added to
+// applied, once for each place it is made. A page that already prints 2.6.0's
+// copy is left as it is.
+function reword(html, applied) {
+  let out = html;
+  for (const [name, before, after] of rewordings) {
+    const parts = out.split(before);
+    parts.slice(1).forEach(() => applied?.push(name));
+    out = parts.join(after);
+  }
+  if (out.includes(linkedInItem) && !out.includes(linkedInItem + youTubeItem)) {
+    out = out.split(linkedInItem).join(linkedInItem + youTubeItem);
+    applied?.push('YouTube link');
+  }
+  const items = workItems(out);
+  if (items.map(([item]) => workTitle(item)).join('\n') === releasedWork.join('\n')) {
+    const [bonumark, empowerment, legend, proof] = items.map(([item]) => item);
+    const free = freeCountry.reduce((item, [from, to]) => item.split(from).join(to), bonumark);
+    out = out.slice(0, items[0].index) + free + bonumark + legend + empowerment + proof + out.slice(items.at(-1).index + proof.length);
+    applied?.push('Selected Work');
+  }
+  return out;
 }
 // Both stacks are byte-for-byte pinned; 'current' matches live WordPress/TSF
 // versions as checked on November 16, 2026. 'legacy' preserves prior evidence.
@@ -206,7 +295,7 @@ try {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, `Pinned plugin checksum ${name}`);
     writeFileSync(join(temp, name), bytes);
   }
-  // 2.5.0: the previous release from its commit (since 2.5.2 Proof 2.5.1), in
+  // 2.5.0: the previous release from its commit (since 2.6.0 Proof 2.5.2), in
   // a temporary checkout installed beside the candidate, never a change to
   // the candidate.
   const released = join(temp, releasedTheme);
@@ -231,50 +320,60 @@ try {
     const savedHtml = label => readFileSync(join(evidence, `${label}.html`), 'utf8');
     // Since 2.5.0 each route rendered by the candidate, then by the previous
     // release from the same database, must be the same bytes, but for what the
-    // candidate changes on purpose. Since 2.5.2 the release is Proof 2.5.1, and
-    // on a tag archive its cards lose their category labels (see unlabel()
-    // above). Only Proof 2.5.1's theme folder and version, in its asset URLs and
-    // body class, are read as the candidate's. Two things that differ on their
-    // own are set aside in both: The SEO Framework's timing comment, new on
-    // every request, and the file time after the theme version in asset URLs
-    // (functions.php adds it; Proof 2.5.1's files carry their commit's time).
-    // The candidate's own tag archives must already have no label: unlabeling
+    // candidate changes on purpose. Since 2.6.0 the release is Proof 2.5.2, and
+    // its pages take 2.6.0's copy, the YouTube link and Free Country (see
+    // reword() above). Only Proof 2.5.2's theme folder and version, in its
+    // asset URLs and body class, are read as the candidate's. Two things that
+    // differ on their own are set aside in both: The SEO Framework's timing
+    // comment, new on every request, and the file time after the theme version
+    // in asset URLs (functions.php adds it; Proof 2.5.2's files carry their
+    // commit's time). The candidate's own pages must already print 2.6.0's
+    // copy, and its tag archives no category label: rewording or unlabeling
     // them changes nothing.
     const untimed = html => html.replace(/(<!-- \/ The SEO Framework by [^|]*\| )[0-9.]+ms meta \| [0-9.]+ms boot -->/g, '$1…ms meta | …ms boot -->')
       .replace(/(\/themes\/proof\/[^"'\s]*?ver=[0-9.]+)-[0-9]+(?=["'&\s])/g, '$1-…');
     const releaseVersion = new RegExp(`(\\/themes\\/proof\\/[^"'\\s]*?ver=)${releasedVersion.replaceAll('.', '\\.')}\\b`, 'g');
-    const asCandidate = (html, removed) => unlabel(untimed(html.replaceAll(`/themes/${releasedTheme}/`, '/themes/proof/').replaceAll(`wp-theme-${releasedTheme}`, 'wp-theme-proof')
-      .replace(releaseVersion, (match, url) => `${url}${candidateVersion}`)), removed);
-    // Every label removed from the release's pages, by state and page.
-    const unlabeled = {};
+    const asCandidate = (html, applied) => reword(untimed(html.replaceAll(`/themes/${releasedTheme}/`, '/themes/proof/').replaceAll(`wp-theme-${releasedTheme}`, 'wp-theme-proof')
+      .replace(releaseVersion, (match, url) => `${url}${candidateVersion}`)), applied);
+    // Every change made to the release's pages, by state and page.
+    const reworded = {};
     const matchesRelease = async (state, routes) => {
-      const removed = {};
+      const applied = {};
       for (const [route, label, status = 200] of routes) same((await request(server, route, `${label}-${state}`)).status, status, `${state}, candidate: ${route} HTTP ${status}`);
       same(await fixture(server, 'proof_seo_fixture_use_theme', [`'${releasedTheme}'`]), { stylesheet: releasedTheme, version: releasedVersion }, `${state}: Proof ${releasedVersion} active, with the same settings`);
       for (const [route, label, status = 200] of routes) same((await request(server, route, `${label}-${state}-${releasedVersion}`)).status, status, `${state}, Proof ${releasedVersion}: ${route} HTTP ${status}`);
       same(await fixture(server, 'proof_seo_fixture_use_theme', [`'proof'`]), { stylesheet: 'proof', version: candidateVersion }, `${state}: the candidate active again`);
       for (const [route, label] of routes) {
-        removed[label] = [];
-        const candidate = untimed(savedHtml(`${label}-${state}`)), release = savedHtml(`${label}-${state}-${releasedVersion}`), expected = asCandidate(release, removed[label]);
+        applied[label] = [];
+        const candidate = untimed(savedHtml(`${label}-${state}`)), release = savedHtml(`${label}-${state}-${releasedVersion}`), expected = asCandidate(release, applied[label]);
         let at = 0;
         while (at < candidate.length && candidate[at] === expected[at]) at++;
         check(release.includes(`/themes/${releasedTheme}/`) && !candidate.includes(releasedTheme), `${state}: ${route} came from each theme in turn`);
-        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times and the category labels on a tag archive's cards${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
+        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times and 2.6.0's copy, YouTube link and Free Country${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
         check(isTagArchive(candidate) === isTagArchive(release), `${state}: ${route} is ${isTagArchive(release) ? '' : 'not '}a tag archive with either theme`);
         check(unlabel(candidate) === candidate && (!isTagArchive(candidate) || feedLabels(candidate).length === 0), `${state}: ${route} prints no category label on a tag archive's cards`);
+        check(reword(candidate) === candidate, `${state}: ${route} prints 2.6.0's copy, and none of the copy it replaces`);
       }
-      Object.entries(removed).filter(([, names]) => names.length).forEach(([label, names]) => { unlabeled[`${state}: ${label}`] = names; });
-      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for the category labels removed from tag archive cards: ${Object.entries(removed).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
-      return removed;
+      Object.entries(applied).filter(([, names]) => names.length).forEach(([label, names]) => { reworded[`${state}: ${label}`] = names; });
+      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for 2.6.0's changes: ${Object.entries(applied).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
+      return applied;
     };
-    const nothingRemoved = routes => Object.fromEntries(routes.map(([, label]) => [label, []]));
+    const nothingApplied = routes => Object.fromEntries(routes.map(([, label]) => [label, []]));
+    // 2.6.0: what changes on the homepage, on Projects page one and on the
+    // résumé, with no setting saved. A post changes its author block.
+    const homeChanges = ['Open to Work', 'identity line', 'short bio', 'LinkedIn address', 'YouTube link'];
+    const projectsChanges = ['Open to Work'];
+    const resumeChanges = ['résumé headline', 'résumé summary', 'Selected Work introduction', 'Opportunities line', 'Selected Work'];
     // 2.5.1: before any card is saved the homepage shows the default hero
     // button, Visit the Microblog, and The Work its default problem routes.
-    // 2.5.2: none of these pages is a tag archive, so each is Proof 2.5.1's
-    // byte for byte, and the Notes category archive's cards have no label, as
-    // a category archive's never have.
+    // 2.5.2: none of these pages is a tag archive, and the Notes category
+    // archive's cards have no label, as a category archive's never have.
+    // 2.6.0: the homepage, Projects and the post take 2.6.0's copy, and the
+    // homepage its YouTube link; The Work and the Notes archive are Proof
+    // 2.5.2's byte for byte.
     const seededRoutes = [['/', 'home-release'], ['/projects/', 'projects-release'], ['/the-work/', 'the-work-release'], ['/unrelated-note/', 'article-release'], ['/category/notes/', 'notes-category-release']];
-    same(await matchesRelease('seeded', seededRoutes), nothingRemoved(seededRoutes), 'seeded: no page is a tag archive; every one is Proof 2.5.1\'s, with nothing removed');
+    same(await matchesRelease('seeded', seededRoutes), { ...nothingApplied(seededRoutes), 'home-release': homeChanges, 'projects-release': projectsChanges, 'article-release': ['author block'] },
+      'seeded: the homepage, Projects and the post take 2.6.0\'s changes, and nothing else differs from Proof 2.5.2');
     check(feedCards(savedHtml('notes-category-release-seeded')).length > 0 && feedLabels(savedHtml('notes-category-release-seeded')).length === 0 && !savedHtml('notes-category-release-seeded').includes('proof-item-label'), 'seeded: the Notes category archive lists its posts without a category label, as before');
     // The Work's Recent Published Work list (newest non-Projects posts) is not paginated.
     for (const [route, label] of [['/the-work/', 'the-work'], ['/work-template-fixture/', 'work-template']]) {
@@ -345,8 +444,9 @@ try {
     console.log(`PASS: ${buildWrite.checks} real WordPress Build / Write checks.`);
     const site = route => new URL(route, server.serverUrl).href;
     // Since 2.4.0 the heading and paragraphs are settings, and the default
-    // second paragraph offers selected project work only.
-    const openToWorkDefaults = ['I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.', 'I’m also open to selected project work.'];
+    // second paragraph offers selected project work only. Since 2.6.0 the
+    // default first paragraph names publishing software.
+    const openToWorkDefaults = ['I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing software, testing, and technical operations.', 'I’m also open to selected project work.'];
     const openToWork = (section, heading, id, title = 'Open to Work', paragraphs = openToWorkDefaults) => `<section class="${section}" aria-labelledby="${id}">\n\t<div class="${heading}">\n\t\t<h2 id="${id}">${title}</h2>\n`
       + paragraphs.map(paragraph => `\t\t<p>${paragraph}</p>\n`).join('') + '\t</div>\n\t<div class="proof-identity-actions">\n'
       + `\t\t<a class="proof-button proof-button-primary" href="${site('/resume/')}">View Résumé</a>\n\t\t<a href="${site('/work-with-jim/')}">Work With Jim</a>\n\t\t<a href="${site('/contact-jim-lunsford/')}">Contact</a>\n\t</div>\n</section>\n`;
@@ -472,23 +572,49 @@ try {
     const resumeActions = savedHtml('resume').match(/<header class="proof-resume-header proof-archive-header proof-block">[\s\S]*?<p class="proof-link-row proof-resume-actions">([\s\S]*?)<\/p>/)?.[1] ?? '';
     same([...resumeActions.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map(([, href, text]) => [text, href]),
       [['Contact', site('/contact-jim-lunsford/')], ['GitHub', 'https://github.com/jimlunsford'], ['Projects', site('/projects/')], ['Writing', site('/the-work/')]], 'Résumé header: Contact, GitHub, Projects, then Writing, which leads to The Work');
+    // 2.6.0: Selected Work starts with Free Country, then follows the order
+    // used everywhere else.
+    const resumeWork = [...savedHtml('resume').matchAll(/<article class="proof-resume-work-item">([\s\S]*?)<\/article>/g)].map(([, item]) => [
+      item.match(/<p class="proof-resume-label">([^<]*)<\/p>/)?.[1], item.match(/<h3>([^<]*)<\/h3>/)?.[1], [...item.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)].map(([, href, text]) => [text, href]),
+    ]);
+    same(resumeWork.map(([, title]) => title), ['Free Country', 'Bonumark Stream', 'Legend of the Green Dragon: Resurrection', 'Only Empowerment', 'Proof'], 'Résumé: Selected Work lists Free Country, Bonumark Stream, Legend of the Green Dragon: Resurrection, Only Empowerment, then Proof');
+    same(resumeWork[0], ['Browser Game', 'Free Country', [['Source Code', 'https://github.com/jimlunsford/freecountry'], ['Project Website', 'https://freecountrygame.com/']]], 'Résumé: Free Country is labeled Browser Game and links its source code, then its website');
+    check(resumeWork.every(([, , links]) => links.length === 2), 'Résumé: every Selected Work entry has its two links');
+    // 2.6.0: Follow's YouTube slot, right after LinkedIn. The fixture checks
+    // its settings and controls in real WordPress, then saves each state
+    // through the Customizer: a URL and a label, an empty URL, and neither.
+    // The homepage's Follow list must be the links the theme reads back.
+    const followLinks = label => [...(savedHtml(label).match(/<ul class="proof-identity-social-list">([\s\S]*?)<\/ul>/)?.[1] ?? '').matchAll(/<a class="proof-identity-social-link" href="([^"]*)">\s*<span>([^<]*)<\/span>\s*<\/a>/g)].map(([, href, text]) => [text, href]);
+    let microblog;
+    for (const [state, youTube] of [['saved', ['Fixture Videos', 'https://video.example/@proof-fixture']], ['blank', null], ['default', ['YouTube', 'https://www.youtube.com/@jimlunsford']]]) {
+      const follow = await fixture(server, 'proof_seo_fixture_follow', [`'${state}'`]);
+      check(follow.checks >= 34, `Follow ${state}: exercises every slot's settings and controls, and saves or removes both YouTube settings`);
+      microblog ??= follow.links[0];
+      same(follow.links, [microblog, ['X', 'https://x.com/jimlunsford'], ['GitHub', 'https://github.com/jimlunsford'], ['LinkedIn', 'https://www.linkedin.com/in/lunsfordjim/'], ...(youTube ? [youTube] : [])],
+        `Follow ${state}: Microblog, X, GitHub and LinkedIn, then ${youTube ? `YouTube as ${youTube[0]}, ${youTube[1]}` : 'no YouTube link'}`);
+      same((await request(server, '/', `home-follow-${state}`)).status, 200, `Follow ${state}: homepage HTTP 200`);
+      same(followLinks(`home-follow-${state}`), follow.links, `Follow ${state}: the homepage lists those links, in that order`);
+    }
+    check(microblog[0] === 'Microblog' && microblog[1].startsWith('https://'), 'Follow: the Microblog link comes first');
+    console.log(`PASS: Follow's YouTube slot saved, blank and default; ${followLinks('home-follow-default').map(([text]) => text).join(', ')} with nothing saved.`);
     // 2.5.0: with four cards in use, as on the live site, statuses, links and
     // Build Notes, and no new setting saved, the homepage, Projects and the
     // Build Notes archive are Proof 2.4.0's pages. Since 2.5.1 they, the
-    // résumé and the other tag archives are Proof 2.5.0's, relabeled. Since
-    // 2.5.2 they are Proof 2.5.1's, and the tag archives' cards lose their
-    // category labels: the Build Notes archive's three posts and the ordinary
-    // tag's post are all in Notes, so Proof 2.5.1 labeled each card "Notes".
-    // The empty notes tag has no cards.
+    // résumé and the other tag archives are Proof 2.5.0's, relabeled. In 2.5.2
+    // they were Proof 2.5.1's, and the tag archives' cards lost their category
+    // labels. Since 2.6.0 they are Proof 2.5.2's: the homepage and Projects
+    // take 2.6.0's copy and the homepage its YouTube link, the résumé takes its
+    // copy and Free Country, and the tag archives are unchanged. The empty
+    // notes tag has no cards.
     const notesArchive = new URL(notes.tags['proof-build-notes']).pathname;
     same(await matchesRelease('four-cards', [['/', 'home-release'], ['/projects/', 'projects-release'], [notesArchive, 'build-notes-release'],
       [new URL(notes.tags['proof-empty-notes']).pathname, 'build-notes-empty-release'], [new URL(notes.tags['proof-ordinary-tag']).pathname, 'ordinary-tag-release'], ['/resume/', 'resume-release']]),
-    { 'home-release': [], 'projects-release': [], 'build-notes-release': ['Notes', 'Notes', 'Notes'], 'build-notes-empty-release': [], 'ordinary-tag-release': ['Notes'], 'resume-release': [] },
-    'four-cards: Proof 2.5.1 labeled every card on the Build Notes and ordinary tag archives "Notes", and nothing else differs');
+    { 'home-release': homeChanges, 'projects-release': projectsChanges, 'build-notes-release': [], 'build-notes-empty-release': [], 'ordinary-tag-release': [], 'resume-release': resumeChanges },
+    'four-cards: the homepage, Projects and the résumé take 2.6.0\'s changes, and the tag archives are Proof 2.5.2\'s');
     for (const [label, ids] of [['build-notes-release-four-cards', notes.archive['proof-build-notes']], ['ordinary-tag-release-four-cards', notes.archive['proof-ordinary-tag']]]) {
       same(archiveItems(label), ids.map(id => [id, ['proof-item', 'proof-item--card', 'proof-item--destination']]), `${label}: its posts, newest first, in the shared single-destination card`);
       check(feedLabels(savedHtml(label)).length === 0 && !savedHtml(label).includes('proof-item-label'), `${label}: no card has a category label`);
-      same(feedLabels(savedHtml(`${label}-${releasedVersion}`)), ids.map(() => 'Notes'), `${label}: Proof ${releasedVersion} labeled each card with its category, Notes`);
+      same(feedLabels(savedHtml(`${label}-${releasedVersion}`)), [], `${label}: Proof ${releasedVersion} printed no category label there either`);
     }
     // 2.5.1: no archive has a kicker. Each tag archive's header starts with its
     // title, as a category archive's does.
@@ -505,17 +631,18 @@ try {
     // Notes tag, that tag, the day and the author, and reads
     // proof_show_feed_category for each card and after the loop. Over HTTP the
     // day, the author, the tag, the new category and a search that finds the
-    // three are then compared with Proof 2.5.1: only the tag archive loses its
-    // labels. The day and the author archives mix categories, so they and the
-    // search keep every label, and the category archive never had one.
+    // three were then compared with Proof 2.5.1: only the tag archive lost its
+    // labels. Since 2.6.0 they are compared with Proof 2.5.2, and none differs.
+    // The day and the author archives mix categories, so they and the search
+    // keep every label, and the category archive never had one.
     const feed = await fixture(server, 'proof_seo_fixture_feed_labels');
     same(feed.status, 'PASS', 'Feed labels: real WordPress archive.php renders of a Build Notes tag, an ordinary tag, a day and an author');
     check(feed.checks >= 20, 'Feed labels: exercises each archive\'s cards, the query var during and after the loop, and a card rendered afterwards');
     console.log(`PASS: ${feed.checks} real WordPress feed label checks.`);
     const feedRoutes = [[new URL(feed.urls.day).pathname, 'feed-day'], [new URL(feed.urls.author).pathname, 'feed-author'], [new URL(feed.urls.tag).pathname, 'feed-tag'],
       [new URL(feed.urls.category).pathname, 'feed-category'], [`/?s=${feed.search}`, 'feed-search']];
-    same(await matchesRelease('feed-labels', feedRoutes), { ...nothingRemoved(feedRoutes), 'feed-tag': feed.labels },
-      `feed-labels: Proof ${releasedVersion} labeled the tag archive's cards ${feed.labels.join(', ')}, and nothing else differs on any page`);
+    same(await matchesRelease('feed-labels', feedRoutes), nothingApplied(feedRoutes),
+      `feed-labels: every page is Proof ${releasedVersion}'s, byte for byte, the tag archive's cards without labels in both`);
     const feedPage = label => savedHtml(`${label}-feed-labels`);
     for (const label of ['feed-day', 'feed-author', 'feed-tag', 'feed-category', 'feed-search']) {
       same(parse(feedPage(label)).ids, label === 'feed-category' ? feed.posts.slice(2) : feed.posts, `${label}: its posts, newest first`);
@@ -577,8 +704,10 @@ try {
     check(archiveHeader('build-notes-fifth-archive').includes('<h1 class="proof-page-title">Build Notes: Fixture Fifth Project</h1>'), 'Fifth card Build Notes archive: titled Build Notes: Fixture Fifth Project');
     same(archiveLinks('build-notes-fifth-archive'), [['All Projects', site('/projects/')]], 'Fifth card Build Notes archive: a link back to Projects');
     same((await fixture(server, 'proof_seo_fixture_card_order_cleanup')).status, 'PASS', 'Card order: the fifth card, every position and the fifth notes tag removed');
-    // With them removed, the pages are Proof 2.5.1's again (since 2.5.2).
-    await matchesRelease('positions-removed', [['/', 'home-release'], ['/projects/', 'projects-release']]);
+    // With them removed, the pages are the release's again (since 2.6.0 Proof
+    // 2.5.2's, with 2.6.0's changes).
+    same(await matchesRelease('positions-removed', [['/', 'home-release'], ['/projects/', 'projects-release']]), { 'home-release': homeChanges, 'projects-release': projectsChanges },
+      'positions-removed: the homepage and Projects are Proof 2.5.2\'s again, with 2.6.0\'s changes');
 
     same((await fixture(server, 'proof_seo_fixture_build_notes_cleanup')).status, 'PASS', 'Build Notes: fixture posts, tags, résumé page and settings removed');
     same((await fixture(server, 'proof_seo_fixture_build_write_cleanup')).status, 'PASS', 'Build / Write: fixture posts removed and settings restored');
@@ -788,9 +917,10 @@ try {
     // series post and the Discipline Dispatch archive; a paginated category
     // archive; The Work with its writing index; Projects; the homepage;
     // searches with and without results; and the 404 page. Each was Proof
-    // 2.5.0's page, relabeled, and since 2.5.2 is Proof 2.5.1's, byte for byte:
-    // none is a tag archive. Then the labels Jim checks live are read from the
-    // candidate's pages.
+    // 2.5.0's page, relabeled, and in 2.5.2 Proof 2.5.1's, byte for byte: none
+    // is a tag archive. Since 2.6.0 each is Proof 2.5.2's, but for 2.6.0's
+    // changes on the homepage, Projects and the two posts. Then the labels Jim
+    // checks live are read from the candidate's pages.
     const labelPages = await fixture(server, 'proof_seo_fixture_labels');
     same(labelPages.status, 'PASS', '2.5.1 label pages: a Topic Hub page, a page and a post in two pages, and Discipline Dispatch\'s Start Here post');
     const pathOf = url => new URL(url).pathname;
@@ -800,7 +930,8 @@ try {
       [law, 'law-paged-release'], ['/the-work/', 'the-work-release'], ['/projects/', 'projects-release'], ['/', 'home-release'], ['/?s=fixture', 'search-release'],
       ['/?s=proof-no-match-fixture', 'search-no-results-release'], ['/proof-missing-fixture/', 'not-found-release', 404],
     ];
-    same(await matchesRelease('labels', labelRoutes), nothingRemoved(labelRoutes), 'labels: no page is a tag archive; every one is Proof 2.5.1\'s, with nothing removed');
+    same(await matchesRelease('labels', labelRoutes), { ...nothingApplied(labelRoutes), 'paged-post-release': ['author block'], 'series-post-release': ['author block'], 'projects-release': projectsChanges, 'home-release': homeChanges },
+      'labels: the two posts, Projects and the homepage take 2.6.0\'s changes, and every other page is Proof 2.5.2\'s');
     // 2.5.2: search results keep their category labels; the category archives do not have them.
     // A card has a label when its post has a category (WordPress's category-*
     // post class); the search also finds pages, which have none.
@@ -812,8 +943,8 @@ try {
       check(feedCards(savedHtml(label)).length > 0 && feedLabels(savedHtml(label)).length === 0, `${label}: a category archive's cards have no category label, as before`);
     }
     // The Topic Hub template does not run the loop, so wp_link_pages() has no
-    // pages to link and prints nothing there, in Proof 2.5.0, 2.5.1 and 2.5.2
-    // (the comparison above holds them to the same bytes). Page Sections is
+    // pages to link and prints nothing there, in Proof 2.5.0 to 2.6.0 (the
+    // comparison above holds them to the same bytes). Page Sections is
     // read from the ordinary page in two pages below.
     const hubHtml = savedHtml('topic-hub-release-labels');
     check(hubHtml.includes('<p class="proof-kicker">Topic Hub</p>'), 'Topic Hub page: its kicker reads Topic Hub');
@@ -838,7 +969,7 @@ try {
     }
     check(savedHtml('the-work-release-labels').includes('<h2>New Here? Start Here.</h2>') && savedHtml('the-work-release-labels').includes('<h2>Browse All Writing</h2>') && savedHtml('the-work-release-labels').includes('<h2>Start With the Problem You Are Facing</h2>'), 'The Work: "New Here? Start Here.", Browse All Writing, and Start With the Problem You Are Facing');
     same((await fixture(server, 'proof_seo_fixture_labels_cleanup')).status, 'PASS', '2.5.1 label pages removed');
-    console.log(`2.5.2 CATEGORY LABELS REMOVED FROM PROOF ${releasedVersion}'S TAG ARCHIVE CARDS: ${Object.entries(unlabeled).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte.`);
+    console.log(`2.6.0 CHANGES TO PROOF ${releasedVersion}'S PAGES: ${Object.entries(reworded).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte.`);
 
     // 2.3.0: every saved page: no "Read more" link, and no single-destination
     // item with more than its title link.
