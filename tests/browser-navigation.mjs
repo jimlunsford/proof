@@ -37,8 +37,9 @@ const projectCards = [
 const newestPosts = ['Browser Acceptance Article', 'Why I Loved the Work', 'Project fixture 1'];
 const openToWorkCopy = {
 	heading: 'Open to Work',
-	// Since 2.4.0 the second paragraph offers selected project work only.
-	paragraphs: ['I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.', 'I’m also open to selected project work.'],
+	// Since 2.4.0 the second paragraph offers selected project work only. Since
+	// 2.6.0 the first names publishing software.
+	paragraphs: ['I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing software, testing, and technical operations.', 'I’m also open to selected project work.'],
 	links: [['View Résumé', site('/resume/')], ['Work With Jim', site('/work-with-jim/')], ['Contact', site('/contact-jim-lunsford/')]],
 };
 // The homepage Open to Work section's computed styles and link layout, which
@@ -1484,6 +1485,114 @@ try {
 	for (const [key, states] of Object.entries(results.v252Cards)) {
 		const px = value => typeof value === 'number' ? `${value.toFixed(2)}px` : 'none';
 		console.log(`2.5.2 ARCHIVE CARDS, ${key}: ${Object.entries(states).map(([name, state]) => `${name} ${state.cards.length} cards, ${state.labels.length} labels, first title ${px(state.cards[0].titleOffset)} below the card's top, ${px(state.cards[0].metaGap)} to the meta, ${px(state.cards[0].excerptGap)} to the excerpt, ${px(state.cards[0].width)} wide${state.labelDrop === undefined ? '' : `, ${px(state.labelDrop)} lower with 2.5.1's label`}`).join('; ')}.`);
+	}
+
+	// 2.6.0: Follow's YouTube link, the hero's new copy and the résumé's
+	// Selected Work. At 1365 and 390 pixels, with and without JavaScript, the
+	// homepage's Follow list shows Microblog, X, GitHub, LinkedIn and YouTube,
+	// the YouTube link right after LinkedIn's, styled and sized as LinkedIn's
+	// and inside the list, and the hero shows the identity line and short bio
+	// inside the hero, with no horizontal scroll. The résumé lists Free
+	// Country, Bonumark Stream, Legend of the Green Dragon: Resurrection, Only
+	// Empowerment and Proof, Free Country's entry styled and laid out as
+	// Bonumark Stream's. With JavaScript, screenshots of the Follow list and
+	// of Free Country's entry are saved.
+	const identityCopy = ['I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery.', 'I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.'];
+	const v260Home = () => {
+		const box = element => element.getBoundingClientRect().toJSON();
+		const properties = ['display', 'min-height', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'border-top', 'border-right', 'border-bottom', 'border-left', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'line-height', 'text-decoration-line'];
+		const list = document.querySelector('.proof-identity-social-list');
+		const hero = document.querySelector('.proof-identity-card');
+		return {
+			js: document.documentElement.classList.contains('js'),
+			overflow: document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth,
+			list: box(list),
+			links: [...list.querySelectorAll('.proof-identity-social-item > .proof-identity-social-link')].map(link => {
+				const css = getComputedStyle(link);
+				return { text: link.textContent.trim(), href: link.href, style: properties.map(name => css.getPropertyValue(name)), box: box(link) };
+			}),
+			hero: box(hero),
+			copy: ['.proof-identity-line', '.proof-identity-bio'].map(selector => hero.querySelector(selector)).map(element => element && { text: element.textContent.trim(), box: box(element) }),
+		};
+	};
+	const v260Resume = () => {
+		const box = element => element.getBoundingClientRect();
+		const text = element => element?.textContent.trim();
+		const sizes = ['width', 'height', 'inline-size', 'block-size', 'transform-origin', 'perspective-origin'];
+		const items = [...document.querySelectorAll('.proof-resume-work-list > .proof-resume-work-item')];
+		const parts = item => [item, item.querySelector('.proof-resume-label'), item.querySelector('.proof-resume-work-copy'), item.querySelector('h3'), item.querySelector('.proof-resume-work-copy > p:not(.proof-resume-inline-links)'), item.querySelector('.proof-resume-inline-links'), ...item.querySelectorAll('.proof-resume-inline-links a')];
+		// Each part's place in its entry, and its computed style but for its size.
+		const layout = item => parts(item).map(part => ({ left: box(part).left - box(item).left, top: box(part).top - box(item).top }));
+		const styles = item => parts(item).map(part => { const css = getComputedStyle(part); return [...css].filter(name => !sizes.includes(name)).map(name => `${name}: ${css.getPropertyValue(name)}`); });
+		const [free, bonumark] = items;
+		const freeStyles = styles(free), bonumarkStyles = styles(bonumark);
+		return {
+			js: document.documentElement.classList.contains('js'),
+			overflow: document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth,
+			items: items.map(item => ({ label: text(item.querySelector('.proof-resume-label')), title: text(item.querySelector('h3')), links: [...item.querySelectorAll('.proof-resume-inline-links a')].map(link => [text(link), link.href]) })),
+			partCounts: [parts(free).length, parts(bonumark).length],
+			styleDifferences: freeStyles.flatMap((part, index) => part.filter((value, at) => value !== bonumarkStyles[index]?.[at]).map(value => `part ${index}: ${value}`)),
+			layout: [layout(free), layout(bonumark)],
+			widths: items.map(item => box(item).width),
+			lefts: items.map(item => box(item).left),
+		};
+	};
+	const v260Captures = [];
+	results.v260 = {};
+	for (const width of [1365, 390]) {
+		for (const javaScriptEnabled of [true, false]) {
+			const mode = javaScriptEnabled ? 'js' : 'nojs';
+			const label = `${width} ${javaScriptEnabled ? 'with' : 'without'} JavaScript`;
+			const context = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled });
+			const page = await context.newPage();
+			const problems = [], hosts = new Set();
+			page.on('pageerror', error => problems.push(`exception: ${error.message}`));
+			page.on('console', message => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
+			page.on('request', request => { const url = new URL(request.url()); if (!['data:', 'blob:'].includes(url.protocol)) hosts.add(url.host); });
+			const load = async route => {
+				const response = await page.goto(site(route), { waitUntil: javaScriptEnabled ? 'networkidle' : 'load' });
+				assert.equal(response.status(), 200, `${route} must return 200`);
+				assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
+			};
+			await load('/');
+			const home = await page.evaluate(v260Home);
+			if (output && javaScriptEnabled) {
+				const file = `v260-follow-${width}.png`;
+				await page.locator('.proof-identity-social').screenshot({ path: path.join(output, file) });
+				v260Captures.push(file);
+			}
+			await load('/resume/');
+			const resume = await page.evaluate(v260Resume);
+			if (output && javaScriptEnabled) {
+				const file = `v260-free-country-${width}.png`;
+				await page.locator('.proof-resume-work-item').first().screenshot({ path: path.join(output, file) });
+				v260Captures.push(file);
+			}
+			results.v260[`${width}-${mode}`] = { follow: home.links.map(({ text, box }) => ({ text, top: box.top, left: box.left, width: box.width, height: box.height })), resumeWidths: resume.widths };
+			check(home.js === javaScriptEnabled && resume.js === javaScriptEnabled && !home.overflow && !resume.overflow, `${label}: the homepage and the résumé ${javaScriptEnabled ? 'run' : 'do not run'} JavaScript and have no horizontal scroll`);
+			check(equal(home.links.map(link => link.text), ['Microblog', 'X', 'GitHub', 'LinkedIn', 'YouTube']), `${label}: Follow lists Microblog, X, GitHub, LinkedIn, then YouTube`);
+			const [linkedIn, youTube] = home.links.slice(3);
+			check(linkedIn.href === 'https://www.linkedin.com/in/lunsfordjim/' && youTube.href === 'https://www.youtube.com/@jimlunsford', `${label}: LinkedIn links Jim's profile and YouTube his channel`);
+			check(home.links.every(link => equal(link.style, home.links[0].style)), `${label}: every Follow link, YouTube included, has the same style`);
+			check(Math.abs(youTube.box.height - linkedIn.box.height) < 0.5 && home.links.every(link => link.box.left >= home.list.left - 0.5 && link.box.right <= home.list.right + 0.5 && link.box.width > 0), `${label}: YouTube is as tall as LinkedIn, and every link sits inside the list`);
+			check(Math.abs(youTube.box.top - linkedIn.box.top) < 0.5 ? youTube.box.left > linkedIn.box.right : youTube.box.top >= linkedIn.box.bottom && Math.abs(youTube.box.left - home.list.left) < 0.5,
+				`${label}: YouTube follows LinkedIn ${Math.abs(youTube.box.top - linkedIn.box.top) < 0.5 ? 'on the same row' : 'at the start of the next row'}`);
+			check(equal(home.copy.map(copy => copy?.text), identityCopy) && home.copy.every(copy => copy.box.left >= home.hero.left - 0.5 && copy.box.right <= home.hero.right + 0.5 && copy.box.height > 0), `${label}: the hero shows the identity line and short bio, inside the hero`);
+			check(equal(resume.items.map(item => item.title), ['Free Country', 'Bonumark Stream', 'Legend of the Green Dragon: Resurrection', 'Only Empowerment', 'Proof']), `${label}: Selected Work lists Free Country, Bonumark Stream, Legend of the Green Dragon: Resurrection, Only Empowerment, then Proof`);
+			check(equal(resume.items[0], { label: 'Browser Game', title: 'Free Country', links: [['Source Code', 'https://github.com/jimlunsford/freecountry'], ['Project Website', 'https://freecountrygame.com/']] }), `${label}: Free Country is labeled Browser Game, with Source Code and Project Website links`);
+			check(resume.partCounts[0] === resume.partCounts[1] && resume.styleDifferences.length === 0, `${label}: Free Country's entry is styled as Bonumark Stream's${resume.styleDifferences.length ? `: ${resume.styleDifferences.slice(0, 5).join('; ')}` : ''}`);
+			const [freeLayout, bonumarkLayout] = resume.layout;
+			check(freeLayout.every((part, index) => Math.abs(part.left - bonumarkLayout[index].left) < 0.5) && Math.abs(freeLayout[1].top - bonumarkLayout[1].top) < 0.5 && Math.abs(freeLayout[3].top - bonumarkLayout[3].top) < 0.5,
+				`${label}: Free Country's label, title, description and links line up as Bonumark Stream's do`);
+			check(resume.widths.every(itemWidth => Math.abs(itemWidth - resume.widths[0]) < 0.5) && resume.lefts.every(left => Math.abs(left - resume.lefts[0]) < 0.5), `${label}: every Selected Work entry is ${resume.widths[0].toFixed(1)} pixels wide, in one column`);
+			check(problems.length === 0, `${label}: no console errors or exceptions${problems.length ? `: ${problems.join('; ')}` : ''}`);
+			check(equal([...hosts], [base.host]), `${label}: every request goes to the disposable site`);
+			await context.close();
+		}
+	}
+	results.v260Screenshots = v260Captures;
+	for (const [key, state] of Object.entries(results.v260)) {
+		console.log(`2.6.0 FOLLOW, ${key}: ${state.follow.map(link => `${link.text} ${link.width.toFixed(1)}x${link.height.toFixed(1)} at ${link.left.toFixed(1)},${link.top.toFixed(1)}`).join('; ')}. Selected Work entries ${state.resumeWidths[0].toFixed(1)}px wide.`);
 	}
 
 	// Smooth in-page scrolling only when the reader has not asked for reduced motion.
