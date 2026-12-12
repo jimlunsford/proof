@@ -39,6 +39,8 @@ jobs:
           php tests/title-case-labels.php
           php tests/archive-feed-labels.php
           php tests/identity-copy.php
+          php tests/writing-defaults.php
+          php tests/default-wording.php
 
   integration:
     name: WordPress/SEO HTTP (${{ matrix.stack }})

@@ -377,7 +377,7 @@ function proof_customize_register( $wp_customize ) {
 		'proof_open_to_work',
 		array(
 			'title'       => __( 'Open to Work', 'proof' ),
-			'description' => __( 'The Open to Work section on the homepage, after Published Books, and on page one of Projects, after the project cards. Leave a paragraph blank to leave it out; a blank heading shows “Open to Work”. The View Résumé, Work With Jim and Contact links are not edited here.', 'proof' ),
+			'description' => __( 'The Open to Work section on the homepage, after Published Books, and on page one of Projects, after the project cards. It shows only when the heading is filled in. Leave a paragraph blank to leave it out. The View Résumé, Work With Jim and Contact links are not edited here.', 'proof' ),
 			'priority'    => 33,
 		)
 	);
@@ -498,14 +498,14 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_identity_line'          => array(
 			'label'             => __( 'Identity line', 'proof' ),
-			'default'           => 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery.',
+			'default'           => '',
 			'type'              => 'textarea',
 			'section'           => 'proof_identity_hub',
 			'sanitize_callback' => 'proof_sanitize_textarea_input',
 		),
 		'proof_identity_bio'           => array(
 			'label'             => __( 'Short bio', 'proof' ),
-			'default'           => 'I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.',
+			'default'           => 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery. I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.',
 			'type'              => 'textarea',
 			'section'           => 'proof_identity_hub',
 			'sanitize_callback' => 'proof_sanitize_textarea_input',
@@ -591,7 +591,7 @@ function proof_customize_register( $wp_customize ) {
 
 		'proof_the_work_description' => array(
 			'label'             => __( 'The Work page description', 'proof' ),
-			'default'           => 'A guide to the writing, frameworks, recovery perspective, discipline, standards, and lessons that shape the work on this site.',
+			'default'           => 'A guide to my writing: AI and technology now, plus the back catalog on discipline and recovery and the frameworks that came out of it.',
 			'type'              => 'textarea',
 			'section'           => 'proof_the_work_header',
 			'sanitize_callback' => 'proof_sanitize_textarea_input',
@@ -605,7 +605,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_projects_description' => array(
 			'label'             => __( 'Projects page description', 'proof' ),
-			'default'           => 'Software, tools, websites, and systems I am building around ownership, structure, practical use, and real problems.',
+			'default'           => 'The web apps, browser games, and publishing software I build and maintain, plus the build notes behind them.',
 			'type'              => 'textarea',
 			'section'           => 'proof_projects_header',
 			'sanitize_callback' => 'proof_sanitize_textarea_input',
@@ -635,7 +635,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_editorial_note'         => array(
 			'label'             => __( 'Footer editorial note', 'proof' ),
-			'default'           => 'This site holds experience-based writing, projects, lessons, and tools from a rebuilt life. It is personal and educational, not medical or clinical care.',
+			'default'           => 'This site holds my writing on AI and technology, a back catalog on discipline and recovery, and the projects I build. It is personal and educational, not medical or clinical care.',
 			'type'              => 'textarea',
 			'section'           => 'proof_theme_options',
 			'sanitize_callback' => 'proof_sanitize_textarea_input',
@@ -656,7 +656,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_pillars_intro'          => array(
 			'label'             => __( 'The Work section intro', 'proof' ),
-			'default'           => 'These are the core ideas behind this work: Higher Standards, Discipline, Self-Trust, Identity Rebuild, and Recovery Without Dependency. Together, they show people how to rebuild themselves with structure, proof, and long-term strength.',
+			'default'           => 'The core ideas in my discipline and recovery writing: Higher Standards, Discipline, Self-Trust, Identity Rebuild, and Recovery Without Dependency. Together, they show people how to rebuild themselves with structure, proof, and long-term strength.',
 			'type'              => 'textarea',
 			'section'           => 'proof_front_page_pillars',
 			'sanitize_callback' => 'proof_sanitize_textarea_input',

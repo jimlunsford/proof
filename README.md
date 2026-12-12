@@ -10,10 +10,10 @@ Built and maintained by [Jim Lunsford](https://github.com/jimlunsford), it combi
 
 ## What it supports
 
-- **Homepage:** A personal introduction with equal routes into building and writing, three current projects beside the three latest posts, curated destinations, published books, employment and project opportunities, and follow links.
+- **Homepage:** A personal introduction with equal routes into building and writing, three current projects beside the three latest posts, curated destinations, published books, an optional Open to Work section, and follow links.
 - **Long-form publishing:** Article layouts, metadata, author information, supporting sources, and typography for sustained reading.
 - **Books and frameworks:** Homepage book features and dedicated pages for published work and educational material.
-- **Project portfolio:** Curated software projects with an optional status line and links to each live site, its source and its build notes, the same employment and project opportunities as the homepage, and a paginated archive of project writing.
+- **Project portfolio:** Curated software projects with an optional status line and links to each live site, its source and its build notes, the same optional Open to Work section as the homepage, and a paginated archive of project writing.
 - **Professional résumé:** Capabilities, selected applications, employment history, and a Proof of Work section that automatically displays the four newest Projects articles.
 - **Editorial archives:** Category introductions, featured stories, and paginated article lists.
 - **Navigation and search:** Responsive menus, keyboard controls, visible focus indicators, and site search.
