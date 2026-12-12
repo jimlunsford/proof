@@ -5,7 +5,9 @@
  * Follow section's YouTube slot and LinkedIn default, with their Customizer
  * settings and controls; the defaults of the homepage identity line, the
  * short bio and the author block; and no runtime file holding the copy 2.6.0
- * replaces. tests/project-cards.php covers Open to Work's default copy.
+ * replaces. Since 2.7.0 the identity line's default is empty and the short
+ * bio's is the whole hero paragraph. tests/project-cards.php covers Open to
+ * Work, which has no default copy since 2.7.0.
  *
  * PROOF_COUNT_FAILURES=1 counts failed checks instead of stopping at the
  * first, for running the suite against an earlier release.
@@ -94,14 +96,16 @@ $customizer = new WP_Customize_Manager();
 proof_customize_register( $customizer );
 
 // The copy JimLunsford.com saves for the homepage identity line and short bio
-// and for the author block beside posts.
-$identity_line = 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery.';
-$short_bio     = 'I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.';
+// and for the author block beside posts. Since 2.7.0 the site saves no
+// identity line, and the short bio holds the whole hero paragraph: 2.6.0's
+// identity line, then its short bio.
+$identity_line = '';
+$short_bio     = 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery. I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.';
 $author_block  = 'Jim Lunsford builds and maintains web applications, browser games, and publishing software, using AI workflows he built for coding and publishing. He writes about AI and technology, and has published books on discipline and recovery.';
 
 // 1. The defaults that return when one of those settings is cleared are that
 // copy, in the helpers and in the Customizer, and a saved value still wins.
-check( $identity_line === proof_get_identity_line(), 'Identity line: the default is the saved copy' );
+check( $identity_line === proof_get_identity_line(), 'Identity line: the default is empty, as the site saves it' );
 check( $short_bio === proof_get_identity_bio(), 'Short bio: the default is the saved copy' );
 check( $author_block === proof_get_author_block_text(), 'Author block: the default is the saved copy' );
 foreach ( array( 'proof_identity_line' => $identity_line, 'proof_identity_bio' => $short_bio, 'proof_author_block_text' => $author_block ) as $id => $text ) {
@@ -266,8 +270,9 @@ if ( 5 === count( $items[0] ) ) {
 	check( false, 'Résumé page: five Selected Work entries, found ' . count( $items[0] ) );
 }
 
-// 4. No runtime file holds the copy 2.6.0 replaces, and each new default is
-// in the helpers and the Customizer once.
+// 4. No runtime file holds the copy 2.6.0 replaces, and each default with
+// text is in the helpers and the Customizer once. Section 1 checks the empty
+// identity line default in both.
 $root    = dirname( __DIR__ );
 $runtime = array();
 foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS ) ) as $file ) {
@@ -291,7 +296,7 @@ foreach ( $replaced as $old ) {
 	}
 	check( array() === $left, '"' . $old . '" is gone from the runtime files' . ( $left ? ', but is in ' . implode( ', ', $left ) : '' ) );
 }
-foreach ( array( $identity_line, $short_bio, $author_block ) as $text ) {
+foreach ( array( $short_bio, $author_block ) as $text ) {
 	$literal = var_export( $text, true );
 	check( 1 === substr_count( $runtime['inc/helpers.php'], '$default = ' . $literal . ';' ) && 1 === substr_count( $runtime['functions.php'], "'default'           => " . $literal . ',' ), 'Once in each file: ' . substr( $text, 0, 40 ) . '...' );
 }

@@ -4,7 +4,8 @@
  * WordPress site: project card links and selection, the shared Open to Work
  * part, and the homepage and Projects page section order (2.2.0); each card's
  * Build Notes link and status line, Open to Work's settings, the résumé's
- * Writing link and the Build Notes archive title (2.4.0).
+ * Writing link and the Build Notes archive title (2.4.0). Since 2.7.0 Open to
+ * Work has no default copy and prints only with a saved heading.
  */
 if ( 'cli' !== PHP_SAPI ) { exit; }
 define( 'ABSPATH', __DIR__ . '/' );
@@ -213,15 +214,17 @@ foreach ( array( 'empty' => array( 'status' => '' ), 'blank' => array( 'status' 
 check( '' === $status(), 'No status line without a card' );
 check( "<p class=\"proof-project-card-status\">&lt;b&gt;v1&lt;/b&gt; &amp; &quot;beta&quot; &lt;script&gt;alert(1)&lt;/script&gt;</p>\n" === $status( array( 'status' => '<b>v1</b> & "beta" <script>alert(1)</script>' ) ), 'Status line is escaped' );
 
-// Open to Work: one shared part. With nothing saved, the homepage output is the
-// 2.1.0 output byte for byte, except that since 2.4.0 the second paragraph
-// offers selected project work only.
-$homepage_2_1_0 = <<<'HTML'
+// Open to Work: one shared part, with 2.1.0's markup: the heading, the
+// paragraphs, then the View Résumé, Work With Jim and Contact links. Since
+// 2.4.0 the heading and paragraphs are settings. Since 2.7.0 the theme ships
+// no copy for them: the defaults are empty, and the section prints only when
+// a heading is saved. The copy here is a neutral fixture.
+$homepage_saved = <<<'HTML'
 <section class="proof-identity-section proof-identity-opportunities" aria-labelledby="proof-identity-opportunities-title">
 	<div class="proof-identity-section-heading">
-		<h2 id="proof-identity-opportunities-title">Open to Work</h2>
-		<p>I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.</p>
-		<p>I’m also open to selected project work, speaking, training, and recovery or rebuilding conversations.</p>
+		<h2 id="proof-identity-opportunities-title">Fixture Section</h2>
+		<p>First fixture paragraph, with an apostrophe’s curl.</p>
+		<p>Second fixture paragraph.</p>
 	</div>
 	<div class="proof-identity-actions">
 		<a class="proof-button proof-button-primary" href="https://jimlunsford.com/resume/">View Résumé</a>
@@ -231,52 +234,45 @@ $homepage_2_1_0 = <<<'HTML'
 </section>
 
 HTML;
-$second_2_1_0 = 'I’m also open to selected project work, speaking, training, and recovery or rebuilding conversations.';
-$second_2_4_0 = 'I’m also open to selected project work.';
-$homepage_2_4_0 = str_replace( $second_2_1_0, $second_2_4_0, $homepage_2_1_0 );
-check( 1 === substr_count( $homepage_2_1_0, $second_2_1_0 ) && $homepage_2_4_0 !== $homepage_2_1_0, 'The 2.1.0 second paragraph is replaced once' );
-preg_match_all( '#<p>([^<]*)</p>#', $homepage_2_1_0, $paragraphs_2_1_0 );
-// 2.6.0: the default first paragraph reads "publishing software" where 2.1.0
-// to 2.5.2 read "publishing systems". Nothing else in the section changes.
-$first_2_1_0 = 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing systems, testing, and technical operations.';
-$first_2_6_0 = 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing software, testing, and technical operations.';
-$homepage_2_6_0 = str_replace( $first_2_1_0, $first_2_6_0, $homepage_2_4_0 );
-check( $first_2_1_0 === $paragraphs_2_1_0[1][0] && 1 === substr_count( $homepage_2_4_0, $first_2_1_0 ) && $homepage_2_6_0 !== $homepage_2_4_0, 'The 2.1.0 first paragraph is replaced once' );
-check( str_replace( 'publishing systems', 'publishing software', $first_2_1_0 ) === $first_2_6_0, '2.6.0 changes two words of the first paragraph and nothing else' );
-check( array( 'heading' => 'Open to Work', 'first_paragraph' => $first_2_6_0, 'second_paragraph' => $second_2_4_0 ) === proof_get_open_to_work_defaults(), 'Open to Work defaults: the 2.1.0 heading, the 2.6.0 first paragraph and the 2.4.0 second paragraph' );
+$fixture_first  = 'First fixture paragraph, with an apostrophe’s curl.';
+$fixture_second = 'Second fixture paragraph.';
+$fixture_copy   = array( 'proof_open_to_work_heading' => 'Fixture Section', 'proof_open_to_work_first_paragraph' => $fixture_first, 'proof_open_to_work_second_paragraph' => $fixture_second );
+check( array( 'heading' => '', 'first_paragraph' => '', 'second_paragraph' => '' ) === proof_get_open_to_work_defaults(), 'Open to Work defaults: an empty heading and two empty paragraphs' );
 check( ! file_exists( dirname( __DIR__ ) . '/template-parts/home/opportunities.php' ), 'The homepage-only Open to Work part is gone' );
 $open_to_work = function( $mods, $args = array() ) { $GLOBALS['proof_test_mods'] = $mods; $html = render_part( 'template-parts/site/open-to-work.php', $args ); $GLOBALS['proof_test_mods'] = array(); return $html; };
-check( $homepage_2_6_0 === $open_to_work( array() ), 'Homepage Open to Work renders as in 2.1.0 but for the second paragraph (2.4.0) and publishing software in the first (2.6.0)' );
-check( $homepage_2_4_0 === $open_to_work( array( 'proof_open_to_work_first_paragraph' => $first_2_1_0 ) ), 'A first paragraph saved with the 2.5.2 default still prints as saved' );
-$projects = $open_to_work( array(), array( 'context' => 'projects' ) );
-check( 0 === strpos( $projects, '<section class="proof-project-open-to-work proof-block" aria-labelledby="proof-project-open-to-work-heading">' ) && false !== strpos( $projects, '<div class="proof-section-heading">' ) && false !== strpos( $projects, '<h2 id="proof-project-open-to-work-heading">Open to Work</h2>' ), 'Projects Open to Work has its own section, heading class and ID' );
+check( '' === $open_to_work( array() ), 'Homepage: with nothing saved, Open to Work prints nothing, not even an empty heading' );
+check( '' === $open_to_work( array(), array( 'context' => 'projects' ) ), 'Projects: with nothing saved, Open to Work prints nothing' );
+$GLOBALS['proof_test_mods'] = array();
+check( array( 'heading' => '', 'paragraphs' => array() ) === proof_get_open_to_work_copy(), 'proof_get_open_to_work_copy(): no heading and no paragraphs with nothing saved' );
+check( $homepage_saved === $open_to_work( $fixture_copy ), 'Homepage: saved copy prints in 2.1.0\'s markup, byte for byte' );
+$projects = $open_to_work( $fixture_copy, array( 'context' => 'projects' ) );
+check( 0 === strpos( $projects, '<section class="proof-project-open-to-work proof-block" aria-labelledby="proof-project-open-to-work-heading">' ) && false !== strpos( $projects, '<div class="proof-section-heading">' ) && false !== strpos( $projects, '<h2 id="proof-project-open-to-work-heading">Fixture Section</h2>' ), 'Projects Open to Work has its own section, heading class and ID' );
 $inner = function( $html ) { return preg_replace( '#^.*?<h2 id="[^"]+">#s', '', $html ); };
-check( $inner( $homepage_2_6_0 ) === $inner( $projects ), 'Projects Open to Work has the same copy and links' );
-check( $homepage_2_6_0 === $open_to_work( array( 'proof_open_to_work_heading' => 'Open to Work', 'proof_open_to_work_first_paragraph' => $first_2_6_0, 'proof_open_to_work_second_paragraph' => $second_2_4_0 ) ), 'Saving the defaults changes nothing' );
+check( $inner( $homepage_saved ) === $inner( $projects ), 'Projects Open to Work has the same copy and links' );
 
-// 2.4.0: Open to Work's heading and paragraphs are settings. Saved copy
-// replaces each; an empty paragraph prints nothing; an empty heading shows
-// the default; the links never change.
-$actions = substr( $homepage_2_6_0, strpos( $homepage_2_6_0, "\t<div class=\"proof-identity-actions\">" ) );
-$saved = array( 'proof_open_to_work_heading' => 'Available for Work', 'proof_open_to_work_first_paragraph' => 'First saved paragraph.', 'proof_open_to_work_second_paragraph' => 'Second saved paragraph.' );
+// 2.4.0: each saved paragraph prints, in order; an empty paragraph prints
+// nothing; the links never change. 2.7.0: an empty heading prints nothing at
+// all, where it showed the default heading before.
+$actions = substr( $homepage_saved, strpos( $homepage_saved, "\t<div class=\"proof-identity-actions\">" ) );
+$saved = array( 'proof_open_to_work_heading' => 'Another Fixture Heading', 'proof_open_to_work_first_paragraph' => 'First saved paragraph.', 'proof_open_to_work_second_paragraph' => 'Second saved paragraph.' );
 foreach ( array( 'homepage' => array(), 'projects' => array( 'context' => 'projects' ) ) as $where => $args ) {
  $html = $open_to_work( $saved, $args );
- check( 1 === preg_match( '#<h2 id="[^"]+">Available for Work</h2>\n\t\t<p>First saved paragraph\.</p>\n\t\t<p>Second saved paragraph\.</p>\n\t</div>\n#', $html ), $where . ': saved heading and paragraphs, in order' );
- check( false === strpos( $html, 'Open to Work' ) && false === strpos( $html, 'remote employment' ) && false === strpos( $html, $second_2_4_0 ), $where . ': no default copy is left over' );
+ check( 1 === preg_match( '#<h2 id="[^"]+">Another Fixture Heading</h2>\n\t\t<p>First saved paragraph\.</p>\n\t\t<p>Second saved paragraph\.</p>\n\t</div>\n#', $html ), $where . ': saved heading and paragraphs, in order' );
  check( $actions === substr( $html, strpos( $html, "\t<div class=\"proof-identity-actions\">" ) ), $where . ': the View Résumé, Work With Jim and Contact links are unchanged' );
+ foreach ( array( 'empty' => '', 'blank' => " \t\n" ) as $name => $heading ) {
+  check( '' === $open_to_work( array_merge( $saved, array( 'proof_open_to_work_heading' => $heading ) ), $args ), $where . ': an ' . $name . ' heading prints no section, though both paragraphs are saved' );
+ }
 }
-check( str_replace( "\t\t<p>" . $second_2_4_0 . "</p>\n", '', $homepage_2_6_0 ) === $open_to_work( array( 'proof_open_to_work_second_paragraph' => '' ) ), 'An empty second paragraph prints nothing' );
-check( str_replace( "\t\t<p>" . $first_2_6_0 . "</p>\n", '', $homepage_2_6_0 ) === $open_to_work( array( 'proof_open_to_work_first_paragraph' => '' ) ), 'An empty first paragraph prints nothing; the second follows the heading' );
-$html = $open_to_work( array( 'proof_open_to_work_first_paragraph' => " \n\t", 'proof_open_to_work_second_paragraph' => '  ' ) );
-check( false === strpos( $html, '<p>' ) && false !== strpos( $html, "Open to Work</h2>\n\t</div>\n" . $actions ), 'Blank paragraphs print nothing; the heading and links remain' );
-foreach ( array( 'empty' => '', 'blank' => " \t\n" ) as $name => $heading ) {
- check( $homepage_2_6_0 === $open_to_work( array( 'proof_open_to_work_heading' => $heading ) ), 'An ' . $name . ' heading shows Open to Work' );
-}
-$html = $open_to_work( array( 'proof_open_to_work_heading' => '<script>alert(1)</script> Hire & "Work"', 'proof_open_to_work_first_paragraph' => '<a href="https://example.com/">Link</a> & more', 'proof_open_to_work_second_paragraph' => "It's <b>bold</b>" ) );
+check( str_replace( "\t\t<p>" . $fixture_second . "</p>\n", '', $homepage_saved ) === $open_to_work( array_merge( $fixture_copy, array( 'proof_open_to_work_second_paragraph' => '' ) ) ), 'An empty second paragraph prints nothing' );
+check( str_replace( "\t\t<p>" . $fixture_first . "</p>\n", '', $homepage_saved ) === $open_to_work( array_merge( $fixture_copy, array( 'proof_open_to_work_first_paragraph' => '' ) ) ), 'An empty first paragraph prints nothing; the second follows the heading' );
+check( str_replace( array( "\t\t<p>" . $fixture_first . "</p>\n", "\t\t<p>" . $fixture_second . "</p>\n" ), '', $homepage_saved ) === $open_to_work( array( 'proof_open_to_work_heading' => 'Fixture Section' ) ), 'A saved heading alone prints the heading and links' );
+$html = $open_to_work( array( 'proof_open_to_work_heading' => 'Fixture Section', 'proof_open_to_work_first_paragraph' => " \n\t", 'proof_open_to_work_second_paragraph' => '  ' ) );
+check( false === strpos( $html, '<p>' ) && false !== strpos( $html, "Fixture Section</h2>\n\t</div>\n" . $actions ), 'Blank paragraphs print nothing; the heading and links remain' );
+$html = $open_to_work( array( 'proof_open_to_work_heading' => '<script>alert(1)</script> Fixture & "Quoted"', 'proof_open_to_work_first_paragraph' => '<a href="https://example.com/">Link</a> & more', 'proof_open_to_work_second_paragraph' => "It's <b>bold</b>" ) );
 check( false === strpos( $html, '<script>' ) && false === strpos( $html, '<b>' ) && false === strpos( $html, 'href="https://example.com/"' ), 'Saved Open to Work copy cannot add markup' );
-check( false !== strpos( $html, '>&lt;script&gt;alert(1)&lt;/script&gt; Hire &amp; &quot;Work&quot;</h2>' ) && false !== strpos( $html, '<p>&lt;a href=&quot;https://example.com/&quot;&gt;Link&lt;/a&gt; &amp; more</p>' ) && false !== strpos( $html, '<p>It&#039;s &lt;b&gt;bold&lt;/b&gt;</p>' ), 'Saved Open to Work copy is escaped' );
-$GLOBALS['proof_test_mods'] = array( 'proof_open_to_work_heading' => '  Hire Me  ', 'proof_open_to_work_first_paragraph' => '', 'proof_open_to_work_second_paragraph' => ' Only paragraph. ' );
-check( array( 'heading' => 'Hire Me', 'paragraphs' => array( 'Only paragraph.' ) ) === proof_get_open_to_work_copy(), 'proof_get_open_to_work_copy(): trimmed heading and the paragraphs that are not empty' );
+check( false !== strpos( $html, '>&lt;script&gt;alert(1)&lt;/script&gt; Fixture &amp; &quot;Quoted&quot;</h2>' ) && false !== strpos( $html, '<p>&lt;a href=&quot;https://example.com/&quot;&gt;Link&lt;/a&gt; &amp; more</p>' ) && false !== strpos( $html, '<p>It&#039;s &lt;b&gt;bold&lt;/b&gt;</p>' ), 'Saved Open to Work copy is escaped' );
+$GLOBALS['proof_test_mods'] = array( 'proof_open_to_work_heading' => '  Fixture Heading  ', 'proof_open_to_work_first_paragraph' => '', 'proof_open_to_work_second_paragraph' => ' Only paragraph. ' );
+check( array( 'heading' => 'Fixture Heading', 'paragraphs' => array( 'Only paragraph.' ) ) === proof_get_open_to_work_copy(), 'proof_get_open_to_work_copy(): trimmed heading and the paragraphs that are not empty' );
 $GLOBALS['proof_test_mods'] = array();
 
 // Section order: hero, Build / Write, Start Here, Published Books, Open to Work.

@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 function proof_get_editorial_note() {
-	$default = 'This site holds experience-based writing, projects, lessons, and tools from a rebuilt life. It is personal and educational, not medical or clinical care.';
+	$default = 'This site holds my writing on AI and technology, a back catalog on discipline and recovery, and the projects I build. It is personal and educational, not medical or clinical care.';
 	return trim( get_theme_mod( 'proof_editorial_note', $default ) );
 }
 
@@ -106,7 +106,7 @@ function proof_get_microblog_url() {
 }
 
 function proof_get_projects_description() {
-	$default = 'Software, tools, websites, and systems I am building around ownership, structure, practical use, and real problems.';
+	$default = 'The web apps, browser games, and publishing software I build and maintain, plus the build notes behind them.';
 	return trim( get_theme_mod( 'proof_projects_description', $default ) );
 }
 
@@ -559,7 +559,7 @@ function proof_get_projects_writing_archive_url() {
 }
 
 function proof_get_the_work_description() {
-	$default = 'A guide to the writing, frameworks, recovery perspective, discipline, standards, and lessons that shape the work on this site.';
+	$default = 'A guide to my writing: AI and technology now, plus the back catalog on discipline and recovery and the frameworks that came out of it.';
 	return trim( get_theme_mod( 'proof_the_work_description', $default ) );
 }
 
@@ -580,27 +580,31 @@ function proof_get_contact_url() {
  * Open to Work's default copy. Since 2.4.0 its heading and two paragraphs are
  * Customizer settings (proof_open_to_work_heading, _first_paragraph and
  * _second_paragraph); its links stay in template-parts/site/open-to-work.php.
+ * Since 2.7.0 the theme ships no copy for them: all three defaults are empty,
+ * the copy is whatever the site saves, and with no heading saved the section
+ * does not print.
  */
 function proof_get_open_to_work_defaults() {
 	return array(
-		'heading'          => 'Open to Work',
-		'first_paragraph'  => 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing software, testing, and technical operations.',
-		'second_paragraph' => 'I’m also open to selected project work.',
+		'heading'          => '',
+		'first_paragraph'  => '',
+		'second_paragraph' => '',
 	);
 }
 
 /**
- * Open to Work's heading and paragraphs as saved, in plain text. An empty
- * heading falls back to the default heading; an empty paragraph is left out.
+ * Open to Work's heading and paragraphs as saved, in plain text, trimmed. An
+ * empty paragraph is left out. With nothing saved the heading is empty and
+ * there are no paragraphs, so template-parts/site/open-to-work.php prints
+ * nothing.
  *
  * @return array 'heading' (string) and 'paragraphs' (zero to two strings, in
  *               order).
  */
 function proof_get_open_to_work_copy() {
 	$defaults = proof_get_open_to_work_defaults();
-	$heading  = trim( (string) get_theme_mod( 'proof_open_to_work_heading', $defaults['heading'] ) );
 	$copy     = array(
-		'heading'    => '' !== $heading ? $heading : $defaults['heading'],
+		'heading'    => trim( (string) get_theme_mod( 'proof_open_to_work_heading', $defaults['heading'] ) ),
 		'paragraphs' => array(),
 	);
 
@@ -629,12 +633,12 @@ function proof_get_identity_name() {
 }
 
 function proof_get_identity_line() {
-	$default = 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery.';
+	$default = '';
 	return trim( get_theme_mod( 'proof_identity_line', $default ) );
 }
 
 function proof_get_identity_bio() {
-	$default = 'I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.';
+	$default = 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery. I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.';
 	return trim( get_theme_mod( 'proof_identity_bio', $default ) );
 }
 
@@ -818,12 +822,12 @@ function proof_get_identity_destination_defaults() {
 		),
 		'articles'           => array(
 			'title'       => 'Articles',
-			'description' => 'Longform writing on discipline, recovery, ownership, resilience, standards, identity, and rebuilding a life you do not want to escape.',
+			'description' => 'Longform writing on discipline, resilience, recovery, and growth for those committed to building strength, clarity, and lasting change.',
 			'url'         => proof_get_articles_url(),
 		),
 		'projects'           => array(
 			'title'       => 'Projects',
-			'description' => 'Software, websites, tools, and systems I am building around ownership, portability, structure, and practical use.',
+			'description' => 'The web apps, browser games, and publishing software I build and maintain, plus the build notes behind them.',
 			'url'         => proof_get_projects_url(),
 		),
 		'law_enforcement'   => array(
@@ -1128,27 +1132,34 @@ function proof_get_start_here_heading() {
 	return trim( get_theme_mod( 'proof_start_here_heading', $default ) );
 }
 
+/**
+ * The Work's Start Here cards, in the order they print. The keys are setting
+ * identities (proof_start_here_{key}_title, _description and _url), not
+ * descriptions of the cards: since 2.7.0 the defaults are the four cards
+ * JimLunsford.com saves, in its order, so 'about' holds Core Frameworks and
+ * the About card is 'optional_2'.
+ */
 function proof_get_start_here_card_defaults() {
 	return array(
 		'primary'   => array(
+			'title'       => 'How I Actually Build Software With AI',
+			'description' => 'The system behind my AI-assisted development: one chat decides what should happen, another carries out the work, and I decide what happens next.',
+			'url'         => proof_get_post_url_by_path( 'how-i-actually-build-software-with-ai' ),
+		),
+		'about'     => array(
+			'title'       => 'Core Frameworks',
+			'description' => 'The main systems behind my work: The PERIOD Code, How to Rebuild Yourself, Pure Execution Mode and The Discipline Loop. Start here to understand how the doctrine fits together.',
+			'url'         => proof_get_core_frameworks_url(),
+		),
+		'optional_1' => array(
 			'title'       => 'Start Here: Raise Your Standards',
 			'description' => 'A direct introduction to the core idea behind this work: higher standards, discipline, proof, and rebuilding without dependency.',
 			'url'         => proof_get_post_url_by_path( 'start-here-raise-your-standards' ),
 		),
-		'about'     => array(
-			'title'       => 'About Jim Lunsford',
-			'description' => 'The life behind the work: addiction, trauma, loss, law enforcement, recovery, family, hard resets, standards, and what I am building now.',
-			'url'         => proof_get_about_url(),
-		),
-		'optional_1' => array(
-			'title'       => '',
-			'description' => '',
-			'url'         => '',
-		),
 		'optional_2' => array(
-			'title'       => '',
-			'description' => '',
-			'url'         => '',
+			'title'       => 'About Jim Lunsford',
+			'description' => 'The story behind the work: addiction, trauma, loss, law enforcement, recovery work, family, hard resets, and the standards that shape what I build, write, and share.',
+			'url'         => proof_get_about_url(),
 		),
 	);
 }
@@ -1173,7 +1184,7 @@ function proof_get_pillars_heading() {
 }
 
 function proof_get_pillars_intro() {
-	$default = 'These are the core ideas behind this work: Higher Standards, Discipline, Self-Trust, Identity Rebuild, and Recovery Without Dependency. Together, they show people how to rebuild themselves with structure, proof, and long-term strength.';
+	$default = 'The core ideas in my discipline and recovery writing: Higher Standards, Discipline, Self-Trust, Identity Rebuild, and Recovery Without Dependency. Together, they show people how to rebuild themselves with structure, proof, and long-term strength.';
 	return trim( get_theme_mod( 'proof_pillars_intro', $default ) );
 }
 
@@ -1354,9 +1365,21 @@ function proof_get_problem_routes() {
 }
 
 /**
+ * The category The Work's "Browse All Writing" index lists first, by slug.
+ * Since 2.7.0 it is AI & Tech, the site's current writing.
+ *
+ * @return string A category slug.
+ */
+function proof_get_writing_lead_category_slug() {
+	return 'ai-tech';
+}
+
+/**
  * The Work's "Browse All Writing" index: every category with published posts,
- * except the configured Projects category and any categories beneath it. Most
- * posts first, then by name. New categories appear once they have a post.
+ * except the configured Projects category and any categories beneath it. Since
+ * 2.7.0 the lead category (proof_get_writing_lead_category_slug()) comes first
+ * when it has a post; the rest follow with most posts first, then by name. New
+ * categories appear once they have a post.
  *
  * @return array[] Each entry has name, url, description (plain text, trimmed
  *                 like excerpts) and count (the category's published posts).
@@ -1378,9 +1401,16 @@ function proof_get_writing_categories() {
 		return array();
 	}
 
+	$lead = proof_get_writing_lead_category_slug();
+
 	usort(
 		$terms,
-		function ( $a, $b ) {
+		function ( $a, $b ) use ( $lead ) {
+			$a_leads = $lead === $a->slug;
+			if ( $a_leads !== ( $lead === $b->slug ) ) {
+				return $a_leads ? -1 : 1;
+			}
+
 			if ( (int) $a->count !== (int) $b->count ) {
 				return (int) $b->count - (int) $a->count;
 			}

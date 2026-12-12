@@ -24,7 +24,8 @@ const check = (condition, message) => {
 const writingIndex = [['Articles', '6 posts', 'articles'], ['Notes', '4 posts', 'notes'], ['Discipline Dispatch', '3 posts', 'discipline-dispatch'], ['Recovery Standards', '3 posts', 'recovery-standards'], ['Recovery Beyond AA', '2 posts', 'recovery-beyond-aa'], ['Law Enforcement & Corrections', '1 post', 'law-enforcement-corrections']]
 	.map(([name, count, slug]) => [name, count, new URL(`/category/${slug}/`, base).href]);
 // 2.2.0: the fixture's saved hero buttons and project cards (browser-fixture.php),
-// its three newest posts, and the Open to Work copy shared by the homepage and Projects.
+// its three newest posts, and the Open to Work copy shared by the homepage and
+// Projects, which the fixture saves since 2.7.0.
 const site = route => new URL(route, base).href;
 const heroButtons = [['See What I Build', site('/projects/')], ['Read What I Write', site('/the-work/')]];
 // Since 2.4.0 card one also links to its Build Notes, the archive of its notes tag.
@@ -37,9 +38,9 @@ const projectCards = [
 const newestPosts = ['Browser Acceptance Article', 'Why I Loved the Work', 'Project fixture 1'];
 const openToWorkCopy = {
 	heading: 'Open to Work',
-	// Since 2.4.0 the second paragraph offers selected project work only. Since
-	// 2.6.0 the first names publishing software.
-	paragraphs: ['I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing software, testing, and technical operations.', 'I’m also open to selected project work.'],
+	// Since 2.7.0 the theme ships no copy: these are the fixture's neutral
+	// paragraphs.
+	paragraphs: ['First fixture paragraph, saved for the browser checks.', 'Second fixture paragraph.'],
 	links: [['View Résumé', site('/resume/')], ['Work With Jim', site('/work-with-jim/')], ['Contact', site('/contact-jim-lunsford/')]],
 };
 // The homepage Open to Work section's computed styles and link layout, which
@@ -819,7 +820,7 @@ try {
 					check(equal(own('proof-identity-project-item').map(item => [item.title, item.links.map(([text, href]) => [text, href])]), projectCards.slice(0, 3)), `${label}: What I’m Building keeps every project link`);
 				}
 				if (name === 'the-work') {
-					check(own('proof-start-card').length === 2 && own('proof-route-card').length >= 8 && own('proof-feed-item').length >= 4, `${label}: start cards, Browse All Writing, problem routes and Recent Published Work are single-destination cards`);
+					check(own('proof-start-card').length === 4 && own('proof-route-card').length >= 8 && own('proof-feed-item').length >= 4, `${label}: the four Start Here cards (since 2.7.0), Browse All Writing, problem routes and Recent Published Work are single-destination cards`);
 					check(equal(own('proof-pillar-card').map(item => [item.title, item.links.map(([text]) => text)]), pillarLinks), `${label}: each pillar keeps its three links, in the link row`);
 				}
 				if (name === 'projects') {
@@ -1491,13 +1492,14 @@ try {
 	// Selected Work. At 1365 and 390 pixels, with and without JavaScript, the
 	// homepage's Follow list shows Microblog, X, GitHub, LinkedIn and YouTube,
 	// the YouTube link right after LinkedIn's, styled and sized as LinkedIn's
-	// and inside the list, and the hero shows the identity line and short bio
-	// inside the hero, with no horizontal scroll. The résumé lists Free
+	// and inside the list, and the hero shows its copy inside the hero, with no
+	// horizontal scroll. Since 2.7.0 that copy is one paragraph, the short bio,
+	// with no identity line. The résumé lists Free
 	// Country, Bonumark Stream, Legend of the Green Dragon: Resurrection, Only
 	// Empowerment and Proof, Free Country's entry styled and laid out as
 	// Bonumark Stream's. With JavaScript, screenshots of the Follow list and
 	// of Free Country's entry are saved.
-	const identityCopy = ['I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery.', 'I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.'];
+	const identityCopy = [undefined, 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery. I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.'];
 	const v260Home = () => {
 		const box = element => element.getBoundingClientRect().toJSON();
 		const properties = ['display', 'min-height', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'border-top', 'border-right', 'border-bottom', 'border-left', 'color', 'background-color', 'font-family', 'font-size', 'font-weight', 'line-height', 'text-decoration-line'];
@@ -1580,7 +1582,7 @@ try {
 			check(Math.abs(youTube.box.height - linkedIn.box.height) < 0.5 && home.links.every(link => link.box.left >= home.list.left - 0.5 && link.box.right <= home.list.right + 0.5 && link.box.width > 0), `${label}: YouTube is as tall as LinkedIn, and every link sits inside the list`);
 			check(Math.abs(youTube.box.top - linkedIn.box.top) < 0.5 ? youTube.box.left > linkedIn.box.right : youTube.box.top >= linkedIn.box.bottom && Math.abs(youTube.box.left - home.list.left) < 0.5,
 				`${label}: YouTube follows LinkedIn ${Math.abs(youTube.box.top - linkedIn.box.top) < 0.5 ? 'on the same row' : 'at the start of the next row'}`);
-			check(equal(home.copy.map(copy => copy?.text), identityCopy) && home.copy.every(copy => copy.box.left >= home.hero.left - 0.5 && copy.box.right <= home.hero.right + 0.5 && copy.box.height > 0), `${label}: the hero shows the identity line and short bio, inside the hero`);
+			check(equal(home.copy.map(copy => copy?.text), identityCopy) && home.copy.filter(Boolean).every(copy => copy.box.left >= home.hero.left - 0.5 && copy.box.right <= home.hero.right + 0.5 && copy.box.height > 0), `${label}: the hero shows no identity line, and the short bio, the whole hero paragraph, inside the hero`);
 			check(equal(resume.items.map(item => item.title), ['Free Country', 'Bonumark Stream', 'Legend of the Green Dragon: Resurrection', 'Only Empowerment', 'Proof']), `${label}: Selected Work lists Free Country, Bonumark Stream, Legend of the Green Dragon: Resurrection, Only Empowerment, then Proof`);
 			check(equal(resume.items[0], { label: 'Browser Game', title: 'Free Country', links: [['Source Code', 'https://github.com/jimlunsford/freecountry'], ['Project Website', 'https://freecountrygame.com/']] }), `${label}: Free Country is labeled Browser Game, with Source Code and Project Website links`);
 			check(resume.partCounts[0] === resume.partCounts[1] && resume.styleDifferences.length === 0, `${label}: Free Country's entry is styled as Bonumark Stream's${resume.styleDifferences.length ? `: ${resume.styleDifferences.slice(0, 5).join('; ')}` : ''}`);

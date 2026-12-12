@@ -3,8 +3,9 @@
  * Open to Work: a heading and up to two paragraphs, then links to the résumé,
  * Work With Jim and Contact. Since 2.4.0 the heading and paragraphs are
  * Customizer settings, read by proof_get_open_to_work_copy(): an empty
- * paragraph prints nothing and an empty heading shows the default. The links
- * live only here.
+ * paragraph prints nothing. Since 2.7.0 the theme ships no copy, so the
+ * section prints only when a heading is saved; with none, it prints nothing.
+ * The links live only here.
  *
  * The homepage prints it after Published Books, with its own section classes.
  * The Projects page passes array( 'context' => 'projects' ) and prints it on
@@ -32,6 +33,10 @@ if ( isset( $args['context'] ) && 'projects' === $args['context'] ) {
 }
 
 $proof_open_to_work_copy = proof_get_open_to_work_copy();
+
+if ( '' === $proof_open_to_work_copy['heading'] ) {
+	return;
+}
 ?>
 <section class="<?php echo esc_attr( $proof_open_to_work['section'] ); ?>" aria-labelledby="<?php echo esc_attr( $proof_open_to_work['id'] ); ?>">
 	<div class="<?php echo esc_attr( $proof_open_to_work['heading'] ); ?>">

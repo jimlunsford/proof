@@ -305,6 +305,30 @@ function proof_seo_fixture_writing_index() {
 		wp_delete_post( $post, true );
 		wp_delete_term( $term['term_id'], 'category' );
 
+		// 2.7.0: AI & Tech (slug ai-tech) leads once it has a published post,
+		// though it has the fewest; the rest keep their order. The slug decides:
+		// under another slug, the same category is ordered by its count.
+		$urls = function() { return wp_list_pluck( proof_get_writing_categories(), 'url' ); };
+		$before = $urls();
+		$check( 'ai-tech' === proof_get_writing_lead_category_slug(), 'the lead category is ai-tech' );
+		$term = wp_insert_term( 'AI & Tech', 'category', array( 'slug' => 'ai-tech' ) );
+		if ( is_wp_error( $term ) ) { throw new RuntimeException( $term->get_error_message() ); }
+		$check( $before === $urls(), 'an empty AI & Tech stays out' );
+		$draft = wp_insert_post( array( 'post_title' => 'AI & Tech draft fixture', 'post_status' => 'draft', 'post_category' => array( $term['term_id'] ), 'post_content' => '<p>Synthetic.</p>' ), true );
+		if ( is_wp_error( $draft ) ) { throw new RuntimeException( $draft->get_error_message() ); }
+		$check( $before === $urls(), 'an AI & Tech with only a draft stays out' );
+		$post = wp_insert_post( array( 'post_title' => 'AI & Tech fixture', 'post_status' => 'publish', 'post_category' => array( $term['term_id'] ), 'post_content' => '<p>Synthetic.</p>' ), true );
+		if ( is_wp_error( $post ) ) { throw new RuntimeException( $post->get_error_message() ); }
+		$check( array_merge( array( get_category_link( $term['term_id'] ) ), $before ) === $urls(), 'AI & Tech leads with one post, and the rest keep their order' );
+		$entries = proof_get_writing_categories();
+		$check( 1 === $entries[0]['count'] && $expected === array_slice( $names(), 1 ), 'AI & Tech lists its one post; the others follow, most posts first, then by name' );
+		wp_update_term( $term['term_id'], 'category', array( 'slug' => 'ai-tech-elsewhere' ) );
+		$check( array_merge( array_slice( $before, 0, 4 ), array( get_category_link( $term['term_id'] ) ), array_slice( $before, 4 ) ) === $urls(), 'under another slug, AI & Tech is ordered by its count, then name: after Recovery Standards, before Notes' );
+		wp_delete_post( $post, true );
+		wp_delete_post( $draft, true );
+		wp_delete_term( $term['term_id'], 'category' );
+		$check( $before === $urls(), 'without AI & Tech, the order is as before' );
+
 		$none = function() { return array(); };
 		add_filter( 'get_terms', $none, 99 );
 		$check( '' === trim( $render() ), 'no section without categories' );
@@ -641,7 +665,8 @@ function proof_seo_fixture_build_notes() {
 	$section  = $customizer->get_section( 'proof_open_to_work' );
 	$check( $section && 'Open to Work' === $section->title && $section->priority > $customizer->get_section( 'proof_identity_published_books' )->priority, 'Open to Work has its own Customizer section, after Published Books' );
 	$defaults = proof_get_open_to_work_defaults();
-	$check( array( 'heading' => 'Open to Work', 'first_paragraph' => 'I’m interested in remote employment and the right role in the Columbus, Indiana area, particularly in web applications, WordPress, publishing software, testing, and technical operations.', 'second_paragraph' => 'I’m also open to selected project work.' ) === $defaults, 'Open to Work defaults' );
+	// Since 2.7.0 the theme ships no Open to Work copy: all three defaults are empty.
+	$check( array( 'heading' => '', 'first_paragraph' => '', 'second_paragraph' => '' ) === $defaults, 'Open to Work defaults: empty since 2.7.0' );
 	$previous = null;
 	foreach ( array( 'heading' => array( 'Heading', 'text', 'proof_sanitize_text_input' ), 'first_paragraph' => array( 'First paragraph', 'textarea', 'proof_sanitize_textarea_input' ), 'second_paragraph' => array( 'Second paragraph', 'textarea', 'proof_sanitize_textarea_input' ) ) as $field => list( $label, $type, $sanitizer ) ) {
 		$id      = 'proof_open_to_work_' . $field;
@@ -652,7 +677,7 @@ function proof_seo_fixture_build_notes() {
 		$check( null === $previous || array_search( $id, $controls, true ) === array_search( $previous, $controls, true ) + 1, $id . ' control follows the one before it' );
 		$previous = $id;
 	}
-	$check( 'Hire me' === $customizer->get_setting( 'proof_open_to_work_heading' )->sanitize( ' <b>Hire</b> me ' ) && "Line one\nLine two" === $customizer->get_setting( 'proof_open_to_work_second_paragraph' )->sanitize( "<script>alert(1)</script>Line <a href=\"https://example.com/\">one</a>\nLine two" ) && '' === $customizer->get_setting( 'proof_open_to_work_first_paragraph' )->sanitize( '' ), 'Open to Work saves plain text, and an empty paragraph stays empty' );
+	$check( 'Fixture heading' === $customizer->get_setting( 'proof_open_to_work_heading' )->sanitize( ' <b>Fixture</b> heading ' ) && "Line one\nLine two" === $customizer->get_setting( 'proof_open_to_work_second_paragraph' )->sanitize( "<script>alert(1)</script>Line <a href=\"https://example.com/\">one</a>\nLine two" ) && '' === $customizer->get_setting( 'proof_open_to_work_first_paragraph' )->sanitize( '' ), 'Open to Work saves plain text, and an empty paragraph stays empty' );
 	$number = 0;
 	foreach ( proof_get_project_card_defaults() as $key => $default ) {
 		$number++;
@@ -776,7 +801,9 @@ function proof_seo_fixture_build_notes() {
 	$check( 'Build Notes: Fixture Web Application' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( $notes, 'post_tag' ) ) ) && 'Build Notes: Fixture Browser Game' === proof_get_build_notes_title( proof_get_build_notes_card( get_term( $empty, 'post_tag' ) ) ) && null === proof_get_build_notes_card( get_term( $ordinary, 'post_tag' ) ) && null === proof_get_build_notes_card( get_term( $fixture['terms']['notes'], 'category' ) ), 'the Build Notes card of each tag, and none for an ordinary tag or a category' );
 	$check( array( 'Plugin page', 'Source' ) === array_column( $links( $render( 'template-parts/projects/card-links', array( 'card' => $cards['capsarium'] ) ) ), 0 ), 'card four: a category slug adds no Build Notes' );
 
-	// Open to Work, rendered by WordPress with each kind of saved copy.
+	// Open to Work, rendered by WordPress with each kind of saved copy. Since
+	// 2.7.0 it prints only with a saved heading: with nothing saved, or with a
+	// blank heading, it prints nothing.
 	$open = function( $context ) use ( $render ) {
 		return $render( 'template-parts/site/open-to-work', 'projects' === $context ? array( 'context' => 'projects' ) : array() );
 	};
@@ -786,15 +813,17 @@ function proof_seo_fixture_build_notes() {
 	};
 	$actions = array( 'View Résumé', 'Work With Jim', 'Contact' );
 	foreach ( array( 'home', 'projects' ) as $context ) {
-		$check( array( 'Open to Work', array( $defaults['first_paragraph'], $defaults['second_paragraph'] ), $actions ) === $copy( $open( $context ) ), $context . ': default Open to Work copy' );
-		set_theme_mod( 'proof_open_to_work_heading', 'Available <i>for</i> Work' );
+		$check( '' === $open( $context ), $context . ': with nothing saved, Open to Work prints nothing, not even its heading' );
+		set_theme_mod( 'proof_open_to_work_heading', 'Fixture <i>Saved</i> Heading' );
 		set_theme_mod( 'proof_open_to_work_first_paragraph', 'First saved & <b>plain</b> paragraph.' );
 		set_theme_mod( 'proof_open_to_work_second_paragraph', '' );
 		$html = $open( $context );
-		$check( array( 'Available <i>for</i> Work', array( 'First saved & <b>plain</b> paragraph.' ), $actions ) === $copy( $html ) && false === strpos( $html, '<i>' ) && false === strpos( $html, '<b>' ), $context . ': saved heading and first paragraph, escaped, and no empty second paragraph' );
-		set_theme_mod( 'proof_open_to_work_heading', '   ' );
+		$check( array( 'Fixture <i>Saved</i> Heading', array( 'First saved & <b>plain</b> paragraph.' ), $actions ) === $copy( $html ) && false === strpos( $html, '<i>' ) && false === strpos( $html, '<b>' ), $context . ': saved heading and first paragraph, escaped, and no empty second paragraph' );
 		set_theme_mod( 'proof_open_to_work_first_paragraph', '' );
-		$check( array( 'Open to Work', array(), $actions ) === $copy( $open( $context ) ), $context . ': a blank heading shows the default, and no paragraphs print when both are empty' );
+		$check( array( 'Fixture <i>Saved</i> Heading', array(), $actions ) === $copy( $open( $context ) ), $context . ': a saved heading with both paragraphs empty prints the heading and the links' );
+		set_theme_mod( 'proof_open_to_work_heading', '   ' );
+		set_theme_mod( 'proof_open_to_work_first_paragraph', 'First saved paragraph.' );
+		$check( '' === $open( $context ), $context . ': a blank heading prints nothing, though a paragraph is saved' );
 		foreach ( array( 'heading', 'first_paragraph', 'second_paragraph' ) as $field ) { remove_theme_mod( 'proof_open_to_work_' . $field ); }
 	}
 
@@ -826,7 +855,10 @@ function proof_seo_fixture_build_notes() {
  * 2.4.0: save Open to Work copy for the runner's HTTP checks: 'saved' saves a
  * heading and both paragraphs, 'no-second' empties the second paragraph,
  * 'blank' blanks the heading and both paragraphs, and 'default' removes all
- * three settings.
+ * three settings. Since 2.7.0 the copy is a neutral fixture, 'no-second' and
+ * 'blank' save a heading and first paragraph of their own, since the theme
+ * ships none, and 'blank' blanks the heading only: with a blank heading, as
+ * with nothing saved, no section prints.
  */
 function proof_seo_fixture_open_to_work( $state ) {
 	$fixture = get_option( 'proof_seo_fixture' );
@@ -834,9 +866,9 @@ function proof_seo_fixture_open_to_work( $state ) {
 		throw new RuntimeException( 'Expected the Build Notes state.' );
 	}
 	$states = array(
-		'saved'     => array( 'Available for Work', 'First saved paragraph.', 'Second saved paragraph.' ),
-		'no-second' => array( null, null, '' ),
-		'blank'     => array( ' ', '', "\n" ),
+		'saved'     => array( 'Fixture Section Heading', 'First saved paragraph.', 'Second saved paragraph.' ),
+		'no-second' => array( 'Fixture Section Heading', 'First saved paragraph.', '' ),
+		'blank'     => array( ' ', 'First saved paragraph.', "\n" ),
 		'default'   => array( null, null, null ),
 	);
 	if ( ! isset( $states[ $state ] ) ) {
@@ -1173,22 +1205,97 @@ function proof_seo_fixture_card_order_cleanup() {
 /**
  * 2.5.0: render with another installed theme, so the runner can compare the
  * candidate's pages with the previous release's (Proof 2.4.0 in 2.5.0, 2.5.0
- * in 2.5.1, 2.5.1 in 2.5.2, 2.5.2 since 2.6.0) in the same database. Only the
- * template, stylesheet and theme mods options change; no theme switch hooks
- * run. 'proof' makes the candidate active again and removes the copied mods.
+ * in 2.5.1, 2.5.1 in 2.5.2, 2.5.2 in 2.6.0, 2.6.0 since 2.7.0) in the same
+ * database. Only the template, stylesheet and theme mods options change; no
+ * theme switch hooks run. The release gets the candidate's saved settings
+ * and, since 2.7.0, each setting in proof_seo_fixture_2_7_0_defaults() the
+ * candidate has not saved, as saved. 'proof' makes the candidate active again
+ * and removes the copied mods.
  */
 function proof_seo_fixture_use_theme( $slug ) {
-	if ( ! in_array( $slug, array( 'proof', 'proof-2-5-2' ), true ) || ! wp_get_theme( $slug )->exists() ) {
+	if ( ! in_array( $slug, array( 'proof', 'proof-2-6-0' ), true ) || ! wp_get_theme( $slug )->exists() ) {
 		throw new RuntimeException( 'Unknown fixture theme ' . $slug );
 	}
 	if ( 'proof' === $slug ) {
-		delete_option( 'theme_mods_proof-2-5-2' );
+		delete_option( 'theme_mods_proof-2-6-0' );
 	} else {
-		update_option( 'theme_mods_' . $slug, get_option( 'theme_mods_proof' ) );
+		$mods = get_option( 'theme_mods_proof' );
+		update_option( 'theme_mods_' . $slug, ( is_array( $mods ) ? $mods : array() ) + proof_seo_fixture_2_7_0_defaults() );
 	}
 	update_option( 'template', $slug );
 	update_option( 'stylesheet', $slug );
 	return array( 'stylesheet' => get_option( 'stylesheet' ), 'version' => wp_get_theme( $slug )->get( 'Version' ) );
+}
+
+/**
+ * 2.7.0: the new default of each setting whose default 2.7.0 changes, as
+ * JimLunsford.com shows that copy today. The runner gives them to Proof 2.6.0
+ * as saved settings (proof_seo_fixture_use_theme()), so the release prints
+ * what the candidate must print with nothing saved. A Start Here card's
+ * address is the one its post or page has on this site, as the card's default
+ * finds it. Call it while the candidate is the active theme.
+ */
+function proof_seo_fixture_2_7_0_defaults() {
+	return array(
+		'proof_identity_line'                             => '',
+		'proof_identity_bio'                              => 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery. I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.',
+		'proof_the_work_description'                      => 'A guide to my writing: AI and technology now, plus the back catalog on discipline and recovery and the frameworks that came out of it.',
+		'proof_pillars_intro'                             => 'The core ideas in my discipline and recovery writing: Higher Standards, Discipline, Self-Trust, Identity Rebuild, and Recovery Without Dependency. Together, they show people how to rebuild themselves with structure, proof, and long-term strength.',
+		'proof_projects_description'                      => 'The web apps, browser games, and publishing software I build and maintain, plus the build notes behind them.',
+		'proof_editorial_note'                            => 'This site holds my writing on AI and technology, a back catalog on discipline and recovery, and the projects I build. It is personal and educational, not medical or clinical care.',
+		'proof_start_here_primary_title'                  => 'How I Actually Build Software With AI',
+		'proof_start_here_primary_description'            => 'The system behind my AI-assisted development: one chat decides what should happen, another carries out the work, and I decide what happens next.',
+		'proof_start_here_primary_url'                    => proof_get_post_url_by_path( 'how-i-actually-build-software-with-ai' ),
+		'proof_start_here_about_title'                    => 'Core Frameworks',
+		'proof_start_here_about_description'              => 'The main systems behind my work: The PERIOD Code, How to Rebuild Yourself, Pure Execution Mode and The Discipline Loop. Start here to understand how the doctrine fits together.',
+		'proof_start_here_about_url'                      => home_url( '/core-frameworks/' ),
+		'proof_start_here_optional_1_title'               => 'Start Here: Raise Your Standards',
+		'proof_start_here_optional_1_description'         => 'A direct introduction to the core idea behind this work: higher standards, discipline, proof, and rebuilding without dependency.',
+		'proof_start_here_optional_1_url'                 => proof_get_post_url_by_path( 'start-here-raise-your-standards' ),
+		'proof_start_here_optional_2_title'               => 'About Jim Lunsford',
+		'proof_start_here_optional_2_description'         => 'The story behind the work: addiction, trauma, loss, law enforcement, recovery work, family, hard resets, and the standards that shape what I build, write, and share.',
+		'proof_start_here_optional_2_url'                 => home_url( '/about-jim-lunsford-discipline/' ),
+		'proof_identity_destination_articles_description' => 'Longform writing on discipline, resilience, recovery, and growth for those committed to building strength, clarity, and lasting change.',
+		'proof_identity_destination_projects_description' => 'The web apps, browser games, and publishing software I build and maintain, plus the build notes behind them.',
+	);
+}
+
+/**
+ * 2.7.0: an AI & Tech category (slug ai-tech) with one published post, older
+ * than every other post, for the runner to check that Browse All Writing
+ * lists it first though it has the fewest posts. 'add' adds them after the
+ * writing categories; 'remove' removes both again.
+ */
+function proof_seo_fixture_writing_lead( $state ) {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || empty( $fixture['writing'] ) || ( 'add' === $state ) === ! empty( $fixture['writing_lead'] ) ) {
+		throw new RuntimeException( 'Expected the writing categories ' . ( 'add' === $state ? 'without' : 'with' ) . ' AI & Tech.' );
+	}
+	if ( 'add' === $state ) {
+		$term = wp_insert_term( 'AI & Tech', 'category', array( 'slug' => 'ai-tech' ) );
+		if ( is_wp_error( $term ) ) {
+			throw new RuntimeException( $term->get_error_message() );
+		}
+		$post = wp_insert_post( array(
+			'post_title' => 'AI & Tech fixture', 'post_name' => 'ai-tech-fixture', 'post_status' => 'publish',
+			'post_content' => '<p>Synthetic regression article. No production content.</p>',
+			'post_category' => array( $term['term_id'] ), 'post_date' => gmdate( 'Y-m-d H:i:s', time() - 400 * DAY_IN_SECONDS ),
+		), true );
+		if ( is_wp_error( $post ) ) {
+			throw new RuntimeException( $post->get_error_message() );
+		}
+		$fixture['writing_lead'] = array( 'term' => $term['term_id'], 'post' => $post );
+		update_option( 'proof_seo_fixture', $fixture );
+		return array( 'status' => 'PASS', 'url' => get_category_link( $term['term_id'] ) );
+	}
+	if ( 'remove' !== $state ) {
+		throw new RuntimeException( 'Unknown writing lead state.' );
+	}
+	wp_delete_post( $fixture['writing_lead']['post'], true );
+	wp_delete_term( $fixture['writing_lead']['term'], 'category' );
+	unset( $fixture['writing_lead'] );
+	update_option( 'proof_seo_fixture', $fixture );
+	return array( 'status' => get_category_by_slug( 'ai-tech' ) ? 'FAIL' : 'PASS' );
 }
 
 /**
