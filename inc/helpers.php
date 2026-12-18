@@ -111,7 +111,7 @@ function proof_get_projects_description() {
 }
 
 function proof_get_projects_start_here_url() {
-	$default = proof_get_about_url();
+	$default = proof_get_post_url_by_path( 'why-i-build-this-way' );
 	return esc_url( get_theme_mod( 'proof_projects_start_here_url', $default ) );
 }
 
@@ -123,14 +123,18 @@ function proof_get_projects_start_here_url() {
  * both empty by default. Since 2.5.0 a fifth card, key fifth, follows the
  * others: hidden, with every text field empty, so it shows nothing until it
  * is filled in and shown. Where cards appear is a separate setting, Position
- * (see proof_get_project_cards()).
+ * (see proof_get_project_cards()). Since 2.8.0 the Bonumark Stream card's
+ * description is the live card's text, and the hidden bonumark card has the
+ * same text, so no default holds retired wording.
  */
 function proof_get_project_card_defaults() {
+	$bonumark_stream = 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.';
+
 	return array(
 		'bonumark_stream' => array(
 			'enabled'     => true,
 			'title'       => 'Bonumark Stream',
-			'description' => 'A microblog and short-form publishing system for people who want their thoughts, updates, photos, and notes on a site they control instead of trapped inside social networks.',
+			'description' => $bonumark_stream,
 			'link_label'  => '',
 			'url'         => '',
 			'source_url'  => '',
@@ -150,7 +154,7 @@ function proof_get_project_card_defaults() {
 		'bonumark' => array(
 			'enabled'     => false,
 			'title'       => 'Bonumark',
-			'description' => 'A portable publishing system built around Markdown, clean content, ownership, and shared-hosting usability. The goal is clean publishing without unnecessary dependence.',
+			'description' => $bonumark_stream,
 			'link_label'  => '',
 			'url'         => '',
 			'source_url'  => '',
@@ -808,52 +812,62 @@ function proof_get_core_frameworks_url() {
 	return home_url( '/core-frameworks/' );
 }
 
+/**
+ * The homepage Start Here slots, in display order. The keys are persistent
+ * setting identities, not destinations: the_work holds Why I Build This Way.
+ * Since 2.8.0 the defaults are what JimLunsford.com shows: that post, Core
+ * Frameworks and About Jim Lunsford, with their live text. Every other slot
+ * keeps its title and description but has no default URL, so it stays hidden
+ * until a URL is saved, and a reset can't bring back the cards the site
+ * retired. The post's slot links its permalink while it is published, and
+ * the home page without it, as The Work's Start Here cards do.
+ */
 function proof_get_identity_destination_defaults() {
 	return array(
 		'microblog'          => array(
 			'title'       => 'Microblog',
 			'description' => 'Short posts, project updates, photos, training notes, cats, code progress, and the parts of life that do not need to become full articles.',
-			'url'         => proof_get_microblog_url(),
+			'url'         => '',
 		),
 		'the_work'           => array(
-			'title'       => 'The Work',
-			'description' => 'The bigger picture behind what I write, build, teach, and publish.',
-			'url'         => proof_get_the_work_url(),
+			'title'       => 'Why I Build This Way',
+			'description' => 'Why I build web apps, browser games, and publishing software, and the reason behind each project.',
+			'url'         => proof_get_post_url_by_path( 'why-i-build-this-way' ),
 		),
 		'articles'           => array(
 			'title'       => 'Articles',
 			'description' => 'Longform writing on discipline, resilience, recovery, and growth for those committed to building strength, clarity, and lasting change.',
-			'url'         => proof_get_articles_url(),
+			'url'         => '',
 		),
 		'projects'           => array(
 			'title'       => 'Projects',
 			'description' => 'The web apps, browser games, and publishing software I build and maintain, plus the build notes behind them.',
-			'url'         => proof_get_projects_url(),
+			'url'         => '',
 		),
 		'law_enforcement'   => array(
 			'title'       => 'Law Enforcement & Corrections',
 			'description' => 'Firsthand stories from my years in law enforcement and corrections, including investigations, arrests, warrant service, and the experiences that shaped me.',
-			'url'         => proof_get_category_archive_url( 'law-enforcement-corrections' ),
+			'url'         => '',
 		),
 		'core_frameworks'    => array(
 			'title'       => 'Core Frameworks',
-			'description' => 'The ideas behind the work: higher standards, discipline, self-trust, identity rebuild, ownership, and recovery without dependency.',
+			'description' => 'The PERIOD Code, How to Rebuild Yourself, The Discipline Loop, and Pure Execution Mode, four systems for values, rebuilding, reinforcement, and execution.',
 			'url'         => proof_get_core_frameworks_url(),
 		),
 		'book'               => array(
 			'title'       => 'Books',
 			'description' => 'Books on discipline, ownership, self-trust, and rebuilding your life.',
-			'url'         => home_url( '/books/' ),
+			'url'         => '',
 		),
 		'about'              => array(
-			'title'       => 'About',
+			'title'       => 'About Jim Lunsford',
 			'description' => 'The longer version of who I am, what shaped me, and why this work exists.',
 			'url'         => proof_get_about_url(),
 		),
 		'contact'            => array(
 			'title'       => 'Contact',
 			'description' => 'Reach out if something I am building, writing, or sharing connects with you.',
-			'url'         => proof_get_contact_url(),
+			'url'         => '',
 		),
 		'recovery_beyond_aa' => array(
 			'title'       => 'Recovery Beyond AA',

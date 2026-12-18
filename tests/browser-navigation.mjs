@@ -816,7 +816,8 @@ try {
 				// Page by page: the items each page should show.
 				const own = className => state.items.filter(item => item.own === className);
 				if (name === 'home') {
-					check(own('proof-identity-destination-item').length >= 8 && own('proof-identity-latest-item').length === 3, `${label}: Start Here destinations and three Latest Writing rows are single-destination rows`);
+					// Since 2.8.0 the defaults are JimLunsford.com's three Start Here destinations.
+					check(equal(own('proof-identity-destination-item').map(item => item.title), ['Why I Build This Way', 'Core Frameworks', 'About Jim Lunsford']) && own('proof-identity-latest-item').length === 3, `${label}: the three default Start Here destinations and three Latest Writing rows are single-destination rows`);
 					check(equal(own('proof-identity-project-item').map(item => [item.title, item.links.map(([text, href]) => [text, href])]), projectCards.slice(0, 3)), `${label}: What I’m Building keeps every project link`);
 				}
 				if (name === 'the-work') {
@@ -841,8 +842,9 @@ try {
 				// keyboard focus shows a ring around the item and underlines the
 				// title; a click away from the title follows the link. The first item
 				// of each pattern on the page whose link stays on the disposable
-				// site: the suite never follows a link off it (the fixture's first
-				// Start Here destination is an off-site Microblog link).
+				// site: the suite never follows a link off it (before 2.8.0 the
+				// first default Start Here destination was an off-site Microblog
+				// link).
 				const seen = new Set();
 				const indexes = [];
 				const onSite = item => item.links.some(([, href, role]) => role === 'title' && new URL(href).origin === base.origin);
@@ -1598,6 +1600,377 @@ try {
 	results.v260Screenshots = v260Captures;
 	for (const [key, state] of Object.entries(results.v260)) {
 		console.log(`2.6.0 FOLLOW, ${key}: ${state.follow.map(link => `${link.text} ${link.width.toFixed(1)}x${link.height.toFixed(1)} at ${link.left.toFixed(1)},${link.top.toFixed(1)}`).join('; ')}. Selected Work entries ${state.resumeWidths[0].toFixed(1)}px wide.`);
+	}
+
+	// 2.8.0: Build Activity on page one of Projects. The site has no GitHub
+	// token, so the block is off and Projects is as above, with no script for
+	// it. The proof_fixture_build_activity cookie defines the token, the
+	// username and the start date (browser-fixture.php), and the block shows
+	// the data the fixture saved from GitHub's answer in
+	// tests/build-activity/answer.json: August 2 to December 18, 2026, fetched
+	// December 18. At 1440, 390 and 320 pixels, with and without JavaScript:
+	// the section between the cards and Open to Work, with the page's section
+	// rule, heading, muted text and link styles; a 24 pixel square for each
+	// day with 5 pixel gaps, a column per week, Sunday to Saturday, in
+	// GitHub's level's color; Mon, Wed and Fri; month names over their
+	// weeks; Less and More; the month's three counts beside the graph, or on
+	// a phone under it; the Recently Shipped table; then Updated and the
+	// profile link. On a phone the graph scrolls sideways inside its own box,
+	// which with JavaScript opens on the newest weeks; Recently Shipped's rows
+	// stack; and nothing else scrolls sideways, the page included. Screen
+	// readers get the graph's summary and each day's date and count, and
+	// Recently Shipped as a table at every width. With JavaScript, pointing
+	// at a day or moving to it with the keyboard shows its date and count
+	// under the graph; without it each day has a tooltip and the graph's box
+	// is a tab stop to scroll. Screenshots record the section at each width
+	// (device scale 2), the whole page, and the keyboard on the graph.
+	const activityLevelColors = ['rgb(236, 236, 231)', 'rgb(132, 185, 243)', 'rgb(51, 140, 237)', 'rgb(27, 100, 190)', 'rgb(14, 61, 126)'];
+	const activityLevel = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
+	const activityWords = (date, options) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...options });
+	const activityAnswer = JSON.parse(await readFile(new URL('./build-activity/answer.json', import.meta.url), 'utf8'));
+	const activityDays = activityAnswer.data.user.c0.contributionCalendar.weeks.flatMap(week => week.contributionDays)
+		.filter(day => day.date >= '2026-08-02' && day.date <= '2026-12-18')
+		.map(({ date, contributionCount: count, contributionLevel }) => ({
+			date, count, level: activityLevel[contributionLevel],
+			text: `${activityWords(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}: ${count === 0 ? 'No contributions' : `${count} contribution${count === 1 ? '' : 's'}`}`,
+		}));
+	const activityBusiest = activityDays.reduce((best, day) => day.count > (best ? best.count : 0) ? day : best, null);
+	const activityPrompt = 'Point at a day to see its date and count.';
+	const activityExpected = {
+		sections: ['proof-projects-header', 'proof-project-cards', 'proof-build-activity', 'proof-project-open-to-work', 'proof-project-writing'],
+		description: 'Each square is one day since August 2, 2026. Darker means more GitHub contributions that day.',
+		summary: `${activityDays.reduce((sum, day) => sum + day.count, 0)} contributions from August 2, 2026 to December 18, 2026. ${activityDays.filter(day => day.count > 0).length} of ${activityDays.length} days had at least one. The busiest day was ${activityWords(activityBusiest.date, { month: 'long', day: 'numeric', year: 'numeric' })}, with ${activityBusiest.count} contributions.`,
+		weekdays: ['', 'Mon', '', 'Wed', '', 'Fri', ''],
+		months: { 0: 'Aug', 4: 'Sep', 8: 'Oct', 13: 'Nov', 17: 'Dec' },
+		legend: ['Less', '', '', '', '', '', 'More'],
+		// Active Days: December's days in the graph with a contribution.
+		counts: [['34', 'Project Commits in December'], ['7', 'Project Pull Requests Merged in December'], [String(activityDays.filter(day => day.date.startsWith('2026-12-') && day.count > 0).length), 'Active Days in December']],
+		head: [['Project', 'col'], ['Latest Shipped', 'col'], ['Date', 'col'], ['Notes', 'col']],
+		rows: [
+			['Fixture Web Application', 'Fixture Work 69: The Backlog & <Cleanup>', ['2026-12-17', 'Dec 17'], [['Build Notes', site('/tag/fixture-build-notes/'), 'Build Notes: Fixture Web Application']]],
+			['Fixture Browser Game', 'Fixture phase 5, prompt 1: the radio net', ['2026-12-07', 'Dec 7'], []],
+			['Fixture WordPress Plugin', 'v1.2.0', ['2026-12-05', 'Dec 5'], []],
+		],
+		updated: ['Updated December 18, 2026. Full History on GitHub', [['Full History on GitHub', 'https://github.com/proof-fixture', 'Full History on GitHub']]],
+	};
+	const activityState = () => {
+		const box = element => element ? element.getBoundingClientRect().toJSON() : null;
+		const style = (element, names) => { const css = getComputedStyle(element); return names.map(name => css.getPropertyValue(name)); };
+		const text = element => element ? element.textContent.trim() : null;
+		const color = value => {
+			const probe = document.createElement('span');
+			probe.style.color = value;
+			document.body.append(probe);
+			const rgb = getComputedStyle(probe).color;
+			probe.remove();
+			return rgb;
+		};
+		const links = element => [...element.querySelectorAll('a')].map(link => [text(link), link.href, link.getAttribute('aria-label') ?? text(link)]);
+		const section = document.querySelector('.proof-build-activity');
+		const state = {
+			js: document.documentElement.classList.contains('js'),
+			overflow: document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth,
+			// Every box on the page that scrolls sideways.
+			scrollers: [...document.querySelectorAll('body *')].filter(element => /^(auto|scroll)$/.test(getComputedStyle(element).overflowX) && element.scrollWidth > element.clientWidth).map(element => element.className),
+			sections: [...document.querySelector('.proof-projects-page').children].map(element => element.classList[0]),
+			scripts: [...document.querySelectorAll('script[src]')].map(script => script.src).filter(src => src.includes('build-activity')),
+		};
+		if (!section) return state;
+		const rule = ['border-top-width', 'border-top-style', 'border-top-color', 'padding-top', 'padding-bottom'];
+		const heading = ['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'color', 'margin-top'];
+		const cards = document.querySelector('.proof-project-cards');
+		const open = document.querySelector('.proof-project-open-to-work');
+		const graph = section.querySelector('.proof-build-activity-graph');
+		const tableBox = section.querySelector('.proof-build-activity-table');
+		const table = tableBox.querySelector('table');
+		const readout = section.querySelector('.proof-build-activity-readout');
+		const counts = section.querySelector('.proof-build-activity-counts');
+		const updated = section.querySelector('.proof-build-activity-updated');
+		const description = section.querySelector('.proof-section-heading p');
+		const subheading = section.querySelector('h3');
+		const probe = document.createElement('span');
+		probe.style.cssText = 'position:absolute;visibility:hidden;width:62ch';
+		description.append(probe);
+		const measure = probe.getBoundingClientRect().width;
+		probe.remove();
+		return {
+			...state,
+			theme: { text: color('var(--proof-text)'), secondary: color('var(--proof-secondary)'), muted: color('var(--proof-muted)'), link: color('var(--proof-link)'), soft: color('var(--proof-soft-border)'), rule: color('var(--proof-rule)') },
+			boxes: { cards: box(cards), section: box(section), open: box(open), graph: box(graph), calendar: box(section.querySelector('.proof-build-activity-calendar')), counts: box(counts), chart: box(section.querySelector('.proof-build-activity-chart')), readout: box(readout), legend: box(section.querySelector('.proof-build-activity-legend')) },
+			keyOutsideGraph: !graph.contains(readout) && !graph.contains(section.querySelector('.proof-build-activity-legend')),
+			rules: [style(section, rule), style(cards, rule), style(open, rule)],
+			headings: [style(section.querySelector('h2'), heading), style(cards.querySelector('h2'), heading)],
+			heading: text(section.querySelector('h2')),
+			description: [text(description), ...style(description, ['font-size', 'line-height', 'color', 'margin-top']), box(description).width, measure],
+			graph: { role: graph.getAttribute('role'), label: graph.getAttribute('aria-label'), tabindex: graph.getAttribute('tabindex'), overflowX: getComputedStyle(graph).overflowX, scroll: [graph.scrollWidth, graph.clientWidth], scrollLeft: graph.scrollLeft, summary: text(graph.querySelector(':scope > .screen-reader-text')) },
+			days: [...section.querySelectorAll('.proof-build-activity-day')].map(day => {
+				const area = day.getBoundingClientRect();
+				const css = getComputedStyle(day);
+				return { date: day.dataset.date, level: Number(day.dataset.level), left: area.left, top: area.top, width: area.width, height: area.height, radius: css.borderTopLeftRadius, background: css.backgroundColor, title: day.getAttribute('title'), text: text(day.querySelector('.screen-reader-text')), tabindex: day.getAttribute('tabindex') };
+			}),
+			screenReaderOnly: [...section.querySelectorAll('.screen-reader-text')].every(element => { const area = element.getBoundingClientRect(); return area.width <= 1 && area.height <= 1 && getComputedStyle(element).position === 'absolute'; }),
+			weekdays: [...section.querySelectorAll('.proof-build-activity-weekdays > span')].map(span => [text(span), box(span), ...style(span.parentElement, ['font-size', 'color'])]),
+			months: [...section.querySelectorAll('.proof-build-activity-months > span')].map(span => [text(span), box(span).left, ...style(span.parentElement, ['font-size', 'color'])]),
+			legend: [[...section.querySelectorAll('.proof-build-activity-legend > span')].map(span => {
+				if (!span.classList.contains('proof-build-activity-swatch')) return [text(span), null];
+				const area = span.getBoundingClientRect();
+				return [text(span), [area.width, area.height, getComputedStyle(span).backgroundColor, getComputedStyle(span).borderTopLeftRadius]];
+			}), ...style(section.querySelector('.proof-build-activity-legend'), ['font-size', 'color'])],
+			readout: [text(readout), readout.hidden, getComputedStyle(readout).display, ...style(readout, ['font-size', 'color']), readout.getAttribute('aria-hidden')],
+			counts: [...counts.children].map(item => [
+				text(item.querySelector('.proof-build-activity-number')), text(item.querySelector('.proof-build-activity-label')),
+				style(item, ['border-top-width', 'border-top-style', 'border-top-color', 'padding-top', 'padding-bottom']),
+				style(item.querySelector('.proof-build-activity-number'), ['font-size', 'font-weight', 'line-height', 'color']),
+				style(item.querySelector('.proof-build-activity-label'), ['font-size', 'line-height', 'color']),
+			]),
+			cardRule: style(document.querySelector('.proof-project-card'), ['border-top-width', 'border-top-style', 'border-top-color']),
+			subheading: [text(subheading), subheading.id, table.getAttribute('role'), table.getAttribute('aria-labelledby'), ...style(subheading, ['font-size', 'line-height'])],
+			table: {
+				box: [tableBox.getAttribute('role'), tableBox.getAttribute('tabindex'), getComputedStyle(tableBox).overflowX],
+				scroll: [tableBox.scrollWidth, tableBox.clientWidth],
+				width: table.getBoundingClientRect().width,
+				display: getComputedStyle(table).display,
+				// The column headers' box: 1 pixel and clipped when the rows stack.
+				headBox: [table.tHead.getBoundingClientRect().width, table.tHead.getBoundingClientRect().height, getComputedStyle(table.tHead).clipPath],
+				rule: style(table.tBodies[0], ['border-top-width', 'border-top-style', 'border-top-color']),
+				// Each row's cells: where each starts, its width, and its text.
+				layout: [...table.querySelectorAll('tbody tr')].map(row => [row.getBoundingClientRect().toJSON(), getComputedStyle(row).borderBottomWidth, [...row.children].map(cell => { const area = cell.getBoundingClientRect(); return [area.left, area.top, area.width, area.height, text(cell)]; })]),
+				font: style(table, ['font-size', 'line-height']),
+				head: [...table.querySelectorAll('thead th')].map(th => [text(th), th.getAttribute('scope'), th.getBoundingClientRect().width, ...style(th, ['font-size', 'font-weight', 'color', 'border-bottom-width', 'border-bottom-style', 'border-bottom-color'])]),
+				rows: [...table.querySelectorAll('tbody tr')].map(row => {
+					const [head, ...cells] = row.children;
+					const time = cells[1].querySelector('time');
+					return [text(head), head.tagName, head.getAttribute('scope'), text(cells[0]), time && [time.getAttribute('datetime'), text(time)], links(cells[2]), style(head, ['font-weight', 'color']), cells.map(cell => getComputedStyle(cell).color), getComputedStyle(head).borderBottomWidth];
+				}),
+				linkColors: [...table.querySelectorAll('a')].map(link => getComputedStyle(link).color),
+			},
+			updated: [text(updated), links(updated), ...style(updated, ['font-size', 'color']), ...[...updated.querySelectorAll('a')].map(link => getComputedStyle(link).color)],
+		};
+	};
+	// The day with focus: its date, whether it shows its focus ring, the days
+	// in the tab order, and whether it is in view inside the graph's box.
+	const activityFocus = () => {
+		const day = document.activeElement;
+		if (!day || !day.classList.contains('proof-build-activity-day')) return null;
+		const area = day.getBoundingClientRect();
+		const port = day.closest('.proof-build-activity-graph').getBoundingClientRect();
+		return {
+			date: day.dataset.date, ring: day.matches(':focus-visible') && getComputedStyle(day).outlineStyle !== 'none' && parseFloat(getComputedStyle(day).outlineWidth) > 0,
+			tabbable: [...document.querySelectorAll('.proof-build-activity-day')].filter(item => item.tabIndex === 0).map(item => item.dataset.date),
+			inView: area.left >= port.left - 0.5 && area.right <= port.right + 0.5,
+			readout: document.querySelector('.proof-build-activity-readout').textContent,
+			readoutInView: (() => { const shown = document.querySelector('.proof-build-activity-readout').getBoundingClientRect(), page = document.querySelector('.proof-build-activity').getBoundingClientRect(); return shown.width > 0 && shown.left >= Math.max(0, page.left) - 0.5 && shown.right <= Math.min(innerWidth, page.right) + 0.5; })(),
+		};
+	};
+	const activityText = date => activityDays.find(day => day.date === date).text;
+	// Recently Shipped as screen readers get it: the roles in the table's
+	// accessibility tree, and each one's name, in order.
+	const activityTableRoles = tree => tree.split('\n').map(line => line.match(/^\s*- '?(table|rowgroup|row|columnheader|rowheader|cell)(?: "(.*)")?'?:?$/)).filter(Boolean).map(([, role, name = '']) => [role, name]);
+	const activityTableExpected = [
+		['table', 'Recently Shipped'], ['rowgroup', ''], ['row', activityExpected.head.map(([name]) => name).join(' ')], ...activityExpected.head.map(([name]) => ['columnheader', name]), ['rowgroup', ''],
+		...activityExpected.rows.flatMap(([project, shipped, [, date], links]) => [
+			['row', [project, shipped, date, ...links.map(([, , name]) => name)].join(' ')], ['rowheader', project], ['cell', shipped], ['cell', date], ['cell', links.map(([, , name]) => name).join(' ')],
+		]),
+	];
+	let activityTableTree = null;
+	const activityCaptures = [];
+	results.v280 = {};
+	{
+		const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+		const page = await context.newPage();
+		const requested = [];
+		page.on('request', request => requested.push(request.url()));
+		const response = await page.goto(site('/projects/'), { waitUntil: 'networkidle' });
+		assert.equal(response.status(), 200, '/projects/ must return 200');
+		assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
+		const state = await page.evaluate(activityState);
+		check(equal(state.sections, ['proof-projects-header', 'proof-project-cards', 'proof-project-open-to-work', 'proof-project-writing']) && state.scripts.length === 0 && !requested.some(url => url.includes('build-activity')),
+			'1440 without the token: no Build Activity section, and its script is neither printed nor loaded');
+		await context.close();
+	}
+	for (const width of [1440, 390, 320]) {
+		for (const javaScriptEnabled of [true, false]) {
+			const mode = javaScriptEnabled ? 'js' : 'nojs';
+			const label = `${width} Build Activity ${javaScriptEnabled ? 'with' : 'without'} JavaScript`;
+			const context = await browser.newContext({ viewport: { width, height: 900 }, javaScriptEnabled, deviceScaleFactor: javaScriptEnabled ? 2 : 1 });
+			await context.addCookies([{ name: 'proof_fixture_build_activity', value: '1', url: base.href }]);
+			const page = await context.newPage();
+			const problems = [], hosts = new Set();
+			page.on('pageerror', error => problems.push(`exception: ${error.message}`));
+			page.on('console', message => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
+			page.on('request', request => { const url = new URL(request.url()); if (!['data:', 'blob:'].includes(url.protocol)) hosts.add(url.host); });
+			const response = await page.goto(site('/projects/'), { waitUntil: javaScriptEnabled ? 'networkidle' : 'load' });
+			assert.equal(response.status(), 200, '/projects/ must return 200');
+			assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
+			await page.mouse.move(0, 0);
+			const state = await page.evaluate(activityState);
+			const { theme, boxes, table } = state;
+			check(state.js === javaScriptEnabled && !state.overflow && equal(state.scrollers, width === 1440 ? [] : ['proof-build-activity-graph']),
+				`${label}: ${javaScriptEnabled ? 'runs' : 'does not run'} JavaScript; the page has no horizontal scroll, and ${width === 1440 ? 'nothing on it scrolls sideways' : 'the one box on it that scrolls sideways is the graph\'s'}`);
+			check(equal(state.sections, activityExpected.sections) && boxes.section.top >= boxes.cards.bottom - 0.5 && boxes.open.top >= boxes.section.bottom - 0.5, `${label}: Build Activity sits between What I Am Building and Open to Work`);
+			check(state.scripts.length === 1 && state.scripts[0].startsWith(`${site('/wp-content/themes/proof/assets/js/build-activity.js')}?ver=`), `${label}: the page prints the block's script`);
+			check(state.rules.every(rule => equal(rule, state.rules[1])) && equal(state.rules[0].slice(0, 3), ['2px', 'solid', theme.rule]), `${label}: the section's rule and padding are the cards' and Open to Work's (${state.rules[0].join(' ')})`);
+			check(state.heading === 'Build Activity' && equal(state.headings[0], state.headings[1]), `${label}: the Build Activity heading, styled as What I Am Building (${state.headings[0].slice(1, 4).join(', ')})`);
+			const [description, descriptionSize, descriptionLine, descriptionColor, descriptionMargin, descriptionWidth, measure] = state.description;
+			check(description === activityExpected.description && equal([descriptionSize, descriptionLine, descriptionColor, descriptionMargin], ['17px', '27.2px', theme.muted, '10px']) && descriptionWidth <= measure + 0.5,
+				`${label}: one sentence under the heading says what each square counts, in muted 17 pixel text at most 62 characters wide`);
+			check(state.days.length === activityDays.length && state.days.every((day, index) => day.date === activityDays[index].date && day.level === activityDays[index].level && day.text === activityDays[index].text),
+				`${label}: ${state.days.length} squares, one per day from August 2 to December 18, 2026, each with GitHub's level and its date and count as text`);
+			const [first] = state.days;
+			const offset = new Date('2026-08-02T12:00:00Z').getUTCDay();
+			check(state.days.every((day, index) => Math.abs(day.width - 24) < 0.01 && Math.abs(day.height - 24) < 0.01 && day.radius === '4px'
+				&& Math.abs(day.left - (first.left + Math.floor((offset + index) / 7) * 29)) < 0.5 && Math.abs(day.top - (first.top + ((offset + index) % 7 - offset) * 29)) < 0.5),
+				`${label}: 24 pixel squares with 5 pixel gaps, a column per week, Sunday to Saturday`);
+			check(state.days.every(day => day.background === activityLevelColors[day.level]) && new Set(state.days.map(day => day.level)).size === 5, `${label}: each square in its level's color, all five shown: ${activityLevelColors.join(', ')}`);
+			check(javaScriptEnabled ? state.days.every(day => day.title === null) : state.days.every(day => day.title === day.text), `${label}: ${javaScriptEnabled ? 'no tooltips, since the readout shows the day' : 'each square\'s tooltip gives its date and count'}`);
+			check(state.screenReaderOnly && state.graph.role === 'region' && state.graph.label === 'Contribution Graph' && state.graph.summary === activityExpected.summary,
+				`${label}: the graph is a region named Contribution Graph, its summary and each day's date and count text for screen readers only: "${state.graph.summary}"`);
+			// Without JavaScript each day's tooltip is its text too, so the item is
+			// named by it ('listitem "…"') where with JavaScript it holds the text.
+			const tree = await page.locator('.proof-build-activity-graph').ariaSnapshot();
+			const listItem = /^\s*- (?:listitem: (.*)|'listitem "(.*)"')$/;
+			const spoken = tree.split('\n').map(line => line.match(listItem)).filter(Boolean).map(([, text, name]) => name ?? text.replace(/^"(.*)"$/, '$1'));
+			const rest = tree.split('\n').filter(line => !listItem.test(line)).join('\n');
+			check(rest.startsWith('- region "Contribution Graph"') && rest.includes(activityExpected.summary) && equal(spoken, activityDays.map(day => day.text)) && !/\b(Mon|Wed|Fri|Less|More|Aug|Sep|Oct|Nov|Dec)\b|Point at/.test(rest.replace(activityExpected.summary, '')),
+				`${label}: screen readers get the region, its summary and the ${spoken.length} days, each with its date and count; the day and month names, the legend and the readout are hidden from them`);
+			const rowCenter = row => first.top + (row - offset) * 29 + 12;
+			check(equal(state.weekdays.map(([name]) => name), activityExpected.weekdays) && state.weekdays.every(([, area], row) => Math.abs(area.top + area.height / 2 - rowCenter(row)) < 1 && area.right <= first.left - 4.5),
+				`${label}: Mon, Wed and Fri label their rows, left of the squares`);
+			const monthNames = Object.fromEntries(state.months.map(([name], week) => [week, name]).filter(([, name]) => name));
+			check(state.months.length === Math.ceil((offset + activityDays.length) / 7) && equal(monthNames, activityExpected.months) && state.months.every(([name, left], week) => !name || Math.abs(left - (first.left + week * 29)) < 0.5),
+				`${label}: each month's name over the week it starts in: ${Object.entries(monthNames).map(([week, name]) => `${name} over week ${Number(week) + 1}`).join(', ')}`);
+			check([...state.weekdays, ...state.months].every(item => item.at(-2) === '13px' && item.at(-1) === theme.muted), `${label}: day and month names in muted 13 pixel text`);
+			const [legendItems, legendSize, legendColor] = state.legend;
+			check(equal(legendItems.map(([name]) => name), activityExpected.legend) && legendItems.slice(1, 6).every(([, swatch], level) => equal(swatch, [14, 14, activityLevelColors[level], '3px'])) && legendSize === '13px' && legendColor === theme.muted,
+				`${label}: Less, the five levels' colors in order, then More`);
+			const [readoutText, readoutHidden, readoutDisplay, readoutSize, readoutColor, readoutAria] = state.readout;
+			check(readoutAria === 'true' && (javaScriptEnabled ? readoutText === activityPrompt && !readoutHidden && readoutDisplay !== 'none' && readoutSize === '14px' && readoutColor === theme.secondary : readoutHidden && readoutDisplay === 'none'),
+				`${label}: ${javaScriptEnabled ? `the readout under the graph says "${readoutText}"` : 'no readout, which needs JavaScript'}`);
+			// The readout and legend sit under the graph's scrolling box, outside it,
+			// so a phone that scrolls the box to the newest days can still read them.
+			const gridBottom = first.top - offset * 29 + 6 * 29 + 24;
+			check(state.keyOutsideGraph && boxes.legend.top >= gridBottom + 11.5 && Math.abs(boxes.legend.right - boxes.chart.right) < 0.5 && boxes.chart.right <= boxes.section.right + 0.5
+				&& (!javaScriptEnabled || (Math.abs(boxes.readout.left - (width === 1440 ? first.left : boxes.chart.left)) < 0.5 && boxes.readout.top >= gridBottom + 11.5 && boxes.readout.right <= boxes.chart.right + 0.5)),
+				`${label}: ${javaScriptEnabled ? 'the readout and the legend sit' : 'the legend sits'} under the graph, outside its scrolling box, ${javaScriptEnabled ? `the readout in line with ${width === 1440 ? 'the first week' : 'the box\'s edge, as the box opens on the newest weeks'}, ` : ''}the legend at the right`);
+			check(equal(state.counts.map(([number, name]) => [number, name]), activityExpected.counts), `${label}: the month's counts: ${state.counts.map(([number, name]) => `${number} ${name}`).join(', ')}`);
+			check(state.counts.every(([, , rule, number, name]) => equal(rule, [...state.cardRule, '12px', '14px']) && equal(number, ['40px', '700', '44px', theme.text]) && equal(name, ['16px', '22.4px', theme.secondary])),
+				`${label}: each count over a thin rule, a project card's, the number large and its label under it`);
+			if (width === 1440) {
+				check(Math.abs(boxes.counts.top - boxes.calendar.top) < 1 && boxes.counts.left >= boxes.graph.right + 50 && state.graph.scroll[0] <= state.graph.scroll[1] && state.graph.scrollLeft === 0, `${label}: the counts sit beside the graph, which shows every week without scrolling`);
+			} else {
+				check(boxes.counts.top >= boxes.calendar.bottom + 30 && state.graph.overflowX === 'auto' && state.graph.scroll[0] > state.graph.scroll[1] && boxes.graph.right <= width,
+					`${label}: the counts sit under the graph, which scrolls sideways inside its own box (${state.graph.scroll[0]} pixels in ${state.graph.scroll[1]})`);
+				// With JavaScript the box opens on the newest weeks: scrolled to its
+				// end, December 18 in view. Without it the box stays at its start.
+				const newest = state.days.at(-1), end = state.graph.scroll[0] - state.graph.scroll[1];
+				check(javaScriptEnabled
+					? Math.abs(state.graph.scrollLeft - end) <= 1 && newest.left >= boxes.graph.left - 0.5 && newest.left + newest.width <= boxes.graph.right + 0.5 && first.left < boxes.graph.left
+					: state.graph.scrollLeft === 0 && first.left >= boxes.graph.left - 0.5,
+					`${label}: the graph's box opens ${javaScriptEnabled ? `on the newest weeks, scrolled to its end (${state.graph.scrollLeft} of ${end} pixels), December 18 in view` : 'at its first week, as no script runs to scroll it'}`);
+			}
+			check(equal(state.subheading, ['Recently Shipped', 'proof-build-activity-shipped-heading', 'table', 'proof-build-activity-shipped-heading', '21px', '26.25px']) && equal(table.box, [null, null, 'visible']),
+				`${label}: Recently Shipped heads the table and names it; the table's box is no region and no tab stop, and does not scroll`);
+			check(equal(table.head.map(([name, scope]) => [name, scope]), activityExpected.head)
+				&& equal(table.rows.map(([project, tag, scope, shipped, date, links]) => [project, tag, scope, shipped, date, links]), activityExpected.rows.map(([project, shipped, date, links]) => [project, 'TH', 'row', shipped, date, links])),
+				`${label}: Recently Shipped is a table with Project, Latest Shipped, Date and Notes column headers, a row per card with a GitHub Source in the cards' order, each led by its project as the row's header`);
+			const stacked = width !== 1440;
+			check((stacked ? equal(table.rule, ['2px', 'solid', theme.rule]) && equal(table.layout.map(([, border]) => border), ['1px', '1px', '0px'])
+				: table.head.every(([, , , ...css]) => equal(css, ['14px', '600', theme.muted, '2px', 'solid', theme.rule])) && equal(table.rows.map(row => row[8]), ['1px', '1px', '0px']))
+				&& table.rows.every(row => equal(row[6], ['700', theme.text]) && row[7].every(value => value === theme.secondary)) && equal(table.font, ['16px', '24px']) && table.linkColors.every(value => value === theme.link),
+				`${label}: ${stacked ? 'the heavy rule over the rows' : 'muted column headers over the heavy rule'}, project names in bold, the other cells in the secondary color, thin rules between rows and none under the last, links in the theme's link color`);
+			const shares = table.head.map(([, , headWidth]) => headWidth / table.width);
+			const cells = table.layout.map(([row, , items]) => [row, items.filter(([, , , height]) => height > 0)]);
+			if (stacked) {
+				// Each row stacks: the project, its latest shipped work, the date and
+				// Build Notes, each the row's full width, one under the other. The
+				// column headers are for screen readers only.
+				check(table.display === 'block' && table.scroll[0] <= table.scroll[1] && table.width <= boxes.section.width + 0.5 && table.headBox[0] <= 1 && table.headBox[1] <= 1 && table.headBox[2] === 'inset(50%)'
+					&& cells.every(([row, items]) => items.every(([left, top, cellWidth], index) => Math.abs(left - row.left) < 0.5 && Math.abs(cellWidth - row.width) < 0.5 && (index === 0 || top >= items[index - 1][1] + items[index - 1][3] - 0.5))),
+					`${label}: Recently Shipped's rows stack, each ${table.width.toFixed(1)} pixels wide: the project, its latest shipped work, the date, then Build Notes, one under the other; the column headers are for screen readers only, and the table does not scroll sideways`);
+			} else {
+				check(table.display === 'table' && table.scroll[0] <= table.scroll[1] && shares.every((share, index) => Math.abs(share - [0.3, 0.48, 0.1, 0.12][index]) < 0.02)
+					&& cells.every(([, items]) => items.length === 4 && items.every(([left, top], index) => index === 0 || (Math.abs(top - items[0][1]) < 0.5 && left >= items[index - 1][0] + items[index - 1][2] - 0.5))),
+					`${label}: the table is ${table.width.toFixed(1)} pixels wide, four columns side by side, ${shares.map(share => (share * 100).toFixed(1)).join(', ')} percent of it`);
+			}
+			// Screen readers get the same table at every width.
+			const tableTree = await page.locator('.proof-build-activity-table table').ariaSnapshot();
+			activityTableTree ??= tableTree;
+			check(equal(activityTableRoles(tableTree), activityTableExpected) && tableTree === activityTableTree,
+				`${label}: screen readers get Recently Shipped as a table, the same at every width: a row of four column headers, then a row per project, its row header and three cells`);
+			check(equal(state.updated, [...activityExpected.updated, '14px', theme.muted, theme.link]), `${label}: Updated December 18, 2026, then Full History on GitHub, linking the profile, in the theme's link color`);
+			if (output && javaScriptEnabled) {
+				// Recently Shipped alone: its heading to the table's last row.
+				const shipped = await page.evaluate(() => {
+					const top = document.querySelector('.proof-build-activity-subheading').getBoundingClientRect(), bottom = document.querySelector('.proof-build-activity-table').getBoundingClientRect(), section = document.querySelector('.proof-build-activity').getBoundingClientRect();
+					return { x: section.left, y: top.top + scrollY - 8, width: section.width, height: bottom.bottom - top.top + 16 };
+				});
+				for (const [file, shot] of [
+					[`projects-build-activity-${width}.png`, () => page.locator('.proof-build-activity').screenshot({ path: path.join(output, `projects-build-activity-${width}.png`) })],
+					[`projects-build-activity-table-${width}.png`, () => page.screenshot({ path: path.join(output, `projects-build-activity-table-${width}.png`), fullPage: true, clip: shipped })],
+					[`projects-build-activity-page-${width}.png`, () => page.screenshot({ path: path.join(output, `projects-build-activity-page-${width}.png`), fullPage: true, scale: 'css' })],
+				]) {
+					await shot();
+					activityCaptures.push(file);
+				}
+			}
+			const lastLink = page.getByRole('link', { name: 'Source: Fixture WordPress Plugin', exact: true });
+			if (javaScriptEnabled) {
+				const readout = () => page.locator('.proof-build-activity-readout').textContent();
+				const hovered = activityDays[40];
+				await page.locator('.proof-build-activity-day').nth(40).hover();
+				check(await readout() === hovered.text, `${label}: pointing at ${hovered.date} shows "${hovered.text}" under the graph`);
+				await page.mouse.move(0, 0);
+				check(await readout() === activityPrompt, `${label}: the pointer gone, the readout asks again`);
+				await lastLink.focus();
+				await page.keyboard.press('Tab');
+				let at = await page.evaluate(activityFocus);
+				check(at?.date === '2026-12-18' && at.ring && at.inView && equal(at.tabbable, ['2026-12-18']) && at.readout === activityText('2026-12-18') && at.readoutInView,
+					`${label}: Tab from the last project card's links reaches the newest day, December 18, with its focus ring, its date and count in the readout, in view`);
+				for (const [key, date] of [['ArrowLeft', '2026-12-11'], ['ArrowUp', '2026-12-10'], ['ArrowDown', '2026-12-11'], ['ArrowRight', '2026-12-18'], ['ArrowRight', '2026-12-18'], ['ArrowDown', '2026-12-18'],
+					['Home', '2026-08-02'], ['ArrowUp', '2026-08-02'], ['ArrowLeft', '2026-08-02'], ['ArrowRight', '2026-08-09'], ['End', '2026-12-18']]) {
+					await page.keyboard.press(key);
+					at = await page.evaluate(activityFocus);
+					check(at?.date === date && at.ring && at.inView && equal(at.tabbable, [date]) && at.readout === activityText(date) && at.readoutInView, `${label}: ${key} moves to ${date}, in view in the graph's box, the one day in the tab order, its date and count in the readout, in view`);
+				}
+				if (output) {
+					const file = `projects-build-activity-keyboard-${width}.png`;
+					await page.locator('.proof-build-activity-chart').screenshot({ path: path.join(output, file) });
+					activityCaptures.push(file);
+				}
+				await page.keyboard.press('Tab');
+				const next = await page.evaluate(() => [document.activeElement.matches('.proof-build-activity-table'), document.activeElement.getAttribute('aria-label'), document.querySelector('.proof-build-activity-readout').textContent]);
+				check(equal(next, [false, 'Build Notes: Fixture Web Application', activityPrompt]), `${label}: Tab leaves the graph for the table's Build Notes link, and the readout asks again`);
+				await page.keyboard.press('Shift+Tab');
+				at = await page.evaluate(activityFocus);
+				check(at?.date === '2026-12-18' && at.readout === activityText('2026-12-18'), `${label}: Shift+Tab comes back to the day last chosen`);
+			} else {
+				await lastLink.focus();
+				await page.keyboard.press('Tab');
+				const graphFocus = await page.evaluate(() => document.activeElement.matches('.proof-build-activity-graph:focus-visible'));
+				check(graphFocus && state.graph.tabindex === '0' && state.days.every(day => day.tabindex === null), `${label}: Tab from the last project card's links reaches the graph's box; no day is a tab stop`);
+				if (width !== 1440) {
+					await page.keyboard.press('ArrowRight');
+					// waitForFunction() polls inside the page, which runs no script
+					// here, so the test asks for up to three seconds instead.
+					let scrolled = false;
+					for (let tries = 0; tries < 30 && !scrolled; tries++) {
+						scrolled = await page.evaluate(() => document.querySelector('.proof-build-activity-graph').scrollLeft > 0);
+						if (!scrolled) await page.waitForTimeout(100);
+					}
+					check(scrolled, `${label}: the right arrow key scrolls the graph's box`);
+				}
+				await page.keyboard.press('Tab');
+				check(await page.evaluate(() => document.activeElement.getAttribute('aria-label')) === 'Build Notes: Fixture Web Application', `${label}: Tab leaves the graph's box for the table's Build Notes link`);
+			}
+			check(problems.length === 0, `${label}: no console errors or exceptions${problems.length ? `: ${problems.join('; ')}` : ''}`);
+			check(equal([...hosts], [base.host]), `${label}: every request goes to the disposable site; the browser never asks GitHub`);
+			results.v280[`${width}-${mode}`] = { squares: state.days.length, graph: [...state.graph.scroll, state.graph.scrollLeft], counts: [boxes.counts.left, boxes.counts.top], table: [table.width, ...table.scroll], display: table.display, columns: table.head.map(([name, , headWidth]) => [name, headWidth]), rows: table.layout.map(([row]) => row.height) };
+			await context.close();
+		}
+	}
+	results.v280Screenshots = activityCaptures;
+	for (const [key, state] of Object.entries(results.v280)) {
+		console.log(`2.8.0 BUILD ACTIVITY, ${key}: ${state.squares} squares; the graph's box ${state.graph[0]} pixels of content in ${state.graph[1]}, scrolled ${state.graph[2]}; the counts at ${state.counts.map(value => value.toFixed(1)).join(',')}; the table ${state.table[0].toFixed(1)} pixels wide in ${state.table[2]}, ${state.display === 'table' ? `four columns (${state.columns.map(([name, columnWidth]) => `${name} ${columnWidth.toFixed(1)}`).join(', ')})` : `stacked rows ${state.rows.map(height => height.toFixed(1)).join(', ')} pixels tall`}.`);
 	}
 
 	// Smooth in-page scrolling only when the reader has not asked for reduced motion.

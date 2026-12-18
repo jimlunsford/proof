@@ -13,7 +13,7 @@ Built and maintained by [Jim Lunsford](https://github.com/jimlunsford), it combi
 - **Homepage:** A personal introduction with equal routes into building and writing, three current projects beside the three latest posts, curated destinations, published books, an optional Open to Work section, and follow links.
 - **Long-form publishing:** Article layouts, metadata, author information, supporting sources, and typography for sustained reading.
 - **Books and frameworks:** Homepage book features and dedicated pages for published work and educational material.
-- **Project portfolio:** Curated software projects with an optional status line and links to each live site, its source and its build notes, the same optional Open to Work section as the homepage, and a paginated archive of project writing.
+- **Project portfolio:** Curated software projects with an optional status line and links to each live site, its source and its build notes, an optional Build Activity block with GitHub contributions and what each project last shipped, the same optional Open to Work section as the homepage, and a paginated archive of project writing.
 - **Professional résumé:** Capabilities, selected applications, employment history, and a Proof of Work section that automatically displays the four newest Projects articles.
 - **Editorial archives:** Category introductions, featured stories, and paginated article lists.
 - **Navigation and search:** Responsive menus, keyboard controls, visible focus indicators, and site search.
@@ -50,7 +50,7 @@ Integration tests run in disposable WordPress environments. They do not use the 
 
 Proof is tailored to JimLunsford.com. Its templates and defaults reference the site’s content, URLs, categories, and media. Adapting it to another website requires reviewing those assumptions.
 
-The repository contains theme source, tests, and documentation. The production database, uploaded media, credentials, and WordPress configuration are maintained separately.
+The repository contains theme source, tests, and documentation. The production database, uploaded media, credentials, and WordPress configuration are maintained separately. Build Activity reads its GitHub token from `wp-config.php`; the [theme maintenance guide](https://github.com/jimlunsford/proof/blob/main/docs/THEME-MAINTENANCE.md) names the constant and the token's permissions.
 
 **Theme requirements:** WordPress 6.4 or newer and PHP 7.4 or newer. Compatibility metadata is recorded in `style.css`; changes are documented in the changelog.
 

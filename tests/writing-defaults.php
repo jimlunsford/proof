@@ -1,13 +1,14 @@
 <?php
 /**
- * Offline 2.7.0 regression tests without loading or writing a WordPress site:
- * the defaults 2.7.0 brings in line with JimLunsford.com (The Work's header,
- * the Five Pillars introduction, the Projects page header and the footer
- * note, each in its helper and its Customizer setting; The Work's four Start
- * Here cards; and the homepage Articles and Projects destinations), and AI &
- * Tech first in Browse All Writing. tests/identity-copy.php covers the hero's
- * defaults, tests/project-cards.php Open to Work, and tests/default-wording.php
- * retired wording in every default.
+ * Offline 2.7.0 and 2.8.0 regression tests without loading or writing a
+ * WordPress site: the defaults 2.7.0 brings in line with JimLunsford.com (The
+ * Work's header, the Five Pillars introduction, the Projects page header and
+ * the footer note, each in its helper and its Customizer setting; The Work's
+ * four Start Here cards), the ones 2.8.0 does (the homepage Start Here
+ * destinations and the Bonumark Stream card), and AI & Tech first in Browse
+ * All Writing. tests/identity-copy.php covers the hero's defaults,
+ * tests/project-cards.php Open to Work, and tests/default-wording.php retired
+ * wording in every default.
  *
  * PROOF_COUNT_FAILURES=1 counts failed checks instead of stopping at the
  * first, for running the suite against an earlier release.
@@ -132,6 +133,19 @@ foreach ( array(
 	$GLOBALS['proof_test_mods'] = array();
 }
 check( 108 === strlen( $projects ) && 179 === strlen( $note ), 'The Projects page header is 108 characters and the footer note 179, as decided' );
+// Since 2.8.0 the Projects page's Start Here button links Why I Build This
+// Way, as the site's does since December 18, 2026: the post's address while
+// it is published, and the home page without it. The Customizer's default is
+// the same, written once in each file, and a saved address still wins.
+$start_here = setting( $customizer, 'proof_projects_start_here_url' );
+check( 'https://jimlunsford.com/' === proof_get_projects_start_here_url() && 'https://jimlunsford.com/' === $start_here->default && 'proof_sanitize_url_input' === $start_here->sanitize_callback, 'Projects Start Here: without Why I Build This Way, the home page, in the helper and the Customizer' );
+$GLOBALS['proof_test_posts'] = array( 'why-i-build-this-way' => 2062 );
+check( 'https://jimlunsford.com/why-i-build-this-way/' === proof_get_projects_start_here_url(), 'Projects Start Here: with Why I Build This Way published, its address, as the site saves it' );
+$GLOBALS['proof_test_mods'] = array( 'proof_projects_start_here_url' => 'https://jimlunsford.com/saved-start/' );
+check( 'https://jimlunsford.com/saved-start/' === proof_get_projects_start_here_url(), 'Projects Start Here: a saved address still wins' );
+$GLOBALS['proof_test_mods']  = array();
+$GLOBALS['proof_test_posts'] = array();
+check( 1 === substr_count( $helpers, "function proof_get_projects_start_here_url() {\n\t\$default = proof_get_post_url_by_path( 'why-i-build-this-way' );" ) && 1 === substr_count( $functions, "'proof_projects_start_here_url' => array(\n\t\t\t'label'             => __( 'Projects page Start Here URL', 'proof' ),\n\t\t\t'default'           => proof_get_post_url_by_path( 'why-i-build-this-way' )," ), 'Projects Start Here: its default is Why I Build This Way\'s address in inc/helpers.php and in functions.php' );
 
 // 2. The Work's Start Here cards: the four the site shows, in its order.
 // Card keys are setting identities and keep their order, so `about` holds
@@ -169,18 +183,49 @@ $saved = proof_get_start_here_cards();
 check( 'Saved Title' === $saved['primary']['title'] && '' === $saved['optional_2']['title'] && false === strpos( render_part( 'template-parts/work/start-here.php' ), 'About Jim Lunsford' ), 'Saved values still win: a saved title replaces the default, and a card saved empty prints nothing' );
 $GLOBALS['proof_test_mods'] = array();
 
-// 3. The homepage Start Here destinations: Articles' default description is
-// the Articles category's description, and Projects' the Projects page
-// header. The site hides Articles; Projects shows when it has an address.
+// 3. The homepage Start Here destinations. Since 2.8.0 the defaults are what
+// the site shows since December 18, 2026: Why I Build This Way, Core
+// Frameworks and About Jim Lunsford, in that order, with the site's text.
+// The_work's slot held How I Actually Build Software With AI from December
+// 11 to 18, so that post's title is checked gone from it. Every other slot
+// keeps its title and description but has no default URL, so it stays hidden
+// until a URL is saved: a reset can't bring back a card the site retired.
+// Articles' description is still the Articles category's, and Projects' the
+// Projects page header. The Customizer's defaults are the helper's.
 $destinations = proof_get_identity_destination_defaults();
 $articles     = 'Longform writing on discipline, resilience, recovery, and growth for those committed to building strength, clarity, and lasting change.';
-check( $articles === $destinations['articles']['description'] && 'Articles' === $destinations['articles']['title'], 'Articles destination: the Articles category description' );
-check( $projects === $destinations['projects']['description'] && 'Projects' === $destinations['projects']['title'] && 'https://jimlunsford.com/projects/' === $destinations['projects']['url'], 'Projects destination: the Projects page header' );
-foreach ( array( 'articles' => $articles, 'projects' => $projects ) as $key => $text ) {
-	check( $text === setting( $customizer, 'proof_identity_destination_' . $key . '_description' )->default, 'proof_identity_destination_' . $key . '_description: the Customizer default is the same text' );
+$live_start   = array(
+	'the_work'        => array( 'Why I Build This Way', 'Why I build web apps, browser games, and publishing software, and the reason behind each project.', 'https://jimlunsford.com/why-i-build-this-way/' ),
+	'core_frameworks' => array( 'Core Frameworks', 'The PERIOD Code, How to Rebuild Yourself, The Discipline Loop, and Pure Execution Mode, four systems for values, rebuilding, reinforcement, and execution.', 'https://jimlunsford.com/core-frameworks/' ),
+	'about'           => array( 'About Jim Lunsford', 'The longer version of who I am, what shaped me, and why this work exists.', 'https://jimlunsford.com/about-jim-lunsford-discipline/' ),
+);
+check( array( 'microblog', 'the_work', 'articles', 'projects', 'law_enforcement', 'core_frameworks', 'book', 'about', 'contact', 'recovery_beyond_aa' ) === array_keys( $destinations ), 'Destination keys: the ten slots, in their order' );
+check( $articles === $destinations['articles']['description'] && 'Articles' === $destinations['articles']['title'] && '' === $destinations['articles']['url'], 'Articles destination: the Articles category description, and no default URL' );
+check( $projects === $destinations['projects']['description'] && 'Projects' === $destinations['projects']['title'] && '' === $destinations['projects']['url'], 'Projects destination: the Projects page header, and no default URL' );
+foreach ( $destinations as $key => $destination ) {
+	$expected = isset( $live_start[ $key ] ) ? ( 'the_work' === $key ? 'https://jimlunsford.com/' : $live_start[ $key ][2] ) : '';
+	check( $expected === $destination['url'], $key . ': ' . ( '' === $expected ? 'no default URL, so hidden' : 'its default URL is ' . $expected ) );
+	check( '' !== $destination['title'] && '' !== $destination['description'], $key . ': it keeps a title and a description' );
+	foreach ( array( 'title', 'description', 'url' ) as $field ) {
+		check( $destination[ $field ] === setting( $customizer, 'proof_identity_destination_' . $key . '_' . $field )->default, 'proof_identity_destination_' . $key . '_' . $field . ': the Customizer default is the helper\'s' );
+	}
 }
-$shown = array_column( proof_get_identity_destination_links(), 'description', 'title' );
-check( isset( $shown['Articles'], $shown['Projects'] ) && $articles === $shown['Articles'] && $projects === $shown['Projects'], 'With nothing saved, both destinations show their new descriptions' );
+foreach ( $live_start as $key => list( $title, $description, $url ) ) {
+	check( $title === $destinations[ $key ]['title'] && $description === $destinations[ $key ]['description'], $key . ': ' . $title . ' and the site\'s text' );
+}
+$shown = function() { return array_map( function( $link ) { return array( $link['title'], $link['description'], $link['url'] ); }, proof_get_identity_destination_links() ); };
+$GLOBALS['proof_test_posts'] = array( 'why-i-build-this-way' => 2062 );
+check( array_values( $live_start ) === $shown(), 'With nothing saved and the post published, the homepage shows the site\'s three destinations, in its order, with its text' );
+check( 97 === strlen( $live_start['the_work'][1] ), 'The_work: the site\'s description, 97 characters' );
+$GLOBALS['proof_test_posts'] = array( 'how-i-actually-build-software-with-ai' => 2509 );
+check( 'https://jimlunsford.com/' === proof_get_identity_destination_defaults()['the_work']['url'] && ! in_array( 'How I Actually Build Software With AI', array_column( $shown(), 0 ), true ), 'The_work: How I Actually Build Software With AI, the slot\'s card from December 11 to 18, is no longer its default, even with that post published' );
+$GLOBALS['proof_test_posts'] = array();
+check( array( 'https://jimlunsford.com/', $live_start['core_frameworks'][2], $live_start['about'][2] ) === array_column( $shown(), 2 ), 'Without the post, its card links the home page, as The Work\'s Start Here cards do' );
+$GLOBALS['proof_test_mods'] = array( 'proof_identity_destination_projects_url' => 'https://jimlunsford.com/projects/', 'proof_identity_destination_book_url' => 'https://jimlunsford.com/books/' );
+check( array( 'Why I Build This Way', 'Projects', 'Core Frameworks', 'Books', 'About Jim Lunsford' ) === array_column( $shown(), 0 ) && $projects === $shown()[1][1], 'A saved URL still brings a hidden slot back, in its place, with its description' );
+$GLOBALS['proof_test_mods'] = array( 'proof_identity_destination_the_work_url' => '' );
+check( array( 'Core Frameworks', 'About Jim Lunsford' ) === array_column( $shown(), 0 ), 'A URL saved empty still hides a slot' );
+$GLOBALS['proof_test_mods'] = array();
 
 // 4. Browse All Writing: AI & Tech (slug ai-tech) first, then the rest by
 // published posts, most first, then by name. The live site's categories and
@@ -218,6 +263,28 @@ $browse = render_part( 'template-parts/work/browse-all.php' );
 $GLOBALS['proof_test_terms'] = array();
 preg_match_all( '#<h3 class="proof-item-title"><a class="proof-item-link" href="([^"]*)">([^<]*)</a></h3>\s*<p class="proof-work-browse-count proof-item-meta">([^<]*)</p>#', $browse, $printed, PREG_SET_ORDER );
 check( array( 'https://jimlunsford.com/category/ai-tech/', 'AI &amp; Tech', '12 posts' ) === array_slice( $printed[0], 1 ) && 7 === count( $printed ) && '1 post' === $printed[6][3], 'Browse All Writing prints AI & Tech first, linked to its archive, with its 12 posts' );
+
+// 5. The Bonumark Stream card. Since 2.8.0 its built-in description is the
+// live card's, the one JimLunsford.com's wording standard decided on December
+// 12, 2026, in the helper and so in the Customizer: "publishing platform", not
+// the singular of a retired phrase. The hidden Bonumark card has the same
+// text in place of its old "portable publishing system". A saved value still
+// wins.
+$bonumark_stream = 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.';
+$card_defaults   = proof_get_project_card_defaults();
+check( 'Bonumark Stream' === $card_defaults['bonumark_stream']['title'] && $bonumark_stream === $card_defaults['bonumark_stream']['description'], 'The Bonumark Stream card: the live card\'s description' );
+check( $bonumark_stream === setting( $customizer, 'proof_project_bonumark_stream_description' )->default, 'proof_project_bonumark_stream_description: the Customizer default is the same text' );
+check( 1 === substr_count( $helpers, var_export( $bonumark_stream, true ) ) && false === strpos( $functions, $bonumark_stream ), 'The Bonumark Stream description is written once, in inc/helpers.php' );
+check( 157 === strlen( $bonumark_stream ) && false === stripos( $bonumark_stream, 'publishing system' ), 'It is 157 characters, as the standard counts it, and says "publishing platform"' );
+check( false === $card_defaults['bonumark']['enabled'] && 'Bonumark' === $card_defaults['bonumark']['title'] && $bonumark_stream === $card_defaults['bonumark']['description'] && $bonumark_stream === setting( $customizer, 'proof_project_bonumark_description' )->default, 'The hidden Bonumark card: still hidden and titled Bonumark, its description the same text, in the helper and the Customizer' );
+$no_system = array_filter( $card_defaults, function( $card ) { return false !== stripos( $card['description'], 'publishing system' ) || false !== stripos( $card['description'], 'portable publishing' ); } );
+check( array() === $no_system && false === stripos( $helpers, 'publishing system' ) && false === stripos( $functions, 'publishing system' ), 'No card default, in inc/helpers.php or functions.php, says "publishing system"' );
+$cards_shown = array_column( proof_get_visible_project_cards(), 'description', 'title' );
+check( isset( $cards_shown['Bonumark Stream'] ) && $bonumark_stream === $cards_shown['Bonumark Stream'], 'With nothing saved, Projects shows that description' );
+$GLOBALS['proof_test_mods'] = array( 'proof_project_bonumark_stream_description' => ' Saved description. ' );
+$cards_shown = array_column( proof_get_visible_project_cards(), 'description', 'title' );
+check( 'Saved description.' === $cards_shown['Bonumark Stream'], 'A saved description still wins' );
+$GLOBALS['proof_test_mods'] = array();
 
 if ( $failed ) {
 	foreach ( $failed as $message ) { echo 'FAIL: ' . $message . "\n"; }

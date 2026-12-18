@@ -161,8 +161,10 @@ foreach ( $changes as list( $path, $before, $after ) ) {
 // Every string a template, template part or inc/ file passes to a translation
 // function. Labels follow the rule; sentences and messages (ending in a full
 // stop, question mark or exclamation mark), the search placeholder, the book
-// cover alt text and the singular forms of the counts are not labels.
-$not_labels = array( 'Search articles, notes, standards, and essays', '%s book cover by Jim Lunsford', '%s minute', '%s post' );
+// cover alt text and the singular forms of the counts are not labels. Since
+// 2.8.0 neither is a Build Activity day's count, "No contributions" or "%s
+// contribution".
+$not_labels = array( 'Search articles, notes, standards, and essays', '%s book cover by Jim Lunsford', '%s minute', '%s post', 'No contributions', '%s contribution' );
 $labels     = array();
 foreach ( $runtime as $path => $code ) {
 	if ( 'functions.php' === $path ) { continue; }
@@ -234,5 +236,21 @@ foreach ( $runtime as $path => $code ) {
 	if ( preg_match( "/(?:esc_html_e|esc_html__|__)\(\s*'Archive'/", $code ) ) { $archive_labels[] = $path; }
 }
 check( array() === $archive_labels, 'No runtime file prints an "Archive" label' );
+
+// 2.8.0: Build Activity's heading, column headers, labels and accessible
+// names are among the labels checked above, from the files that print them.
+// Its day counts and messages are counts and sentences. The Customizer's
+// section title and control labels for it follow the rule too.
+foreach ( array(
+	'template-parts/projects/build-activity.php' => array( 'Build Activity', 'Contribution Graph', 'Mon', 'Wed', 'Fri', 'Less', 'More', 'Recently Shipped', 'Project', 'Latest Shipped', 'Date', 'Notes', 'Build Notes', 'Full History on GitHub' ),
+	'inc/build-activity.php'                     => array( 'Project Commits in %s', 'Project Pull Requests Merged in %s', 'Active Days in %s', 'Build Notes' ),
+) as $path => $expected ) {
+	foreach ( $expected as $label ) {
+		check( isset( $labels[ $path . ': ' . $label ] ), $path . ': "' . $label . '" is among the labels checked' );
+	}
+}
+foreach ( array( 'Projects Page: Build Activity', 'GitHub Username', 'Start Date' ) as $label ) {
+	check( 1 === substr_count( $runtime['functions.php'], "__( '" . $label . "', 'proof' )" ) && array() === title_case_problems( $label ), 'functions.php: the Customizer\'s "' . $label . '" follows the title-case rule' );
+}
 
 echo 'PASS: ' . $checks . " title-case label and archive header checks.\n";

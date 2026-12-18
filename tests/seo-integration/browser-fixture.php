@@ -170,6 +170,37 @@ foreach (['project-fixture-3','project-fixture-6'] as $path) {
  $tagged=get_page_by_path($path,OBJECT,'post');
  if (!$tagged || is_wp_error(wp_set_post_terms($tagged->ID,[(int) $fifth_notes['term_id']],'post_tag',true))) { throw new RuntimeException('Could not tag '.$path); }
 }
+// 2.8.0: the proof_fixture_build_activity cookie turns Build Activity on. It
+// defines PROOF_GITHUB_TOKEN, a fixture string and not a secret, and reads
+// the username and start date as saved. The data is saved once, below: what a
+// fetch on December 18, 2026, at 9:30 in the morning in Indianapolis saved
+// from tests/build-activity/answer.json for the four cards' repositories, the
+// private one dropped, from the saved start date. A page load only reads it,
+// and any request to GitHub is answered here with an error, so none leaves
+// the site.
+file_put_contents(WPMU_PLUGIN_DIR.'/proof-disposable-build-activity.php', <<<'PHP'
+<?php
+if (isset($_COOKIE['proof_fixture_build_activity']) && !defined('PROOF_GITHUB_TOKEN')) {
+	define('PROOF_GITHUB_TOKEN', 'proof_fixture_token_not_a_secret');
+}
+foreach (['proof_build_activity_username' => 'proof-fixture', 'proof_build_activity_start_date' => '2026-08-02'] as $mod => $value) {
+	add_filter('theme_mod_'.$mod, function ($saved) use ($value) {
+		return isset($_COOKIE['proof_fixture_build_activity']) ? $value : $saved;
+	});
+}
+add_filter('pre_http_request', function ($answer, $args, $url) {
+	return 'api.github.com' === wp_parse_url($url, PHP_URL_HOST) ? new WP_Error('proof_fixture_offline', 'The browser fixture sends nothing to GitHub.') : $answer;
+}, 10, 3);
+PHP
+);
+$activity_zone = proof_get_build_activity_timezone();
+$activity = proof_build_activity_parse(
+	['headers'=>[], 'response'=>['code'=>200, 'message'=>'OK'], 'body'=>file_get_contents(get_template_directory().'/tests/build-activity/answer.json')],
+	'proof-fixture', new DateTimeImmutable('2026-08-02', $activity_zone), new DateTimeImmutable('2026-12-18 09:30', $activity_zone),
+	['proof-fixture/web-application', 'proof-fixture/browser-game', 'proof-fixture/wordpress-plugin', 'proof-fixture/private-repo'], 'start'
+);
+if (is_wp_error($activity) || ['proof-fixture/web-application', 'proof-fixture/browser-game', 'proof-fixture/wordpress-plugin'] !== array_keys($activity['repos'])) { throw new RuntimeException('Build Activity fixture data required'); }
+update_option('proof_build_activity', $activity, false);
 $article='<!-- wp:paragraph --><p>'.str_repeat('A useful article paragraph about building reliable publishing tools. ',12).'</p><!-- /wp:paragraph --><!-- wp:heading --><h2 class="wp-block-heading">Code and narrow screens</h2><!-- /wp:heading --><!-- wp:code --><pre class="wp-block-code"><code>'.str_repeat('A-long-code-line-with-breaks-available-',12).'</code></pre><!-- /wp:code --><!-- wp:paragraph --><p>'.str_repeat('The next practical lesson remains readable across desktop and mobile layouts. ',15).'</p><!-- /wp:paragraph -->';
 // A displayed URL in prose and a separately scrollable, preformatted example.
 $long_url = 'https://mcp.desktopcommander.app/mcp';
