@@ -1205,22 +1205,23 @@ function proof_seo_fixture_card_order_cleanup() {
 /**
  * 2.5.0: render with another installed theme, so the runner can compare the
  * candidate's pages with the previous release's (Proof 2.4.0 in 2.5.0, 2.5.0
- * in 2.5.1, 2.5.1 in 2.5.2, 2.5.2 in 2.6.0, 2.6.0 since 2.7.0) in the same
- * database. Only the template, stylesheet and theme mods options change; no
- * theme switch hooks run. The release gets the candidate's saved settings
- * and, since 2.7.0, each setting in proof_seo_fixture_2_7_0_defaults() the
- * candidate has not saved, as saved. 'proof' makes the candidate active again
- * and removes the copied mods.
+ * in 2.5.1, 2.5.1 in 2.5.2, 2.5.2 in 2.6.0, 2.6.0 in 2.7.0, 2.7.0 since
+ * 2.8.0) in the same database. Only the template, stylesheet and theme mods
+ * options change; no theme switch hooks run. The release gets the
+ * candidate's saved settings and, since 2.7.0, each setting whose default
+ * the candidate changes and has not saved, as saved (since 2.8.0
+ * proof_seo_fixture_2_8_0_defaults()). 'proof' makes the candidate active
+ * again and removes the copied mods.
  */
 function proof_seo_fixture_use_theme( $slug ) {
-	if ( ! in_array( $slug, array( 'proof', 'proof-2-6-0' ), true ) || ! wp_get_theme( $slug )->exists() ) {
+	if ( ! in_array( $slug, array( 'proof', 'proof-2-7-0' ), true ) || ! wp_get_theme( $slug )->exists() ) {
 		throw new RuntimeException( 'Unknown fixture theme ' . $slug );
 	}
 	if ( 'proof' === $slug ) {
-		delete_option( 'theme_mods_proof-2-6-0' );
+		delete_option( 'theme_mods_proof-2-7-0' );
 	} else {
 		$mods = get_option( 'theme_mods_proof' );
-		update_option( 'theme_mods_' . $slug, ( is_array( $mods ) ? $mods : array() ) + proof_seo_fixture_2_7_0_defaults() );
+		update_option( 'theme_mods_' . $slug, ( is_array( $mods ) ? $mods : array() ) + proof_seo_fixture_2_8_0_defaults() );
 	}
 	update_option( 'template', $slug );
 	update_option( 'stylesheet', $slug );
@@ -1228,36 +1229,284 @@ function proof_seo_fixture_use_theme( $slug ) {
 }
 
 /**
- * 2.7.0: the new default of each setting whose default 2.7.0 changes, as
- * JimLunsford.com shows that copy today. The runner gives them to Proof 2.6.0
- * as saved settings (proof_seo_fixture_use_theme()), so the release prints
- * what the candidate must print with nothing saved. A Start Here card's
- * address is the one its post or page has on this site, as the card's default
- * finds it. Call it while the candidate is the active theme.
+ * 2.8.0: the new default of each setting whose default 2.8.0 changes, as
+ * JimLunsford.com shows that copy since December 18, 2026: the homepage's
+ * Start Here slots, the Projects page's Start Here address and the Bonumark
+ * Stream card's description. The runner gives them to Proof 2.7.0 as saved
+ * settings (proof_seo_fixture_use_theme()), so the release prints what the
+ * candidate must print with nothing saved. A slot the site hides is saved
+ * with an empty URL, as the site saves it. Why I Build This Way's address is
+ * the one its post has on this site, as the candidate's defaults find it.
+ * Call it while the candidate is the active theme.
  */
-function proof_seo_fixture_2_7_0_defaults() {
+function proof_seo_fixture_2_8_0_defaults() {
 	return array(
-		'proof_identity_line'                             => '',
-		'proof_identity_bio'                              => 'I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery. I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.',
-		'proof_the_work_description'                      => 'A guide to my writing: AI and technology now, plus the back catalog on discipline and recovery and the frameworks that came out of it.',
-		'proof_pillars_intro'                             => 'The core ideas in my discipline and recovery writing: Higher Standards, Discipline, Self-Trust, Identity Rebuild, and Recovery Without Dependency. Together, they show people how to rebuild themselves with structure, proof, and long-term strength.',
-		'proof_projects_description'                      => 'The web apps, browser games, and publishing software I build and maintain, plus the build notes behind them.',
-		'proof_editorial_note'                            => 'This site holds my writing on AI and technology, a back catalog on discipline and recovery, and the projects I build. It is personal and educational, not medical or clinical care.',
-		'proof_start_here_primary_title'                  => 'How I Actually Build Software With AI',
-		'proof_start_here_primary_description'            => 'The system behind my AI-assisted development: one chat decides what should happen, another carries out the work, and I decide what happens next.',
-		'proof_start_here_primary_url'                    => proof_get_post_url_by_path( 'how-i-actually-build-software-with-ai' ),
-		'proof_start_here_about_title'                    => 'Core Frameworks',
-		'proof_start_here_about_description'              => 'The main systems behind my work: The PERIOD Code, How to Rebuild Yourself, Pure Execution Mode and The Discipline Loop. Start here to understand how the doctrine fits together.',
-		'proof_start_here_about_url'                      => home_url( '/core-frameworks/' ),
-		'proof_start_here_optional_1_title'               => 'Start Here: Raise Your Standards',
-		'proof_start_here_optional_1_description'         => 'A direct introduction to the core idea behind this work: higher standards, discipline, proof, and rebuilding without dependency.',
-		'proof_start_here_optional_1_url'                 => proof_get_post_url_by_path( 'start-here-raise-your-standards' ),
-		'proof_start_here_optional_2_title'               => 'About Jim Lunsford',
-		'proof_start_here_optional_2_description'         => 'The story behind the work: addiction, trauma, loss, law enforcement, recovery work, family, hard resets, and the standards that shape what I build, write, and share.',
-		'proof_start_here_optional_2_url'                 => home_url( '/about-jim-lunsford-discipline/' ),
-		'proof_identity_destination_articles_description' => 'Longform writing on discipline, resilience, recovery, and growth for those committed to building strength, clarity, and lasting change.',
-		'proof_identity_destination_projects_description' => 'The web apps, browser games, and publishing software I build and maintain, plus the build notes behind them.',
+		'proof_identity_destination_microblog_url'               => '',
+		'proof_identity_destination_the_work_title'              => 'Why I Build This Way',
+		'proof_identity_destination_the_work_description'        => 'Why I build web apps, browser games, and publishing software, and the reason behind each project.',
+		'proof_identity_destination_the_work_url'                => proof_get_post_url_by_path( 'why-i-build-this-way' ),
+		'proof_identity_destination_articles_url'                => '',
+		'proof_identity_destination_projects_url'                => '',
+		'proof_identity_destination_law_enforcement_url'         => '',
+		'proof_identity_destination_core_frameworks_description' => 'The PERIOD Code, How to Rebuild Yourself, The Discipline Loop, and Pure Execution Mode, four systems for values, rebuilding, reinforcement, and execution.',
+		'proof_identity_destination_book_url'                    => '',
+		'proof_identity_destination_about_title'                 => 'About Jim Lunsford',
+		'proof_identity_destination_contact_url'                 => '',
+		'proof_projects_start_here_url'                          => proof_get_post_url_by_path( 'why-i-build-this-way' ),
+		'proof_project_bonumark_stream_description'              => 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.',
 	);
+}
+
+/**
+ * 2.8.0: Build Activity in real WordPress. A must-use plugin defines
+ * PROOF_GITHUB_TOKEN while the option proof_seo_fixture_github says so, and
+ * stands in for GitHub: every request to api.github.com is answered here,
+ * never sent. The token is a fixture string, not a secret, and each request
+ * is recorded without it: only whether the Authorization header held it, and
+ * whether anything else did. The answer is built from the request: for each
+ * span of the contribution calendar asked for, every day in it, with a count
+ * that follows from its date; for each repository asked for, the data
+ * tests/build-activity/answer.json has for it. proof-fixture/private-repo
+ * answers as private, so the theme must drop it. In 'http-502' mode GitHub
+ * answers HTTP 502.
+ *
+ * States, in the runner's order:
+ * - 'install': the plugin, with the token off.
+ * - 'settings': the Customizer's Build Activity section, settings and
+ *   controls; then, as an administrator, the username and a start date 120
+ *   days back saved through it, and a fifth card linking the private
+ *   repository.
+ * - 'token': the token on.
+ * - 'fetch': the cron event's fetch, answered.
+ * - 'order' and 'order-reset': card four at position 1, then without it.
+ * - 'fail': the cron event's fetch, answered with HTTP 502.
+ * - 'no-token': the token off again.
+ * - 'report': nothing changes.
+ * - 'cleanup': everything above removed.
+ *
+ * Each returns what the runner checks: the state's checks, the cron event,
+ * the requests GitHub got, and what is saved.
+ */
+function proof_seo_fixture_build_activity( $state ) {
+	$fixture = get_option( 'proof_seo_fixture' );
+	if ( ! $fixture || ( 'install' === $state ) === ! empty( $fixture['build_activity'] ) ) {
+		throw new RuntimeException( 'Expected the fixture ' . ( 'install' === $state ? 'without' : 'with' ) . ' the Build Activity state.' );
+	}
+	$checks = 0;
+	$check  = function( $condition, $message ) use ( &$checks ) {
+		if ( ! $condition ) { throw new RuntimeException( 'Build Activity: ' . $message ); }
+		$checks++;
+	};
+	$plugin  = WPMU_PLUGIN_DIR . '/proof-fixture-github.php';
+	$github  = function( $changes ) {
+		update_option( 'proof_seo_fixture_github', array_merge( (array) get_option( 'proof_seo_fixture_github', array() ), $changes ), false );
+	};
+	$fifth   = array( 'enabled' => true, 'title' => 'Fixture Private Project', 'description' => 'A synthetic card whose GitHub Source link names a private repository.', 'source_url' => 'https://github.com/proof-fixture/private-repo' );
+	$log     = '';
+	$saved   = get_option( 'proof_build_activity', null );
+	$counted = count( (array) get_option( 'proof_seo_fixture_github_requests', array() ) );
+	$result  = array();
+	if ( 'install' === $state ) {
+		$check( ! file_exists( $plugin ) && ! defined( 'PROOF_GITHUB_TOKEN' ) && false === get_option( 'proof_build_activity' ) && false === get_option( 'proof_build_activity_status' ), 'nothing of Build Activity exists before the fixture' );
+		$check( '' === get_theme_mod( 'proof_build_activity_username', '' ) && '' === get_theme_mod( 'proof_build_activity_start_date', '' ) && ! proof_build_activity_is_enabled(), 'nothing is saved, so the block is off' );
+		wp_mkdir_p( WPMU_PLUGIN_DIR );
+		file_put_contents( $plugin, <<<'PHP'
+<?php
+// Proof 2.8.0's HTTP fixture: PROOF_GITHUB_TOKEN while the fixture turns it
+// on, and a stand-in for GitHub that answers every request to it here.
+$proof_fixture_github = get_option( 'proof_seo_fixture_github' );
+if ( is_array( $proof_fixture_github ) && ! empty( $proof_fixture_github['token'] ) && ! defined( 'PROOF_GITHUB_TOKEN' ) ) {
+	define( 'PROOF_GITHUB_TOKEN', 'proof_fixture_token_not_a_secret' );
+}
+unset( $proof_fixture_github );
+add_filter( 'pre_http_request', function ( $answer, $args, $url ) {
+	if ( 0 !== strpos( (string) wp_parse_url( $url, PHP_URL_HOST ) . '/', 'api.github.com/' ) ) {
+		return $answer;
+	}
+	$token   = defined( 'PROOF_GITHUB_TOKEN' ) ? PROOF_GITHUB_TOKEN : 'proof_fixture_token_not_a_secret';
+	$headers = isset( $args['headers'] ) && is_array( $args['headers'] ) ? $args['headers'] : array();
+	$body    = isset( $args['body'] ) && is_string( $args['body'] ) ? $args['body'] : '';
+	$others  = $headers;
+	unset( $others['Authorization'] );
+	$request = json_decode( $body, true );
+	$records = (array) get_option( 'proof_seo_fixture_github_requests', array() );
+	$records[] = array(
+		'url'                 => $url,
+		'method'              => isset( $args['method'] ) ? $args['method'] : '',
+		'headers'             => array_keys( $headers ),
+		'other_headers'       => $others,
+		'authorization'       => defined( 'PROOF_GITHUB_TOKEN' ) && isset( $headers['Authorization'] ) && 'bearer ' . PROOF_GITHUB_TOKEN === $headers['Authorization'],
+		'token_elsewhere'     => false !== strpos( $url . $body . wp_json_encode( $others ), $token ),
+		'timeout'             => isset( $args['timeout'] ) ? $args['timeout'] : null,
+		'redirection'         => isset( $args['redirection'] ) ? $args['redirection'] : null,
+		'limit_response_size' => isset( $args['limit_response_size'] ) ? $args['limit_response_size'] : null,
+		'query'               => is_array( $request ) && isset( $request['query'] ) ? $request['query'] : null,
+		'variables'           => is_array( $request ) && isset( $request['variables'] ) ? $request['variables'] : null,
+	);
+	update_option( 'proof_seo_fixture_github_requests', $records, false );
+	$fixture = get_option( 'proof_seo_fixture_github' );
+	$mode    = is_array( $fixture ) && isset( $fixture['mode'] ) ? $fixture['mode'] : 'offline';
+	if ( 'http-502' === $mode ) {
+		return array( 'headers' => array(), 'body' => '{"message":"Bad Gateway"}', 'response' => array( 'code' => 502, 'message' => 'Bad Gateway' ), 'cookies' => array(), 'filename' => null );
+	}
+	if ( 'answer' !== $mode || ! is_array( $request ) || ! isset( $request['variables'] ) || ! is_array( $request['variables'] ) ) {
+		return new WP_Error( 'proof_fixture_offline', 'The fixture sends nothing to GitHub.' );
+	}
+	$variables = $request['variables'];
+	$levels    = array( 'NONE', 'FIRST_QUARTILE', 'SECOND_QUARTILE', 'THIRD_QUARTILE', 'THIRD_QUARTILE', 'FOURTH_QUARTILE' );
+	$user      = array( 'login' => 'proof-fixture' );
+	for ( $index = 0; isset( $variables[ 'from' . $index ], $variables[ 'to' . $index ] ); $index++ ) {
+		$weeks = array();
+		$week  = array();
+		$last  = new DateTimeImmutable( substr( $variables[ 'to' . $index ], 0, 10 ) );
+		for ( $day = new DateTimeImmutable( substr( $variables[ 'from' . $index ], 0, 10 ) ); $day <= $last; $day = $day->modify( '+1 day' ) ) {
+			if ( $week && '0' === $day->format( 'w' ) ) {
+				$weeks[] = array( 'contributionDays' => $week );
+				$week    = array();
+			}
+			$count  = max( 0, hexdec( substr( md5( $day->format( 'Y-m-d' ) ), 0, 2 ) ) % 9 - 3 );
+			$week[] = array( 'date' => $day->format( 'Y-m-d' ), 'contributionCount' => $count, 'contributionLevel' => $levels[ $count ] );
+		}
+		if ( $week ) {
+			$weeks[] = array( 'contributionDays' => $week );
+		}
+		$user[ 'c' . $index ] = array( 'contributionCalendar' => array( 'weeks' => $weeks ) );
+	}
+	$answer = json_decode( file_get_contents( WP_CONTENT_DIR . '/themes/proof/tests/build-activity/answer.json' ), true );
+	$repos  = array();
+	foreach ( $answer['data'] as $key => $value ) {
+		if ( preg_match( '/^r(\d+)$/', $key, $match ) && is_array( $value ) ) {
+			$repos[ strtolower( $value['nameWithOwner'] ) ] = array( $value, $answer['data'][ 'm' . $match[1] ] );
+		}
+	}
+	$data = array( 'user' => $user );
+	for ( $index = 0; isset( $variables[ 'owner' . $index ], $variables[ 'name' . $index ] ); $index++ ) {
+		$key                  = strtolower( $variables[ 'owner' . $index ] . '/' . $variables[ 'name' . $index ] );
+		$data[ 'r' . $index ] = isset( $repos[ $key ] ) ? $repos[ $key ][0] : null;
+		$data[ 'm' . $index ] = isset( $repos[ $key ] ) ? $repos[ $key ][1] : array( 'issueCount' => 0 );
+	}
+	return array( 'headers' => array( 'content-type' => 'application/json' ), 'body' => wp_json_encode( array( 'data' => $data ) ), 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => null );
+}, 10, 3 );
+PHP
+		);
+		update_option( 'proof_seo_fixture_github', array( 'token' => false, 'mode' => 'offline' ), false );
+		update_option( 'proof_seo_fixture_github_requests', array(), false );
+		$fixture['build_activity'] = array( 'mods' => array() );
+		update_option( 'proof_seo_fixture', $fixture );
+	} elseif ( 'settings' === $state ) {
+		require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+		$customizer = new WP_Customize_Manager();
+		proof_customize_register( $customizer );
+		$section  = $customizer->get_section( 'proof_projects_build_activity' );
+		$controls = array_keys( $customizer->controls() );
+		$check( $section && 'Projects Page: Build Activity' === $section->title && false !== strpos( $section->description, 'PROOF_GITHUB_TOKEN' ) && false !== strpos( $section->description, 'read-only access to public repositories' ), 'the section Projects Page: Build Activity names the constant and the token it holds' );
+		$check( $customizer->get_section( 'proof_projects_cards' )->priority < $section->priority && $section->priority < $customizer->get_section( 'proof_projects_writing' )->priority, 'the section sits between Projects Page: Cards and Projects Page: Writing' );
+		foreach ( array( 'proof_build_activity_username' => array( 'proof_sanitize_github_username_input', 'text', 'GitHub Username' ), 'proof_build_activity_start_date' => array( 'proof_sanitize_date_input', 'date', 'Start Date' ) ) as $id => list( $sanitizer, $type, $label ) ) {
+			$setting = $customizer->get_setting( $id );
+			$control = $customizer->get_control( $id );
+			$check( $setting && '' === $setting->default && $sanitizer === $setting->sanitize_callback && 'theme_mod' === $setting->type, $id . ' is a theme mod, empty by default, sanitized by ' . $sanitizer );
+			$check( $control && 'proof_projects_build_activity' === $control->section && $type === $control->type && $label === $control->label, $id . ' has a ' . $type . ' control labeled ' . $label );
+		}
+		$check( array( 'proof_build_activity_username', 'proof_build_activity_start_date' ) === array_values( array_filter( $controls, function( $id ) { return 0 === strpos( $id, 'proof_build_activity_' ); } ) ), 'the username control, then the start date control' );
+		$username = $customizer->get_setting( 'proof_build_activity_username' );
+		$start    = $customizer->get_setting( 'proof_build_activity_start_date' );
+		$check( 'proof-fixture' === $username->sanitize( ' proof-fixture ' ) && '' === $username->sanitize( 'two words' ) && '' === $username->sanitize( '-proof' ) && '' === $username->sanitize( '<b>proof</b>' ), 'the username saves a GitHub username, or an empty string' );
+		$check( '2026-08-02' === $start->sanitize( '2026-08-02' ) && '' === $start->sanitize( '2026-02-30' ) && '' === $start->sanitize( 'August 2, 2026' ), 'the start date saves a real YYYY-MM-DD date, or an empty string' );
+		$user   = get_current_user_id();
+		$admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ids' ) );
+		$check( ! empty( $admins ), 'the disposable site has an administrator' );
+		wp_set_current_user( (int) $admins[0] );
+		$day = ( new DateTimeImmutable( 'now', proof_get_build_activity_timezone() ) )->modify( '-120 days' )->format( 'Y-m-d' );
+		foreach ( array( 'proof_build_activity_username' => ' proof-fixture ', 'proof_build_activity_start_date' => $day ) as $id => $value ) {
+			$customizer->set_post_value( $id, $value );
+			$customizer->get_setting( $id )->save();
+		}
+		wp_set_current_user( $user );
+		$check( 'proof-fixture' === get_theme_mod( 'proof_build_activity_username' ) && $day === get_theme_mod( 'proof_build_activity_start_date' ), 'the username and start date saved through the Customizer' );
+		foreach ( $fifth as $field => $value ) {
+			set_theme_mod( 'proof_project_fifth_' . $field, $value );
+		}
+		$fixture['build_activity']['mods'] = array_merge( array( 'proof_build_activity_username', 'proof_build_activity_start_date' ), array_map( function( $field ) { return 'proof_project_fifth_' . $field; }, array_keys( $fifth ) ) );
+		update_option( 'proof_seo_fixture', $fixture );
+		$check( array( 'bonumark_stream' => 'proof-fixture/web-application', 'carceris' => 'proof-fixture/browser-game', 'capsarium' => 'proof-fixture/wordpress-plugin', 'fifth' => 'proof-fixture/private-repo' ) === array_map( function( $project ) { return $project['repo']; }, proof_get_build_activity_projects() ), 'the cards with a GitHub Source link, in the cards\' order: the card without one is left out' );
+		$check( ! proof_build_activity_is_enabled() && false === proof_build_activity_fetch(), 'a username but no token: off, and a fetch asks GitHub nothing' );
+		$result['start'] = $day;
+	} elseif ( 'token' === $state || 'no-token' === $state ) {
+		$github( array( 'token' => 'token' === $state ) );
+	} elseif ( 'fetch' === $state || 'fail' === $state ) {
+		$check( defined( 'PROOF_GITHUB_TOKEN' ) && proof_build_activity_is_enabled(), 'a username and the token: on' );
+		$github( array( 'mode' => 'fetch' === $state ? 'answer' : 'http-502' ) );
+		$log = tempnam( get_temp_dir(), 'proof-build-activity-log-' );
+		ini_set( 'error_log', $log );
+		// As WordPress cron runs it: the event's hook, with no arguments.
+		do_action( 'proof_build_activity_fetch' );
+		ini_restore( 'error_log' );
+		$github( array( 'mode' => 'offline' ) );
+	} elseif ( 'order' === $state || 'order-reset' === $state ) {
+		if ( 'order' === $state ) {
+			set_theme_mod( 'proof_project_capsarium_position', 1 );
+		} else {
+			remove_theme_mod( 'proof_project_capsarium_position' );
+		}
+		$result['shown'] = array_keys( proof_get_build_activity_projects() );
+	} elseif ( 'cleanup' === $state ) {
+		foreach ( $fixture['build_activity']['mods'] as $mod ) {
+			remove_theme_mod( $mod );
+		}
+		remove_theme_mod( 'proof_project_capsarium_position' );
+		foreach ( array( 'proof_build_activity', 'proof_build_activity_status', 'proof_seo_fixture_github', 'proof_seo_fixture_github_requests' ) as $option ) {
+			delete_option( $option );
+		}
+		wp_clear_scheduled_hook( 'proof_build_activity_fetch' );
+		if ( file_exists( $plugin ) ) {
+			unlink( $plugin );
+		}
+		unset( $fixture['build_activity'] );
+		update_option( 'proof_seo_fixture', $fixture );
+		$mods = get_theme_mods();
+		$check( ! file_exists( $plugin ) && false === get_option( 'proof_build_activity' ) && false === get_option( 'proof_build_activity_status' ) && false === wp_next_scheduled( 'proof_build_activity_fetch' ), 'the plugin, the saved data and the cron event removed' );
+		$check( ! array_intersect( array( 'proof_build_activity_username', 'proof_build_activity_start_date', 'proof_project_fifth_enabled', 'proof_project_fifth_title', 'proof_project_fifth_source_url', 'proof_project_capsarium_position' ), array_keys( (array) $mods ) ), 'the settings and the fifth card removed' );
+		return array( 'status' => 'PASS', 'checks' => $checks );
+	} elseif ( 'report' !== $state ) {
+		throw new RuntimeException( 'Unknown Build Activity state.' );
+	}
+	global $wpdb;
+	$records = (array) get_option( 'proof_seo_fixture_github_requests', array() );
+	$after   = get_option( 'proof_build_activity', null );
+	$token   = 'proof_fixture_token_not_a_secret';
+	$like    = function( $text ) use ( $wpdb ) {
+		return $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_value LIKE %s ORDER BY option_name", '%' . $wpdb->esc_like( $text ) . '%' ) );
+	};
+	$saved_json = wp_json_encode( array( $after, get_option( 'proof_build_activity_status', null ) ) );
+	$logged     = array();
+	if ( $log && file_exists( $log ) ) {
+		$logged = array_values( array_filter( explode( "\n", (string) file_get_contents( $log ) ) ) );
+		unlink( $log );
+	}
+	return array_merge( $result, array(
+		'status'    => 'PASS',
+		'checks'    => $checks,
+		'token'     => defined( 'PROOF_GITHUB_TOKEN' ),
+		'enabled'   => proof_build_activity_is_enabled(),
+		'today'     => ( new DateTimeImmutable( 'now', proof_get_build_activity_timezone() ) )->format( 'Y-m-d' ),
+		'schedule'  => wp_get_schedule( 'proof_build_activity_fetch' ),
+		'next'      => wp_next_scheduled( 'proof_build_activity_fetch' ),
+		'time'      => time(),
+		'requests'  => array_slice( $records, $counted ),
+		'requested' => count( $records ),
+		'changed'   => $saved !== $after,
+		'saved'     => $after,
+		'saved_was' => $saved,
+		'outcome'   => get_option( 'proof_build_activity_status', null ),
+		'autoload'  => $wpdb->get_results( "SELECT option_name, autoload FROM {$wpdb->options} WHERE option_name IN ( 'proof_build_activity', 'proof_build_activity_status' ) ORDER BY option_name", ARRAY_A ),
+		'log'       => $logged,
+		// The token is in no option, and the private repository's name and
+		// titles are in nothing Build Activity saves; its titles, only in
+		// GitHub's answer, are in no option at all.
+		'token_options'   => $like( $token ),
+		'private_options' => array_merge( $like( 'Private fixture title' ), $like( 'Private fixture release' ) ),
+		'private_saved'   => false !== stripos( $saved_json, 'private' ),
+	) );
 }
 
 /**

@@ -17,21 +17,22 @@ const temp = mkdtempSync(join(tmpdir(), 'proof-seo-'));
 const evidence = process.env.PROOF_TEST_RESULTS ? resolve(process.env.PROOF_TEST_RESULTS) : join(temp, 'results');
 mkdirSync(evidence, { recursive: true });
 const historicalCommit = 'ba684c6cd37d30c2292a88916f48c3ca519f19fe';
-// 2.7.0: Proof 2.6.0, the live release. With no new setting saved, the
-// candidate must render every page it is compared on exactly as Proof 2.6.0
+// 2.8.0: Proof 2.7.0, the live release. With no new setting saved, the
+// candidate must render every page it is compared on exactly as Proof 2.7.0
 // does with the copy JimLunsford.com shows saved for each setting whose
-// default 2.7.0 changes (fixtures.php saves it for the release only, where
-// the candidate has saved nothing), but for Open to Work, which 2.7.0 prints
-// only with a saved heading, and AI & Tech, which 2.7.0 lists first in Browse
-// All Writing (see reword() below). Before 2.7.0 the release was 2.5.2
-// (634b072), reworded to 2.6.0's copy; before 2.6.0 it was 2.5.1 (12cdf14),
-// less the category labels on its tag archives' cards; before 2.5.2 it was
-// 2.5.0 (708b1c4), relabeled to 2.5.1's labels; and before 2.5.1 it was 2.4.0
-// (5fb7cb5).
-const releasedCommit = '6b4f2a3ddf55daaaa51a5e2150a846a31bcec82a';
-const releasedTheme = 'proof-2-6-0';
-const releasedVersion = '2.6.0';
-const candidateVersion = '2.7.0';
+// default 2.8.0 changes (fixtures.php saves it for the release only, where
+// the candidate has saved nothing). With Build Activity on, Projects page one
+// may add only the Build Activity section and its script (see
+// withoutBuildActivity() below). Before 2.8.0 the release was 2.6.0 (6b4f2a3),
+// less its default Open to Work section and with AI & Tech first in Browse
+// All Writing; before 2.7.0 it was 2.5.2 (634b072), reworded to 2.6.0's copy;
+// before 2.6.0 it was 2.5.1 (12cdf14), less the category labels on its tag
+// archives' cards; before 2.5.2 it was 2.5.0 (708b1c4), relabeled to 2.5.1's
+// labels; and before 2.5.1 it was 2.4.0 (5fb7cb5).
+const releasedCommit = '1282ca959f837e1778e496905e375aa1c667c776';
+const releasedTheme = 'proof-2-7-0';
+const releasedVersion = '2.7.0';
+const candidateVersion = '2.8.0';
 // The category label template-parts/archive/post-feed.php prints first in a
 // feed card, with the line break and the tab its conditional adds before the
 // blank line above the title, as Proof 2.5.1 prints it on every archive.php
@@ -47,40 +48,17 @@ function unlabel(html, removed) {
   if (!isTagArchive(html)) return html;
   return html.replace(feedLabel, (match, name) => { removed?.push(name); return ''; });
 }
-// 2.7.0: with nothing saved, Proof 2.6.0 prints Open to Work with its
-// default copy on the homepage and on Projects page one, and 2.7.0, which
-// ships no copy, prints nothing. The section is what
-// template-parts/site/open-to-work.php prints, from its first tag to the line
-// break after its last. It is taken out only when its heading and paragraphs,
-// as printed, hash to Proof 2.6.0's default copy, which this repository no
-// longer holds; saved copy stays.
-const openToWorkDefault260 = '329eb8be42541e574b6be62726961389911982f4ab305c6f09572d49dc75abe1';
-const openToWorkSection = /<section class="(?:proof-identity-section proof-identity-opportunities|proof-project-open-to-work proof-block)" aria-labelledby="([\w-]+)">\n\t<div class="[\w-]+">\n\t\t<h2 id="\1">([^<]*)<\/h2>\n((?:\t\t<p>[^<]*<\/p>\n)*)\t<\/div>\n\t<div class="proof-identity-actions">\n\t\t<a class="proof-button proof-button-primary" href="[^"]*\/resume\/">View Résumé<\/a>\n\t\t<a href="[^"]*\/work-with-jim\/">Work With Jim<\/a>\n\t\t<a href="[^"]*\/contact-jim-lunsford\/">Contact<\/a>\n\t<\/div>\n<\/section>\n/g;
-const copyHash = (heading, paragraphs) => createHash('sha256').update([heading, ...[...paragraphs.matchAll(/\t\t<p>([^<]*)<\/p>\n/g)].map(([, text]) => text)].join('\n')).digest('hex');
-// 2.7.0: Browse All Writing lists AI & Tech (slug ai-tech) first, then the
-// rest as before. Each card is printed as the loop in
-// template-parts/work/browse-all.php prints it, one after another.
-const browseSection = /<section class="proof-work-browse proof-block">[\s\S]*?<\/section>/;
-const browseCard = /\t\t\t\t\t<article class="proof-route-card proof-work-browse-card proof-item proof-item--card proof-item--destination">\n\t\t\t\t<h3 class="proof-item-title"><a class="proof-item-link" href="([^"]*)">[\s\S]*?<\/article>\n/g;
-// Proof 2.6.0's page as 2.7.0 prints it: without the default Open to Work
-// section, and with AI & Tech, if listed, first in Browse All Writing. Each
-// change made is added to applied, once for each place it is made. A page
-// that already prints 2.7.0's sections is left as it is.
-function reword(html, applied) {
-  const out = html.replace(openToWorkSection, (section, id, heading, paragraphs) => {
-    if (copyHash(heading, paragraphs) !== openToWorkDefault260) return section;
-    applied?.push('Open to Work');
-    return '';
-  });
-  return out.replace(browseSection, section => {
-    const cards = [...section.matchAll(browseCard)];
-    const lead = cards.findIndex(([, href]) => href.endsWith('/category/ai-tech/'));
-    if (lead <= 0) return section;
-    const from = cards[0].index, to = cards.at(-1).index + cards.at(-1)[0].length;
-    if (cards.map(([card]) => card).join('') !== section.slice(from, to)) return section;
-    applied?.push('AI & Tech first');
-    return section.slice(0, from) + [cards[lead], ...cards.filter((card, index) => index !== lead)].map(([card]) => card).join('') + section.slice(to);
-  });
+// 2.8.0: Build Activity, as template-parts/projects/build-activity.php prints
+// it, from its first tag to the line break after its last, and the script it
+// enqueues, as WordPress prints it in the footer, with its line break. Proof
+// 2.7.0 has neither. Each part cut from a candidate page is added to cut, so
+// with the block off a page is left as it is.
+const buildActivitySection = /<section class="proof-build-activity proof-block" aria-labelledby="proof-build-activity-heading">\n[\s\S]*?\n<\/section>\n/g;
+// WordPress has printed a script's id before its src and after it, so either order.
+const buildActivityScript = /<script (?:id="proof-build-activity-js" src="[^"]*\/themes\/proof\/assets\/js\/build-activity\.js\?ver=[^"]*"|src="[^"]*\/themes\/proof\/assets\/js\/build-activity\.js\?ver=[^"]*" id="proof-build-activity-js")><\/script>\n/g;
+function withoutBuildActivity(html, cut) {
+  return html.replace(buildActivitySection, () => { cut?.push('Build Activity'); return ''; })
+    .replace(buildActivityScript, () => { cut?.push('Build Activity script'); return ''; });
 }
 // Both stacks are byte-for-byte pinned; 'current' matches live WordPress/TSF
 // versions as checked on November 16, 2026. 'legacy' preserves prior evidence.
@@ -246,7 +224,7 @@ try {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, `Pinned plugin checksum ${name}`);
     writeFileSync(join(temp, name), bytes);
   }
-  // 2.5.0: the previous release from its commit (since 2.6.0 Proof 2.5.2), in
+  // 2.5.0: the previous release from its commit (since 2.8.0 Proof 2.7.0), in
   // a temporary checkout installed beside the candidate, never a change to
   // the candidate.
   const released = join(temp, releasedTheme);
@@ -271,63 +249,58 @@ try {
     const savedHtml = label => readFileSync(join(evidence, `${label}.html`), 'utf8');
     // Since 2.5.0 each route rendered by the candidate, then by the previous
     // release from the same database, must be the same bytes, but for what the
-    // candidate changes on purpose. Since 2.7.0 the release is Proof 2.6.0,
-    // with the live site's copy saved for each default 2.7.0 changes, and its
-    // pages lose the default Open to Work section and list AI & Tech first
-    // (see reword() above). Only Proof 2.6.0's theme folder and version, in
-    // its asset URLs and body class, are read as the candidate's. Two things
-    // that differ on their own are set aside in both: The SEO Framework's
-    // timing comment, new on every request, and the file time after the theme
-    // version in asset URLs (functions.php adds it; Proof 2.6.0's files carry
-    // their commit's time). The candidate's own pages must already print
-    // 2.7.0's sections, and its tag archives no category label: rewording or
-    // unlabeling them changes nothing.
+    // candidate changes on purpose. Since 2.8.0 the release is Proof 2.7.0,
+    // with the live site's copy saved for each default 2.8.0 changes, and only
+    // Build Activity is cut from the candidate's pages (see
+    // withoutBuildActivity() above). Only Proof 2.7.0's theme folder and
+    // version, in its asset URLs and body class, are read as the candidate's.
+    // Two things that differ on their own are set aside in both: The SEO
+    // Framework's timing comment, new on every request, and the file time
+    // after the theme version in asset URLs (functions.php adds it; Proof
+    // 2.7.0's files carry their commit's time). The release's pages must have
+    // no Build Activity to cut, and the candidate's tag archives no category
+    // label: unlabeling them changes nothing.
     const untimed = html => html.replace(/(<!-- \/ The SEO Framework by [^|]*\| )[0-9.]+ms meta \| [0-9.]+ms boot -->/g, '$1…ms meta | …ms boot -->')
       .replace(/(\/themes\/proof\/[^"'\s]*?ver=[0-9.]+)-[0-9]+(?=["'&\s])/g, '$1-…');
     const releaseVersion = new RegExp(`(\\/themes\\/proof\\/[^"'\\s]*?ver=)${releasedVersion.replaceAll('.', '\\.')}\\b`, 'g');
-    const asCandidate = (html, applied) => reword(untimed(html.replaceAll(`/themes/${releasedTheme}/`, '/themes/proof/').replaceAll(`wp-theme-${releasedTheme}`, 'wp-theme-proof')
-      .replace(releaseVersion, (match, url) => `${url}${candidateVersion}`)), applied);
-    // Every change made to the release's pages, by state and page.
-    const reworded = {};
+    const asCandidate = html => untimed(html.replaceAll(`/themes/${releasedTheme}/`, '/themes/proof/').replaceAll(`wp-theme-${releasedTheme}`, 'wp-theme-proof')
+      .replace(releaseVersion, (match, url) => `${url}${candidateVersion}`));
+    // Everything cut from the candidate's pages, by state and page.
+    const changed = {};
     const matchesRelease = async (state, routes) => {
-      const applied = {};
+      const cut = {};
       for (const [route, label, status = 200] of routes) same((await request(server, route, `${label}-${state}`)).status, status, `${state}, candidate: ${route} HTTP ${status}`);
-      same(await fixture(server, 'proof_seo_fixture_use_theme', [`'${releasedTheme}'`]), { stylesheet: releasedTheme, version: releasedVersion }, `${state}: Proof ${releasedVersion} active, with the same settings and the live site's copy for 2.7.0's new defaults`);
+      same(await fixture(server, 'proof_seo_fixture_use_theme', [`'${releasedTheme}'`]), { stylesheet: releasedTheme, version: releasedVersion }, `${state}: Proof ${releasedVersion} active, with the same settings and the live site's copy for 2.8.0's new defaults`);
       for (const [route, label, status = 200] of routes) same((await request(server, route, `${label}-${state}-${releasedVersion}`)).status, status, `${state}, Proof ${releasedVersion}: ${route} HTTP ${status}`);
       same(await fixture(server, 'proof_seo_fixture_use_theme', [`'proof'`]), { stylesheet: 'proof', version: candidateVersion }, `${state}: the candidate active again`);
       for (const [route, label] of routes) {
-        applied[label] = [];
-        const candidate = untimed(savedHtml(`${label}-${state}`)), release = savedHtml(`${label}-${state}-${releasedVersion}`), expected = asCandidate(release, applied[label]);
+        cut[label] = [];
+        const page = untimed(savedHtml(`${label}-${state}`)), candidate = withoutBuildActivity(page, cut[label]), release = savedHtml(`${label}-${state}-${releasedVersion}`), expected = asCandidate(release);
         let at = 0;
         while (at < candidate.length && candidate[at] === expected[at]) at++;
-        check(release.includes(`/themes/${releasedTheme}/`) && !candidate.includes(releasedTheme), `${state}: ${route} came from each theme in turn`);
-        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times, the default Open to Work section and AI & Tech's place${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
-        check(isTagArchive(candidate) === isTagArchive(release), `${state}: ${route} is ${isTagArchive(release) ? '' : 'not '}a tag archive with either theme`);
-        check(unlabel(candidate) === candidate && (!isTagArchive(candidate) || feedLabels(candidate).length === 0), `${state}: ${route} prints no category label on a tag archive's cards`);
-        check(reword(candidate) === candidate, `${state}: ${route} prints no default Open to Work section, and AI & Tech, if listed, first`);
+        check(release.includes(`/themes/${releasedTheme}/`) && !page.includes(releasedTheme), `${state}: ${route} came from each theme in turn`);
+        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times and Build Activity${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
+        check(withoutBuildActivity(release) === release, `${state}: ${route}: Proof ${releasedVersion} prints no Build Activity`);
+        check(isTagArchive(page) === isTagArchive(release), `${state}: ${route} is ${isTagArchive(release) ? '' : 'not '}a tag archive with either theme`);
+        check(unlabel(page) === page && (!isTagArchive(page) || feedLabels(page).length === 0), `${state}: ${route} prints no category label on a tag archive's cards`);
       }
-      Object.entries(applied).filter(([, names]) => names.length).forEach(([label, names]) => { reworded[`${state}: ${label}`] = names; });
-      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for 2.7.0's changes: ${Object.entries(applied).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
-      return applied;
+      Object.entries(cut).filter(([, names]) => names.length).forEach(([label, names]) => { changed[`${state}: ${label}`] = names; });
+      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for 2.8.0's changes: ${Object.entries(cut).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
+      return cut;
     };
     const nothingApplied = routes => Object.fromEntries(routes.map(([, label]) => [label, []]));
     const site = route => new URL(route, server.serverUrl).href;
-    // 2.7.0: what changes on the homepage and on Projects page one with no
-    // setting saved: the default Open to Work section goes. Every other page
-    // compared is Proof 2.6.0's with the live site's copy, byte for byte.
-    const homeChanges = ['Open to Work'];
-    const projectsChanges = ['Open to Work'];
     // 2.5.1: before any card is saved the homepage shows the default hero
     // button, Visit the Microblog, and The Work its default problem routes.
     // 2.5.2: none of these pages is a tag archive, and the Notes category
     // archive's cards have no label, as a category archive's never have.
     // 2.6.0: the homepage, Projects and the post took 2.6.0's copy, and the
-    // homepage its YouTube link. 2.7.0: the homepage and Projects lose the
-    // default Open to Work section; The Work, the post and the Notes archive
-    // are Proof 2.6.0's with the live site's copy, byte for byte.
+    // homepage its YouTube link. 2.7.0: the homepage and Projects lost the
+    // default Open to Work section. Since 2.8.0 every page is Proof 2.7.0's
+    // with the live site's copy, byte for byte.
     const seededRoutes = [['/', 'home-release'], ['/projects/', 'projects-release'], ['/the-work/', 'the-work-release'], ['/unrelated-note/', 'article-release'], ['/category/notes/', 'notes-category-release']];
-    same(await matchesRelease('seeded', seededRoutes), { ...nothingApplied(seededRoutes), 'home-release': homeChanges, 'projects-release': projectsChanges },
-      'seeded: the homepage and Projects lose the default Open to Work section, and nothing else differs from Proof 2.6.0 with the live site\'s copy');
+    same(await matchesRelease('seeded', seededRoutes), nothingApplied(seededRoutes),
+      'seeded: nothing differs from Proof 2.7.0 with the live site\'s copy');
     // 2.7.0: that copy is the candidate's, with nothing saved: the hero's one
     // paragraph and no identity line, The Work's four Start Here cards in the
     // live order, and the footer's note on every page.
@@ -339,6 +312,26 @@ try {
       'seeded: The Work\'s Start Here cards, in the live order; a post this site lacks links the homepage');
     check(seededRoutes.every(([, label]) => savedHtml(`${label}-seeded`).includes('<p class="proof-footer-note">This site holds my writing on AI and technology, a back catalog on discipline and recovery, and the projects I build. It is personal and educational, not medical or clinical care.</p>')),
       'seeded: every page\'s footer note is the live site\'s');
+    // 2.8.0: with nothing saved, the homepage's Start Here is the live site's
+    // three since December 18, 2026, with their live text: Why I Build This
+    // Way, which links the home page on a site without that post, Core
+    // Frameworks and About Jim Lunsford. Every other slot has no default
+    // address, so it stays hidden. Projects' Start Here button links the same
+    // post, so the home page here, and its Bonumark Stream card has the live
+    // card's description.
+    const destinations = html => [...(html.match(/<section class="proof-identity-section proof-identity-destinations"[\s\S]*?<\/section>/)?.[0] ?? '')
+      .matchAll(/<h3 class="proof-identity-destination-title proof-item-title"><a class="proof-identity-destination-link proof-item-link" href="([^"]*)">([^<]*)<\/a><\/h3>\s*(?:<p class="proof-identity-destination-description proof-item-description">([^<]*)<\/p>)?/g)]
+      .map(([, href, title, description]) => [title, href, description ?? '']);
+    same(destinations(seededHome), [
+      ['Why I Build This Way', site('/'), 'Why I build web apps, browser games, and publishing software, and the reason behind each project.'],
+      ['Core Frameworks', site('/core-frameworks/'), 'The PERIOD Code, How to Rebuild Yourself, The Discipline Loop, and Pure Execution Mode, four systems for values, rebuilding, reinforcement, and execution.'],
+      ['About Jim Lunsford', site('/about-jim-lunsford-discipline/'), 'The longer version of who I am, what shaped me, and why this work exists.'],
+    ], 'seeded: the homepage\'s Start Here is the live site\'s three, in order, and no other slot shows');
+    same(savedHtml('projects-release-seeded').match(/<header class="proof-projects-header proof-archive-header proof-block">[\s\S]*?<p class="proof-link-row">\s*<a href="([^"]*)">Start Here<\/a>/)?.[1], site('/'),
+      'seeded: Projects\' Start Here button links Why I Build This Way, so the home page on a site without that post');
+    const seededCards = [...savedHtml('projects-release-seeded').matchAll(/<article class="proof-project-card proof-item proof-item--card proof-item--links">\s*<h3 class="proof-item-title">([^<]*)<\/h3>\s*<div class="proof-project-card-description proof-item-description">\s*<p>([^<]*)<\/p>/g)].map(([, title, description]) => [title, description]);
+    same(seededCards.find(([title]) => title === 'Bonumark Stream'), ['Bonumark Stream', 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.'],
+      'seeded: the Bonumark Stream card\'s default description is the live card\'s');
     check(feedCards(savedHtml('notes-category-release-seeded')).length > 0 && feedLabels(savedHtml('notes-category-release-seeded')).length === 0 && !savedHtml('notes-category-release-seeded').includes('proof-item-label'), 'seeded: the Notes category archive lists its posts without a category label, as before');
     // The Work's Recent Published Work list (newest non-Projects posts) is not paginated.
     for (const [route, label] of [['/the-work/', 'the-work'], ['/work-template-fixture/', 'work-template']]) {
@@ -580,15 +573,15 @@ try {
     // they were Proof 2.5.1's, and the tag archives' cards lost their category
     // labels. In 2.6.0 they were Proof 2.5.2's: the homepage and Projects took
     // 2.6.0's copy and the homepage its YouTube link, and the résumé its copy
-    // and Free Country. Since 2.7.0 they are Proof 2.6.0's with the live site's
-    // copy: the homepage and Projects lose the default Open to Work section,
-    // and the résumé and the tag archives are unchanged. The empty notes tag
-    // has no cards.
+    // and Free Country. In 2.7.0 they were Proof 2.6.0's with the live site's
+    // copy, less the default Open to Work section on the homepage and
+    // Projects. Since 2.8.0 they are Proof 2.7.0's with the live site's copy,
+    // byte for byte. The empty notes tag has no cards.
     const notesArchive = new URL(notes.tags['proof-build-notes']).pathname;
     same(await matchesRelease('four-cards', [['/', 'home-release'], ['/projects/', 'projects-release'], [notesArchive, 'build-notes-release'],
       [new URL(notes.tags['proof-empty-notes']).pathname, 'build-notes-empty-release'], [new URL(notes.tags['proof-ordinary-tag']).pathname, 'ordinary-tag-release'], ['/resume/', 'resume-release']]),
-    { 'home-release': homeChanges, 'projects-release': projectsChanges, 'build-notes-release': [], 'build-notes-empty-release': [], 'ordinary-tag-release': [], 'resume-release': [] },
-    'four-cards: the homepage and Projects lose the default Open to Work section, and the résumé and the tag archives are Proof 2.6.0\'s');
+    { 'home-release': [], 'projects-release': [], 'build-notes-release': [], 'build-notes-empty-release': [], 'ordinary-tag-release': [], 'resume-release': [] },
+    'four-cards: the homepage, Projects, the résumé and the tag archives are Proof 2.7.0\'s');
     for (const [label, ids] of [['build-notes-release-four-cards', notes.archive['proof-build-notes']], ['ordinary-tag-release-four-cards', notes.archive['proof-ordinary-tag']]]) {
       same(archiveItems(label), ids.map(id => [id, ['proof-item', 'proof-item--card', 'proof-item--destination']]), `${label}: its posts, newest first, in the shared single-destination card`);
       check(feedLabels(savedHtml(label)).length === 0 && !savedHtml(label).includes('proof-item-label'), `${label}: no card has a category label`);
@@ -603,6 +596,137 @@ try {
     check(archiveHeader('build-notes-release-four-cards').includes('<h1 class="proof-page-title">Build Notes: Fixture Web Application</h1>') && archiveLinks('build-notes-release-four-cards').length === 1 && archiveLinks('build-notes-release-four-cards')[0][0] === 'All Projects', 'Build Notes archive: titled Build Notes: Fixture Web Application, with All Projects');
     check(savedHtml('build-notes-release-four-cards').includes('<h2 class="screen-reader-text">Archived Posts</h2>'), 'Build Notes archive: the post list keeps its screen-reader heading, Archived Posts');
 
+    // 2.8.0: Build Activity in real WordPress, with the four cards, their
+    // statuses and Build Notes above, and a fifth card whose GitHub Source
+    // link names a private repository. A must-use plugin stands in for GitHub
+    // and defines PROOF_GITHUB_TOKEN only while the fixture says so; no request
+    // leaves the site (see proof_seo_fixture_build_activity()).
+    const activity = state => fixture(server, 'proof_seo_fixture_build_activity', [`'${state}'`]);
+    const activitySection = label => savedHtml(label).match(buildActivitySection) ?? [];
+    const activityScripts = label => savedHtml(label).match(buildActivityScript) ?? [];
+    const activityOff = (label, why) => check(activitySection(label).length === 0 && activityScripts(label).length === 0 && !savedHtml(label).includes('proof-build-activity'), `${label}: ${why}, so no Build Activity section and no script`);
+    // A calendar date in words, as the theme prints it with 'F j, Y', and
+    // with the weekday, with 'l, F j, Y'.
+    const longDate = (date, weekday = false) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...(weekday ? { weekday: 'long' } : {}), month: 'long', day: 'numeric', year: 'numeric' });
+    const dayCount = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000) + 1;
+    const dayAfter = date => new Date(Date.parse(`${date}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+    // The stand-in's count for a day, from its date, and GitHub's level for
+    // it as the theme saves it.
+    const standInCount = date => Math.max(0, parseInt(createHash('md5').update(date).digest('hex').slice(0, 2), 16) % 9 - 3);
+    const standInLevel = count => [0, 1, 2, 3, 3, 4][count];
+    let report = await activity('install');
+    same([report.status, report.checks, report.requests, report.schedule, report.saved], ['PASS', 2, [], false, null], 'Build Activity install: nothing saved, no cron event and no request; the stand-in installed with the token off');
+    report = await activity('settings');
+    same([report.status, report.checks, report.requests, report.schedule], ['PASS', 13, [], false], 'Build Activity settings: the Customizer section, settings and controls, the username and start date saved through it, the cards in order, and off without the token');
+    const start = report.start;
+    check(/^\d{4}-\d{2}-\d{2}$/.test(start) && dayCount(start, report.today) === 121, 'Build Activity settings: the start date is 120 days back');
+    same((await request(server, '/projects/', 'projects-activity-no-token')).status, 200, 'Build Activity, a username without the token: Projects HTTP 200');
+    activityOff('projects-activity-no-token', 'a username without the token');
+    report = await activity('report');
+    same([report.token, report.enabled, report.schedule, report.requests], [false, false, false, []], 'Build Activity, a username without the token: off, so the page load scheduled no fetch and asked GitHub nothing');
+    report = await activity('token');
+    same((await request(server, '/projects/', 'projects-activity-no-data')).status, 200, 'Build Activity, on with no data yet: Projects HTTP 200');
+    activityOff('projects-activity-no-data', 'on, but nothing fetched yet');
+    report = await activity('report');
+    same([report.token, report.enabled, report.schedule, report.requests, report.saved], [true, true, 'twicedaily', [], null], 'Build Activity, on: the page load put the fetch on WordPress cron twice a day, and asked GitHub nothing');
+    check(report.next > report.time - 600 && report.next <= report.time + 60, 'Build Activity, on: the first fetch is due within a minute of the page load');
+    // The fetch, as WordPress cron runs it.
+    const fetched = await activity('fetch');
+    same([fetched.status, fetched.checks, fetched.requests.length, fetched.changed, fetched.log], ['PASS', 1, 1, true, []], 'Build Activity fetch: one request, the data saved, nothing logged');
+    const [asked] = fetched.requests;
+    const repoNames = ['web-application', 'browser-game', 'wordpress-plugin', 'private-repo'];
+    same([asked.url, asked.method, asked.headers, asked.other_headers, asked.authorization, asked.token_elsewhere, asked.timeout, asked.redirection, asked.limit_response_size],
+      ['https://api.github.com/graphql', 'POST', ['Authorization', 'Content-Type', 'Accept', 'User-Agent'], { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'Proof WordPress Theme' }, true, false, 20, 0, 1048576],
+      'Build Activity fetch: one POST to GitHub\'s GraphQL API, the token only in its Authorization header, 20 seconds at most, no redirect, 1 MB at most');
+    const since = asked.variables.since;
+    check(typeof since === 'string' && since.startsWith(`${report.today.slice(0, 7)}-01T00:00:00`), 'Build Activity fetch: the month\'s counts start at midnight on the first of the month');
+    same(Object.keys(asked.variables), ['login', 'from0', 'to0', 'since', ...repoNames.flatMap((name, index) => [`owner${index}`, `name${index}`, `merged${index}`])], 'Build Activity fetch: the variables are the username, one calendar span, the month, and each card\'s repository, nothing else');
+    check(asked.variables.login === 'proof-fixture' && asked.variables.from0.startsWith(`${start}T00:00:00`) && asked.variables.to0.startsWith(fetched.today), 'Build Activity fetch: the calendar from the start date to now');
+    same(repoNames.map((name, index) => [asked.variables[`owner${index}`], asked.variables[`name${index}`], asked.variables[`merged${index}`]]), repoNames.map(name => ['proof-fixture', name, `repo:proof-fixture/${name} is:pr is:merged merged:>=${since}`]),
+      'Build Activity fetch: the repositories the cards link as their Source, in the cards\' order, each with its merged pull request search');
+    check([['user(login: $login)', 1], ['contributionsCollection(', 1], ['repository(owner:', 4], [' isPrivate ', 4], ['search(type: ISSUE', 4]].every(([field, count]) => asked.query.split(field).length - 1 === count) && !['proof-fixture', ...repoNames].some(name => asked.query.includes(name)),
+      'Build Activity fetch: the query asks for the user\'s contribution calendar and the four repositories, whether each is private, and names neither the user nor a repository');
+    const saved = fetched.saved;
+    same([saved.version, saved.login, saved.fetched, saved.start, saved.days.length], [1, 'proof-fixture', fetched.today, start, 121], 'Build Activity fetch: version 1 data for proof-fixture, fetched today, one entry for each of the 121 days');
+    same(saved.days, Array.from({ length: 121 }, (unused, index) => { let date = start; for (let step = 0; step < index; step++) date = dayAfter(date); const count = standInCount(date); return [count, standInLevel(count)]; }),
+      'Build Activity fetch: each day\'s count and GitHub\'s level for it, as GitHub sent them');
+    same(saved.month, { key: fetched.today.slice(0, 7), commits: 34, merged: 7, projects: 2 }, 'Build Activity fetch: this month\'s counts add up the three public repositories only: 23, 0 and 11 commits, 4, 0 and 3 merged pull requests, two with commits');
+    same(saved.repos, {
+      'proof-fixture/web-application': { shipped: { title: 'Fixture Work 69: The Backlog & <Cleanup>', date: '2026-12-17', type: 'pull_request' } },
+      'proof-fixture/browser-game': { shipped: { title: 'Fixture phase 5, prompt 1: the radio net', date: '2026-12-07', type: 'pull_request' } },
+      'proof-fixture/wordpress-plugin': { shipped: { title: 'v1.2.0', date: '2026-12-05', type: 'release' } },
+    }, 'Build Activity fetch: each public repository\'s newest merged pull request or published release, its day in Indianapolis; the private repository dropped');
+    same([fetched.outcome, fetched.autoload.map(row => row.option_name), fetched.autoload.every(row => ['no', 'off'].includes(row.autoload))], [{ checked: fetched.today, result: 'saved' }, ['proof_build_activity', 'proof_build_activity_status'], true],
+      'Build Activity fetch: the data and the outcome saved in options that WordPress does not autoload');
+    same([fetched.token_options, fetched.private_options, fetched.private_saved], [[], [], false], 'Build Activity fetch: the token is in no option, the private repository\'s titles are in no option, and nothing saved names it');
+    // The page reads only the saved copy.
+    for (const [route, label] of [['/projects/', 'projects-activity'], ['/projects/page/2/', 'projects-activity-page-2'], ['/', 'home-activity']]) {
+      same((await request(server, route, label)).status, 200, `Build Activity on: ${route} HTTP 200`);
+    }
+    same((await activity('report')).requests, [], 'Build Activity on: the page loads asked GitHub nothing');
+    activityOff('projects-activity-page-2', 'Projects page two');
+    activityOff('home-activity', 'the homepage');
+    const projectsActivity = savedHtml('projects-activity'), [activityHtml = ''] = activitySection('projects-activity');
+    same([activitySection('projects-activity').length, activityScripts('projects-activity').length], [1, 1], 'Projects page one: one Build Activity section and its script');
+    const activityAt = ['<section class="proof-project-cards proof-block"', '<section class="proof-build-activity proof-block"', '<section class="proof-project-writing proof-block"'].map(marker => projectsActivity.indexOf(marker));
+    check(activityAt[0] > 0 && activityAt[1] > activityAt[0] && activityAt[2] > activityAt[1] && projectsActivity.indexOf(activityScripts('projects-activity')[0]) > activityAt[2], 'Projects page one: Build Activity after the cards and before Project Notes, its script in the footer');
+    const navigationScript = savedHtml('projects-activity').match(/<script [^>]*id="proof-navigation-js"[^>]*><\/script>\n/)?.[0] ?? '';
+    check(navigationScript.includes(`${site('/wp-content/themes/proof/assets/js/navigation.js')}?ver=${candidateVersion}"`) && activityScripts('projects-activity')[0] === navigationScript.replace('proof-navigation-js', 'proof-build-activity-js').replace('/assets/js/navigation.js?', '/assets/js/build-activity.js?'),
+      'Projects page one: the script, with the theme version, printed as the navigation script is');
+    check(activityHtml.startsWith('<section class="proof-build-activity proof-block" aria-labelledby="proof-build-activity-heading">\n\t<div class="proof-section-heading">\n\t\t<h2 id="proof-build-activity-heading">Build Activity</h2>\n'
+      + `\t\t<p>Each square is a day since ${longDate(start)}, shaded by the number of contributions GitHub counted for me that day, such as commits, pull requests, issues and reviews.</p>\n`), 'Build Activity: its heading, and the sentence saying what each square counts since the start date');
+    const squares = [...activityHtml.matchAll(/<li class="proof-build-activity-day" data-level="(\d)" data-date="([\d-]+)" title="([^"]*)"><span class="screen-reader-text">([^<]*)<\/span><\/li>/g)].map(([, level, date, title, text]) => [Number(level), date, title, text]);
+    same(squares, saved.days.map(([count, level], index) => { let date = start; for (let step = 0; step < index; step++) date = dayAfter(date); const text = `${longDate(date, true)}: ${count === 0 ? 'No contributions' : `${count} contribution${count === 1 ? '' : 's'}`}`; return [level, date, text, text]; }),
+      'Build Activity: one square for each saved day, in order, with its level, its date, and its date and count for hover and for screen readers');
+    const offset = new Date(`${start}T12:00:00Z`).getUTCDay();
+    check(activityHtml.includes(`<ol class="proof-build-activity-days" data-offset="${offset}">`) && (activityHtml.match(/<div class="proof-build-activity-months" aria-hidden="true">([\s\S]*?)<\/div>/)?.[1].match(/<span>/g) ?? []).length === Math.ceil((offset + 121) / 7),
+      'Build Activity: the first square on its weekday\'s row, and one month slot for each week');
+    const monthName = new Date(`${fetched.today}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long' });
+    same([...activityHtml.matchAll(/<li><span class="proof-build-activity-number">([^<]*)<\/span> <span class="proof-build-activity-label">([^<]*)<\/span><\/li>/g)].map(([, number, label]) => [number, label]),
+      [['34', `Project Commits in ${monthName}`], ['7', `Project Pull Requests Merged in ${monthName}`], ['2', `Projects With Commits in ${monthName}`]], 'Build Activity: the month\'s three counts, labeled with what they count');
+    const shippedDate = (date, short) => (fetched.today.slice(0, 4) === date.slice(0, 4) ? short : `${short}, ${date.slice(0, 4)}`);
+    const shippedRows = label => [...(savedHtml(label).match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1] ?? '').matchAll(/<tr>\s*<th scope="row">([^<]*)<\/th>\s*<td>([^<]*)<\/td>\s*<td>(?:<time datetime="([^"]*)">([^<]*)<\/time>)?<\/td>\s*<td>(?:<a href="([^"]*)" aria-label="([^"]*)">Build Notes<\/a>)?<\/td>\s*<\/tr>/g)]
+      .map(([, project, shipped, date, text, href, name]) => [project, shipped, date, text, href ? [href, name] : null]);
+    const webRow = ['Fixture Web Application', 'Fixture Work 69: The Backlog &amp; &lt;Cleanup&gt;', '2026-12-17', shippedDate('2026-12-17', 'Dec 17'), [notes.tags['proof-build-notes'], 'Build Notes: Fixture Web Application']];
+    const gameRow = ['Fixture Browser Game', 'Fixture phase 5, prompt 1: the radio net', '2026-12-07', shippedDate('2026-12-07', 'Dec 7'), null];
+    const pluginRow = ['Fixture WordPress Plugin', 'v1.2.0', '2026-12-05', shippedDate('2026-12-05', 'Dec 5'), null];
+    same(shippedRows('projects-activity'), [webRow, gameRow, pluginRow], 'Recently Shipped: one row for each card with a public GitHub Source, in the cards\' order, its title escaped, its date, and its card\'s Build Notes link');
+    check(activityHtml.includes('<h3 id="proof-build-activity-shipped-heading" class="proof-build-activity-subheading">Recently Shipped</h3>') && activityHtml.includes('<div class="proof-build-activity-table" role="region" aria-labelledby="proof-build-activity-shipped-heading" tabindex="0">')
+      && /<thead>\s*<tr>\s*<th scope="col">Project<\/th>\s*<th scope="col">Latest Shipped<\/th>\s*<th scope="col">Date<\/th>\s*<th scope="col">Notes<\/th>\s*<\/tr>\s*<\/thead>/.test(activityHtml), 'Recently Shipped: a table with column headers Project, Latest Shipped, Date and Notes');
+    check(activityHtml.includes(`<p class="proof-build-activity-updated">Updated ${longDate(fetched.today)}. <a href="https://github.com/proof-fixture">Full History on GitHub</a></p>\n</section>\n`), 'Build Activity: Updated and the day it was fetched, then Full History on GitHub');
+    check(activityHtml.includes('<div class="proof-build-activity-graph" role="region" aria-label="Contribution Graph" tabindex="0">') && /<p class="proof-build-activity-legend" aria-hidden="true">\s*<span>Less<\/span>(\s*<span class="proof-build-activity-swatch" data-level="\d"><\/span>){5}\s*<span>More<\/span>\s*<\/p>/.test(activityHtml),
+      'Build Activity: the graph is a labeled region, with its Less and More legend');
+    check(!/private/i.test(activityHtml) && !projectsActivity.includes('Private fixture'), 'Build Activity: nothing on the page names the private repository or its titles');
+    // With Build Activity on, page one of Projects is Proof 2.7.0's page but
+    // for the section and its script; page two and the homepage are Proof
+    // 2.7.0's.
+    same(await matchesRelease('build-activity', [['/projects/', 'projects-release'], ['/projects/page/2/', 'projects-page-2-release'], ['/', 'home-release']]),
+      { 'projects-release': ['Build Activity', 'Build Activity script'], 'projects-page-2-release': [], 'home-release': [] }, 'build-activity: Projects page one adds only the section and its script');
+    // Card order: the table follows the cards.
+    same((await activity('order')).shown, ['capsarium', 'bonumark_stream', 'carceris', 'fifth'], 'Build Activity order: card four at position 1 leads the cards with a GitHub Source');
+    same((await request(server, '/projects/', 'projects-activity-order')).status, 200, 'Build Activity order: Projects HTTP 200');
+    same(shippedRows('projects-activity-order'), [pluginRow, webRow, gameRow], 'Recently Shipped: the rows follow the cards\' new order');
+    same((await activity('order-reset')).shown, ['bonumark_stream', 'carceris', 'capsarium', 'fifth'], 'Build Activity order: the position removed');
+    // A failed fetch keeps the last good data and its date, and logs why
+    // without the token.
+    const failed = await activity('fail');
+    same([failed.status, failed.requests.length, failed.changed, failed.saved], ['PASS', 1, false, saved], 'Build Activity fail: one request, and the saved data unchanged');
+    same(failed.outcome, { checked: failed.today, result: 'proof_build_activity_http' }, 'Build Activity fail: the outcome names the failure');
+    check(failed.log.length === 1 && /^\[[^\]]+\] Proof Build Activity: the GitHub fetch failed, so the last good data stays\. GitHub answered HTTP 502\.$/.test(failed.log[0]), 'Build Activity fail: one line logged, saying why');
+    same([failed.token_options, failed.log.some(line => line.includes('proof_fixture_token'))], [[], false], 'Build Activity fail: the token is in neither the log nor any option');
+    same((await request(server, '/projects/', 'projects-activity-failed')).status, 200, 'Build Activity fail: Projects HTTP 200');
+    same(activitySection('projects-activity-failed'), [activityHtml], 'Build Activity fail: the section is the last good data\'s, byte for byte, with its date');
+    // Without the token the block is off, though the data stays saved.
+    await activity('no-token');
+    same((await request(server, '/projects/', 'projects-activity-token-removed')).status, 200, 'Build Activity, the token removed: Projects HTTP 200');
+    activityOff('projects-activity-token-removed', 'the token removed');
+    report = await activity('report');
+    same([report.token, report.enabled, report.schedule, report.saved, report.requests], [false, false, false, saved, []], 'Build Activity, the token removed: off, the page load took the fetch off WordPress cron, and the data stays saved');
+    same((await activity('cleanup')).status, 'PASS', 'Build Activity: the settings, the fifth card, the saved data, the cron event and the stand-in removed');
+    same(await matchesRelease('build-activity-removed', [['/projects/', 'projects-release'], ['/', 'home-release']]), { 'projects-release': [], 'home-release': [] },
+      'build-activity-removed: the homepage and Projects are Proof 2.7.0\'s again');
+    console.log(`PASS: Build Activity in real WordPress: off with nothing saved, without the token and without data; one fetch through WordPress cron's hook, ${saved.days.length} days and three public repositories saved, the private one dropped; the page reads only the saved copy; a failed fetch keeps it.`);
+
     // 2.5.2: the category label on archive cards. Three posts on one day in
     // 2001, by one author, each in a different category, with one ordinary tag.
     // The fixture first renders archive.php in real WordPress for the Build
@@ -610,8 +734,8 @@ try {
     // proof_show_feed_category for each card and after the loop. Over HTTP the
     // day, the author, the tag, the new category and a search that finds the
     // three were then compared with Proof 2.5.1: only the tag archive lost its
-    // labels. In 2.6.0 they were compared with Proof 2.5.2, and since 2.7.0
-    // with Proof 2.6.0; none differs.
+    // labels. In 2.6.0 they were compared with Proof 2.5.2, in 2.7.0 with
+    // Proof 2.6.0, and since 2.8.0 with Proof 2.7.0; none differs.
     // The day and the author archives mix categories, so they and the search
     // keep every label, and the category archive never had one.
     const feed = await fixture(server, 'proof_seo_fixture_feed_labels');
@@ -683,10 +807,10 @@ try {
     check(archiveHeader('build-notes-fifth-archive').includes('<h1 class="proof-page-title">Build Notes: Fixture Fifth Project</h1>'), 'Fifth card Build Notes archive: titled Build Notes: Fixture Fifth Project');
     same(archiveLinks('build-notes-fifth-archive'), [['All Projects', site('/projects/')]], 'Fifth card Build Notes archive: a link back to Projects');
     same((await fixture(server, 'proof_seo_fixture_card_order_cleanup')).status, 'PASS', 'Card order: the fifth card, every position and the fifth notes tag removed');
-    // With them removed, the pages are the release's again (since 2.7.0 Proof
-    // 2.6.0's, less the default Open to Work section).
-    same(await matchesRelease('positions-removed', [['/', 'home-release'], ['/projects/', 'projects-release']]), { 'home-release': homeChanges, 'projects-release': projectsChanges },
-      'positions-removed: the homepage and Projects are Proof 2.6.0\'s again, less the default Open to Work section');
+    // With them removed, the pages are the release's again (since 2.8.0 Proof
+    // 2.7.0's).
+    same(await matchesRelease('positions-removed', [['/', 'home-release'], ['/projects/', 'projects-release']]), { 'home-release': [], 'projects-release': [] },
+      'positions-removed: the homepage and Projects are Proof 2.7.0\'s again');
 
     same((await fixture(server, 'proof_seo_fixture_build_notes_cleanup')).status, 'PASS', 'Build Notes: fixture posts, tags, résumé page and settings removed');
     same((await fixture(server, 'proof_seo_fixture_build_write_cleanup')).status, 'PASS', 'Build / Write: fixture posts removed and settings restored');
@@ -827,16 +951,17 @@ try {
     }
     // 2.7.0: AI & Tech (slug ai-tech) leads Browse All Writing once it has a
     // published post, though it has the fewest; the rest keep their order.
-    // The Work is then Proof 2.6.0's page but for that card's place. AI & Tech
-    // is removed again before the series posts are added.
+    // In 2.7.0 The Work was Proof 2.6.0's page but for that card's place; since
+    // 2.8.0 it is Proof 2.7.0's, byte for byte. AI & Tech is removed again
+    // before the series posts are added.
     const lead = await fixture(server, 'proof_seo_fixture_writing_lead', [`'add'`]);
     same(lead.status, 'PASS', 'Writing lead: AI & Tech added, with one published post');
-    same(await matchesRelease('writing-lead', [['/the-work/', 'the-work-lead']]), { 'the-work-lead': ['AI & Tech first'] },
-      'writing-lead: The Work is Proof 2.6.0\'s, but for AI & Tech leading Browse All Writing');
+    same(await matchesRelease('writing-lead', [['/the-work/', 'the-work-lead']]), { 'the-work-lead': [] },
+      'writing-lead: The Work is Proof 2.7.0\'s, AI & Tech first in both');
     same(browseCards(savedHtml('the-work-lead-writing-lead')).map(card => [card.name, card.count, card.href]), [['AI &amp; Tech', '1 post', lead.url], ...expectedIndex.map(([name, count]) => [name, count, writing.links[name]])],
       'The Work: AI & Tech first, with its one post, then the rest, most posts first, then by name');
-    same(browseCards(savedHtml(`the-work-lead-writing-lead-${releasedVersion}`)).map(card => card.name), ['Law Enforcement Corrections', 'Articles', 'Discipline Dispatch', 'Recovery Standards', 'AI &amp; Tech', 'Notes'],
-      `Proof ${releasedVersion} lists AI & Tech by its count and name, after Recovery Standards and before Notes`);
+    same(browseCards(savedHtml(`the-work-lead-writing-lead-${releasedVersion}`)).map(card => card.name), ['AI &amp; Tech', 'Law Enforcement Corrections', 'Articles', 'Discipline Dispatch', 'Recovery Standards', 'Notes'],
+      `Proof ${releasedVersion} lists AI & Tech first too`);
     same((await fixture(server, 'proof_seo_fixture_writing_lead', [`'remove'`])).status, 'PASS', 'Writing lead: AI & Tech removed');
 
     // 2.3.0: previous and next inside a series. Its posts are added last, after
@@ -913,10 +1038,11 @@ try {
     // searches with and without results; and the 404 page. Each was Proof
     // 2.5.0's page, relabeled, and in 2.5.2 Proof 2.5.1's, byte for byte: none
     // is a tag archive. In 2.6.0 each was Proof 2.5.2's, but for 2.6.0's
-    // changes on the homepage, Projects and the two posts. Since 2.7.0 each is
+    // changes on the homepage, Projects and the two posts. In 2.7.0 each was
     // Proof 2.6.0's with the live site's copy, but for the default Open to
-    // Work section on the homepage and Projects. Then the labels Jim checks
-    // live are read from the candidate's pages.
+    // Work section on the homepage and Projects. Since 2.8.0 each is Proof
+    // 2.7.0's with the live site's copy, byte for byte. Then the labels Jim
+    // checks live are read from the candidate's pages.
     const labelPages = await fixture(server, 'proof_seo_fixture_labels');
     same(labelPages.status, 'PASS', '2.5.1 label pages: a Topic Hub page, a page and a post in two pages, and Discipline Dispatch\'s Start Here post');
     const pathOf = url => new URL(url).pathname;
@@ -926,8 +1052,8 @@ try {
       [law, 'law-paged-release'], ['/the-work/', 'the-work-release'], ['/projects/', 'projects-release'], ['/', 'home-release'], ['/?s=fixture', 'search-release'],
       ['/?s=proof-no-match-fixture', 'search-no-results-release'], ['/proof-missing-fixture/', 'not-found-release', 404],
     ];
-    same(await matchesRelease('labels', labelRoutes), { ...nothingApplied(labelRoutes), 'projects-release': projectsChanges, 'home-release': homeChanges },
-      'labels: the homepage and Projects lose the default Open to Work section, and every other page is Proof 2.6.0\'s');
+    same(await matchesRelease('labels', labelRoutes), nothingApplied(labelRoutes),
+      'labels: every page is Proof 2.7.0\'s');
     // 2.5.2: search results keep their category labels; the category archives do not have them.
     // A card has a label when its post has a category (WordPress's category-*
     // post class); the search also finds pages, which have none.
@@ -939,7 +1065,7 @@ try {
       check(feedCards(savedHtml(label)).length > 0 && feedLabels(savedHtml(label)).length === 0, `${label}: a category archive's cards have no category label, as before`);
     }
     // The Topic Hub template does not run the loop, so wp_link_pages() has no
-    // pages to link and prints nothing there, in Proof 2.5.0 to 2.7.0 (the
+    // pages to link and prints nothing there, in Proof 2.5.0 to 2.8.0 (the
     // comparison above holds them to the same bytes). Page Sections is
     // read from the ordinary page in two pages below.
     const hubHtml = savedHtml('topic-hub-release-labels');
@@ -965,7 +1091,7 @@ try {
     }
     check(savedHtml('the-work-release-labels').includes('<h2>New Here? Start Here.</h2>') && savedHtml('the-work-release-labels').includes('<h2>Browse All Writing</h2>') && savedHtml('the-work-release-labels').includes('<h2>Start With the Problem You Are Facing</h2>'), 'The Work: "New Here? Start Here.", Browse All Writing, and Start With the Problem You Are Facing');
     same((await fixture(server, 'proof_seo_fixture_labels_cleanup')).status, 'PASS', '2.5.1 label pages removed');
-    console.log(`2.7.0 CHANGES TO PROOF ${releasedVersion}'S PAGES: ${Object.entries(reworded).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte.`);
+    console.log(`2.8.0 CHANGES TO PROOF ${releasedVersion}'S PAGES: ${Object.entries(changed).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte.`);
 
     // 2.3.0: every saved page: no "Read more" link, and no single-destination
     // item with more than its title link.

@@ -140,7 +140,17 @@ $defaults = proof_get_identity_destination_defaults();
 $keys = array_keys( $defaults );
 law_check( array_search( 'law_enforcement', $keys, true ) === array_search( 'projects', $keys, true ) + 1, 'Homepage law destination must follow Projects.' );
 law_check( array_search( 'core_frameworks', $keys, true ) === array_search( 'law_enforcement', $keys, true ) + 1, 'Core Frameworks must remain after the new destination.' );
-law_check( home_url( '/category/law-enforcement-corrections/' ) === $defaults['law_enforcement']['url'], 'Destination must use the existing category URL.' );
+// Since 2.8.0 the destination keeps its title and description but has no
+// default URL, so it stays hidden, as on JimLunsford.com. Saved with the
+// category's URL, it shows between Projects and Core Frameworks.
+law_check( '' === $defaults['law_enforcement']['url'] && 'Law Enforcement & Corrections' === $defaults['law_enforcement']['title'] && '' !== $defaults['law_enforcement']['description'], 'Destination keeps its title and description, with no default URL.' );
+law_check( ! in_array( 'Law Enforcement & Corrections', array_column( proof_get_identity_destination_links(), 'title' ), true ), 'With nothing saved, the destination is hidden.' );
+$GLOBALS['proof_test_mods'] = array( 'proof_identity_destination_law_enforcement_url' => home_url( '/category/law-enforcement-corrections/' ), 'proof_identity_destination_projects_url' => home_url( '/projects/' ) );
+$law_links = proof_get_identity_destination_links();
+$law_titles = array_column( $law_links, 'title' );
+$law_at = array_search( 'Law Enforcement & Corrections', $law_titles, true );
+law_check( false !== $law_at && 'Projects' === $law_titles[ $law_at - 1 ] && 'Core Frameworks' === $law_titles[ $law_at + 1 ] && home_url( '/category/law-enforcement-corrections/' ) === $law_links[ $law_at ]['url'], 'Saved with the category URL, the destination shows between Projects and Core Frameworks.' );
+$GLOBALS['proof_test_mods'] = array();
 $lane = proof_get_lane_config( 'law-enforcement-corrections' );
 law_check( 'Law Enforcement & Corrections' === $lane['title'], 'Category lane title.' );
 law_check( '' === $lane['description'], 'Editable WordPress description is the source of truth.' );

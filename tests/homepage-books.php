@@ -16,6 +16,11 @@ function __( $value, $domain = '' ) { return $value; }
 function esc_html_e( $value, $domain = '' ) { echo esc_html( $value ); }
 function wp_attachment_is_image( $id ) { return in_array( $id, array( 2586, 2690, 2698, 2615, 9001, 9002, 9003, 9004 ), true ); }
 function wp_get_attachment_image( $id, $size, $icon, $attributes ) { return '<img src="https://jimlunsford.com/test-' . $id . '.jpg" alt="' . esc_attr( $attributes['alt'] ) . '" sizes="' . esc_attr( $attributes['sizes'] ) . '" loading="' . esc_attr( $attributes['loading'] ) . '" />'; }
+// 2.8.0: Start Here's first default is a post, found by its path. None is
+// published here, so the slot links the home page.
+define( 'OBJECT', 'OBJECT' );
+class WP_Post {}
+function get_page_by_path( $path, $output = OBJECT, $type = 'page' ) { return null; }
 require dirname( __DIR__ ) . '/inc/helpers.php';
 $checks = 0;
 function check( $condition, $message ) { global $checks; if ( ! $condition ) { throw new RuntimeException( $message ); } $checks++; }
@@ -24,21 +29,32 @@ $defaults = proof_get_identity_destination_defaults();
 $keys = array_keys( $defaults );
 check( array_search( 'law_enforcement', $keys, true ) === array_search( 'projects', $keys, true ) + 1, 'Law Enforcement follows Projects' );
 check( array_search( 'core_frameworks', $keys, true ) === array_search( 'law_enforcement', $keys, true ) + 1, 'Core Frameworks follows Law Enforcement' );
-check( home_url( '/category/law-enforcement-corrections/' ) === $defaults['law_enforcement']['url'], 'Canonical category destination' );
 check( array_search( 'book', $keys, true ) === array_search( 'core_frameworks', $keys, true ) + 1, 'Books follows Core Frameworks' );
 check( array_search( 'about', $keys, true ) === array_search( 'book', $keys, true ) + 1, 'About follows Books' );
 check( 'Books' === $defaults['book']['title'], 'Books default title' );
-check( home_url( '/books/' ) === $defaults['book']['url'], 'Catalog destination' );
-foreach ( array( 'microblog', 'articles', 'contact' ) as $key ) { $GLOBALS['proof_test_mods'][ 'proof_identity_destination_' . $key . '_url' ] = ''; }
-$GLOBALS['proof_test_mods']['proof_identity_destination_about_title'] = 'About Jim Lunsford';
+// 2.8.0: the defaults are the live Start Here. With nothing saved it shows
+// Why I Build This Way, Core Frameworks and About Jim Lunsford; Law
+// Enforcement, Books and the other slots have no default URL.
+check( '' === $defaults['law_enforcement']['url'] && '' === $defaults['book']['url'], 'Law Enforcement and Books have no default URL' );
+check( array( 'Why I Build This Way', 'Core Frameworks', 'About Jim Lunsford' ) === array_column( proof_get_identity_destination_links(), 'title' ), 'With nothing saved, the live Start Here: three cards' );
+check( home_url( '/' ) === $defaults['the_work']['url'], 'Without its post, the first card links the home page' );
+// A saved URL brings a slot back in its place, as in the six destinations
+// approved before 2.8.0.
+$GLOBALS['proof_test_mods'] = array(
+ 'proof_identity_destination_the_work_title' => 'The Work',
+ 'proof_identity_destination_the_work_url' => home_url( '/the-work/' ),
+ 'proof_identity_destination_projects_url' => home_url( '/projects/' ),
+ 'proof_identity_destination_law_enforcement_url' => home_url( '/category/law-enforcement-corrections/' ),
+ 'proof_identity_destination_book_url' => home_url( '/books/' ),
+);
 $links = proof_get_identity_destination_links();
-check( array( 'The Work', 'Projects', 'Law Enforcement & Corrections', 'Core Frameworks', 'Books', 'About Jim Lunsford' ) === array_column( $links, 'title' ), 'Approved six destination order' );
+check( array( 'The Work', 'Projects', 'Law Enforcement & Corrections', 'Core Frameworks', 'Books', 'About Jim Lunsford' ) === array_column( $links, 'title' ), 'Approved six destination order, with their URLs saved' );
+check( home_url( '/category/law-enforcement-corrections/' ) === $links[2]['url'] && home_url( '/books/' ) === $links[4]['url'], 'Canonical category and catalog destinations, as saved' );
 $GLOBALS['proof_test_mods']['proof_identity_destination_law_enforcement_url'] = '';
 check( array( 'The Work', 'Projects', 'Core Frameworks', 'Books', 'About Jim Lunsford' ) === array_column( proof_get_identity_destination_links(), 'title' ), 'Blank saved Law Enforcement URL hides just that card' );
-unset( $GLOBALS['proof_test_mods']['proof_identity_destination_law_enforcement_url'] );
+$GLOBALS['proof_test_mods']['proof_identity_destination_law_enforcement_url'] = home_url( '/category/law-enforcement-corrections/' );
 $GLOBALS['proof_test_mods']['proof_identity_destination_book_url'] = '';
 check( 5 === count( proof_get_identity_destination_links() ), 'Existing blank book override preserved' );
-unset( $GLOBALS['proof_test_mods']['proof_identity_destination_book_url'] );
 $GLOBALS['proof_test_mods'] = array();
 $expected = array(
  'one' => array( 'title' => 'The PERIOD Code', 'description' => 'Six non-negotiable values to take back your life and keep it.', 'url' => home_url( '/period-code/' ), 'image_id' => 2586 ),
@@ -100,7 +116,10 @@ foreach ( array_keys( $expected ) as $key ) { $GLOBALS['proof_test_mods']['proof
 check( '' === trim( render_books() ), 'All invalid entries suppress the empty section and catalog link' );
 $GLOBALS['proof_test_mods'] = array();
 check( 'Books on discipline, ownership, self-trust, and rebuilding your life.' === $defaults['book']['description'], 'Durable Start Here Books default' );
+// Since 2.8.0 Books shows only with a saved URL.
+$GLOBALS['proof_test_mods'] = array( 'proof_identity_destination_book_url' => home_url( '/books/' ) );
 $original_links = proof_get_identity_destination_links();
+check( in_array( 'Books', array_column( $original_links, 'title' ), true ), 'Books shows with a saved URL' );
 $GLOBALS['proof_test_mods']['proof_identity_destination_book_description'] = 'My saved catalog description';
 $expected_links = $original_links;
 foreach ( $expected_links as &$link ) { if ( 'Books' === $link['title'] ) { $link['description'] = 'My saved catalog description'; } }

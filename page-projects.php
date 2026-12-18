@@ -60,7 +60,10 @@ get_header();
 					</div>
 				</section>
 
-				<?php get_template_part( 'template-parts/site/open-to-work', null, array( 'context' => 'projects' ) ); ?>
+				<?php
+				get_template_part( 'template-parts/projects/build-activity' );
+				get_template_part( 'template-parts/site/open-to-work', null, array( 'context' => 'projects' ) );
+				?>
 			<?php endif; ?>
 
 			<section class="proof-project-writing proof-block" aria-labelledby="proof-project-writing-heading">

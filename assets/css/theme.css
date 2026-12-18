@@ -1787,6 +1787,314 @@ html:not(.js) .proof-primary-menu {
 	gap: 1rem 1.5rem;
 }
 
+/*
+ * 2.8.0: Build Activity on page one of Projects, between the cards and Open
+ * to Work. template-parts/projects/build-activity.php prints it. The graph
+ * keeps its size and scrolls sideways inside its own box when the page is
+ * narrower.
+ */
+.proof-build-activity .proof-section-heading {
+	margin-bottom: 1.625rem;
+}
+
+.proof-build-activity .proof-section-heading p {
+	max-width: 62ch;
+	margin: 0.625rem 0 0;
+	color: var(--proof-muted);
+	font-size: 1.0625rem;
+	line-height: 1.6;
+}
+
+.proof-build-activity-layout {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 2rem 3.5rem;
+}
+
+/* The graph's scrolling box, then the readout and legend under it, outside
+   the box, so they stay in view while the box scrolls. */
+.proof-build-activity-chart {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 100%;
+}
+
+/* Room inside the scrolling box for a day's focus outline. Positioned, so the
+   days' screen reader text is placed, and clipped, inside it, not the page. */
+.proof-build-activity-graph {
+	position: relative;
+	margin: -4px;
+	padding: 4px;
+	overflow-x: auto;
+}
+
+/* A block, sized to its weeks, so no line of text sets its top. */
+.proof-build-activity-calendar {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: max-content;
+}
+
+.proof-build-activity-months {
+	display: flex;
+	gap: 5px;
+	height: 20px;
+	padding-left: 42px;
+	color: var(--proof-muted);
+	font-size: 0.8125rem;
+	line-height: 20px;
+}
+
+.proof-build-activity-months span {
+	flex: none;
+	width: 24px;
+	overflow: visible;
+	white-space: nowrap;
+}
+
+.proof-build-activity-grid {
+	display: flex;
+	gap: 5px;
+}
+
+.proof-build-activity-weekdays {
+	display: grid;
+	flex: none;
+	grid-template-rows: repeat(7, 24px);
+	gap: 5px;
+	width: 37px;
+	color: var(--proof-muted);
+	font-size: 0.8125rem;
+	line-height: 24px;
+}
+
+.proof-build-activity-days {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 24px;
+	grid-template-rows: repeat(7, 24px);
+	gap: 5px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* The first day sits in its weekday's row. */
+.proof-build-activity-days[data-offset="1"] > :first-child {
+	grid-row-start: 2;
+}
+
+.proof-build-activity-days[data-offset="2"] > :first-child {
+	grid-row-start: 3;
+}
+
+.proof-build-activity-days[data-offset="3"] > :first-child {
+	grid-row-start: 4;
+}
+
+.proof-build-activity-days[data-offset="4"] > :first-child {
+	grid-row-start: 5;
+}
+
+.proof-build-activity-days[data-offset="5"] > :first-child {
+	grid-row-start: 6;
+}
+
+.proof-build-activity-days[data-offset="6"] > :first-child {
+	grid-row-start: 7;
+}
+
+.proof-build-activity-day,
+.proof-build-activity-swatch {
+	display: block;
+	margin: 0;
+	border-radius: 4px;
+	background: #ecece7;
+}
+
+.proof-build-activity-day {
+	width: 24px;
+	height: 24px;
+}
+
+.proof-build-activity-day:focus-visible {
+	outline-offset: 1px;
+}
+
+[data-level="1"].proof-build-activity-day,
+[data-level="1"].proof-build-activity-swatch {
+	background: #84b9f3;
+}
+
+[data-level="2"].proof-build-activity-day,
+[data-level="2"].proof-build-activity-swatch {
+	background: #338ced;
+}
+
+[data-level="3"].proof-build-activity-day,
+[data-level="3"].proof-build-activity-swatch {
+	background: #1b64be;
+}
+
+[data-level="4"].proof-build-activity-day,
+[data-level="4"].proof-build-activity-swatch {
+	background: #0e3d7e;
+}
+
+.proof-build-activity-key {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 24px;
+	margin-top: 12px;
+	padding-left: 42px;
+	color: var(--proof-secondary);
+	font-size: 0.875rem;
+}
+
+.proof-build-activity-readout {
+	min-width: min(300px, 100%);
+	margin: 0;
+	line-height: 1.5;
+}
+
+.proof-build-activity-legend {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	margin: 0 0 0 auto;
+	color: var(--proof-muted);
+	font-size: 0.8125rem;
+	line-height: 1.5;
+}
+
+.proof-build-activity-legend > :first-child {
+	margin-right: 3px;
+}
+
+.proof-build-activity-legend > :last-child {
+	margin-left: 3px;
+}
+
+.proof-build-activity-swatch {
+	width: 14px;
+	height: 14px;
+	border-radius: 3px;
+}
+
+.proof-build-activity-counts {
+	display: flex;
+	flex: 1 1 260px;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.proof-build-activity-counts li {
+	margin: 0;
+	padding: 12px 0 14px;
+	border-top: 1px solid var(--proof-soft-border);
+}
+
+.proof-build-activity-number {
+	display: block;
+	color: var(--proof-text);
+	font-size: 2.5rem;
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: -0.02em;
+}
+
+.proof-build-activity-label {
+	display: block;
+	margin-top: 4px;
+	color: var(--proof-secondary);
+	font-size: 1rem;
+	line-height: 1.4;
+}
+
+.proof-build-activity-subheading {
+	margin: 2.5rem 0 0.875rem;
+	font-size: 1.3125rem;
+	line-height: 1.25;
+}
+
+.proof-build-activity-table {
+	overflow-x: auto;
+}
+
+.proof-build-activity-table table {
+	width: 100%;
+	min-width: 640px;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: 1rem;
+	line-height: 1.5;
+}
+
+.proof-build-activity-table th,
+.proof-build-activity-table td {
+	padding: 12px 18px 12px 0;
+	border-bottom: 1px solid var(--proof-soft-border);
+	text-align: left;
+	vertical-align: top;
+}
+
+.proof-build-activity-table thead th {
+	padding-top: 0;
+	border-bottom: 2px solid var(--proof-rule);
+	color: var(--proof-muted);
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.proof-build-activity-table thead th:nth-child(1) {
+	width: 30%;
+}
+
+.proof-build-activity-table thead th:nth-child(2) {
+	width: 48%;
+}
+
+.proof-build-activity-table thead th:nth-child(3) {
+	width: 10%;
+}
+
+.proof-build-activity-table thead th:nth-child(4) {
+	width: 12%;
+}
+
+.proof-build-activity-table tbody th {
+	color: var(--proof-text);
+	font-weight: 700;
+}
+
+.proof-build-activity-table td {
+	color: var(--proof-secondary);
+}
+
+.proof-build-activity-table tbody tr:last-child > * {
+	border-bottom: 0;
+}
+
+.proof-build-activity-updated {
+	margin: 1rem 0 0;
+	color: var(--proof-muted);
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
+
+@media (forced-colors: active) {
+	.proof-build-activity-day,
+	.proof-build-activity-swatch {
+		forced-color-adjust: none;
+	}
+}
+
 /* Resume page. */
 .proof-resume-layout {
 	width: min(calc(100% - 2.5rem), 980px);

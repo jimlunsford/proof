@@ -276,10 +276,13 @@ check( 'Build Notes: Fixture Shown Fifth' === $archive_title( $notes_term ), 'Mo
 
 // 5. Nothing new saved: the cards and their order are exactly 2.4.0's. Proof
 // 2.4.0's defaults and proof_get_project_cards(), verbatim but for the name,
-// are the reference; the fifth card follows, hidden.
+// are the reference; the fifth card follows, hidden. Since 2.8.0 the Bonumark
+// Stream card's built-in description is the live card's text, so a reset
+// can't bring back retired wording; that one default is 2.8.0's here, and
+// everything else stays 2.4.0's.
 function proof_test_2_4_0_project_cards() {
  $cards = array(
-  'bonumark_stream' => array( 'enabled' => true, 'title' => 'Bonumark Stream', 'description' => 'A microblog and short-form publishing system for people who want their thoughts, updates, photos, and notes on a site they control instead of trapped inside social networks.', 'link_label' => '', 'url' => '', 'source_url' => '', 'notes_tag' => '', 'status' => '' ),
+  'bonumark_stream' => array( 'enabled' => true, 'title' => 'Bonumark Stream', 'description' => 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.', 'link_label' => '', 'url' => '', 'source_url' => '', 'notes_tag' => '', 'status' => '' ),
   'carceris' => array( 'enabled' => true, 'title' => 'Carceris', 'description' => 'A corrections-focused tool shaped by real jail experience and practical facility needs. It is being built for clear records, usable workflows, accountability, and pressure-tested use.', 'link_label' => '', 'url' => '', 'source_url' => '', 'notes_tag' => '', 'status' => '' ),
   'bonumark' => array( 'enabled' => false, 'title' => 'Bonumark', 'description' => 'A portable publishing system built around Markdown, clean content, ownership, and shared-hosting usability. The goal is clean publishing without unnecessary dependence.', 'link_label' => '', 'url' => '', 'source_url' => '', 'notes_tag' => '', 'status' => '' ),
   'capsarium' => array( 'enabled' => false, 'title' => 'Capsarium', 'description' => 'A configurable, people-centered record and note system for clients, inmates, coaching contacts, referrals, and other human-centered work.', 'link_label' => '', 'url' => '', 'source_url' => '', 'notes_tag' => '', 'status' => '' ),

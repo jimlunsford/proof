@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once get_template_directory() . '/inc/helpers.php';
 require_once get_template_directory() . '/inc/projects-pagination-seo.php';
 require_once get_template_directory() . '/inc/the-work-pagination.php';
+require_once get_template_directory() . '/inc/build-activity.php';
 
 function proof_setup() {
 	load_theme_textdomain( 'proof', get_template_directory() . '/languages' );
@@ -427,6 +428,15 @@ function proof_customize_register( $wp_customize ) {
 		)
 	);
 
+	// 2.8.0: Build Activity, after the cards on page one of Projects.
+	$wp_customize->add_section(
+		'proof_projects_build_activity',
+		array(
+			'title'       => __( 'Projects Page: Build Activity', 'proof' ),
+			'description' => __( 'Build Activity shows on page one of Projects, after the project cards, when a GitHub username is saved here and wp-config.php defines PROOF_GITHUB_TOKEN: a fine-grained GitHub token with read-only access to public repositories. WordPress fetches the data from GitHub twice a day, and the page shows the saved copy.', 'proof' ),
+			'priority'    => 36.5,
+		)
+	);
 
 	$wp_customize->add_section(
 		'proof_projects_writing',
@@ -612,7 +622,7 @@ function proof_customize_register( $wp_customize ) {
 		),
 		'proof_projects_start_here_url' => array(
 			'label'             => __( 'Projects page Start Here URL', 'proof' ),
-			'default'           => proof_get_about_url(),
+			'default'           => proof_get_post_url_by_path( 'why-i-build-this-way' ),
 			'type'              => 'url',
 			'section'           => 'proof_projects_header',
 			'sanitize_callback' => 'proof_sanitize_url_input',
@@ -723,6 +733,44 @@ function proof_customize_register( $wp_customize ) {
 			)
 		);
 	}
+
+	// 2.8.0: Build Activity's username and start date. Both are empty by
+	// default, which leaves the block off on any site that doesn't set them.
+	$wp_customize->add_setting(
+		'proof_build_activity_username',
+		array(
+			'default'           => '',
+			'sanitize_callback' => 'proof_sanitize_github_username_input',
+		)
+	);
+
+	$wp_customize->add_control(
+		'proof_build_activity_username',
+		array(
+			'section'     => 'proof_projects_build_activity',
+			'label'       => __( 'GitHub Username', 'proof' ),
+			'type'        => 'text',
+			'description' => __( 'Leave blank to turn Build Activity off.', 'proof' ),
+		)
+	);
+
+	$wp_customize->add_setting(
+		'proof_build_activity_start_date',
+		array(
+			'default'           => '',
+			'sanitize_callback' => 'proof_sanitize_date_input',
+		)
+	);
+
+	$wp_customize->add_control(
+		'proof_build_activity_start_date',
+		array(
+			'section'     => 'proof_projects_build_activity',
+			'label'       => __( 'Start Date', 'proof' ),
+			'type'        => 'date',
+			'description' => __( 'The first day the graph shows. Leave blank for the last 12 months.', 'proof' ),
+		)
+	);
 
 	$wp_customize->add_setting(
 		'proof_series_categories',
