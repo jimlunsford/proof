@@ -3,6 +3,10 @@
  * Build Activity, on page one of Projects after the project cards, since
  * 2.8.0. Prints nothing unless proof_get_build_activity_view() has data to
  * show: see inc/build-activity.php.
+ *
+ * On a narrow screen each Recently Shipped row stacks. The CSS that stacks
+ * them takes a table's semantics away in some browsers, so the table and its
+ * parts carry their roles, and screen readers still read it as a table.
  */
 
 $proof_build_activity = proof_get_build_activity_view();
@@ -62,23 +66,23 @@ wp_enqueue_script( 'proof-build-activity', get_template_directory_uri() . '/asse
 
 	<?php if ( $proof_build_activity['rows'] ) : ?>
 		<h3 id="proof-build-activity-shipped-heading" class="proof-build-activity-subheading"><?php esc_html_e( 'Recently Shipped', 'proof' ); ?></h3>
-		<div class="proof-build-activity-table" role="region" aria-labelledby="proof-build-activity-shipped-heading" tabindex="0">
-			<table>
-				<thead>
-					<tr>
-						<th scope="col"><?php esc_html_e( 'Project', 'proof' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Latest Shipped', 'proof' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Date', 'proof' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Notes', 'proof' ); ?></th>
+		<div class="proof-build-activity-table">
+			<table role="table" aria-labelledby="proof-build-activity-shipped-heading">
+				<thead role="rowgroup">
+					<tr role="row">
+						<th role="columnheader" scope="col"><?php esc_html_e( 'Project', 'proof' ); ?></th>
+						<th role="columnheader" scope="col"><?php esc_html_e( 'Latest Shipped', 'proof' ); ?></th>
+						<th role="columnheader" scope="col"><?php esc_html_e( 'Date', 'proof' ); ?></th>
+						<th role="columnheader" scope="col"><?php esc_html_e( 'Notes', 'proof' ); ?></th>
 					</tr>
 				</thead>
-				<tbody>
+				<tbody role="rowgroup">
 					<?php foreach ( $proof_build_activity['rows'] as $proof_row ) : ?>
-						<tr>
-							<th scope="row"><?php echo esc_html( $proof_row['project'] ); ?></th>
-							<td><?php echo esc_html( $proof_row['shipped'] ); ?></td>
-							<td><?php if ( '' !== $proof_row['date'] ) : ?><time datetime="<?php echo esc_attr( $proof_row['date'] ); ?>"><?php echo esc_html( $proof_row['date_text'] ); ?></time><?php endif; ?></td>
-							<td><?php if ( '' !== $proof_row['notes_url'] ) : ?><a href="<?php echo esc_url( $proof_row['notes_url'] ); ?>" aria-label="<?php echo esc_attr( $proof_row['notes_name'] ); ?>"><?php esc_html_e( 'Build Notes', 'proof' ); ?></a><?php endif; ?></td>
+						<tr role="row">
+							<th role="rowheader" scope="row"><?php echo esc_html( $proof_row['project'] ); ?></th>
+							<td role="cell"><?php echo esc_html( $proof_row['shipped'] ); ?></td>
+							<td role="cell"><?php if ( '' !== $proof_row['date'] ) : ?><time datetime="<?php echo esc_attr( $proof_row['date'] ); ?>"><?php echo esc_html( $proof_row['date_text'] ); ?></time><?php endif; ?></td>
+							<td role="cell"><?php if ( '' !== $proof_row['notes_url'] ) : ?><a href="<?php echo esc_url( $proof_row['notes_url'] ); ?>" aria-label="<?php echo esc_attr( $proof_row['notes_name'] ); ?>"><?php esc_html_e( 'Build Notes', 'proof' ); ?></a><?php endif; ?></td>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>

@@ -20,7 +20,8 @@
  * fetch, which keeps the last good data and its date and logs the failure
  * without the token; the block on and off (no username, no token, no data,
  * data for another username); the cards' order; the graph, the counts, the
- * table and their labels; and the cron schedule.
+ * table and their labels; the sentence under the heading in both its forms;
+ * Active Days across a month's boundary; and the cron schedule.
  *
  * PROOF_GITHUB_TOKEN is defined below as an obvious fixture value, never a
  * real token. php tests/build-activity.php --token=<base64> is the child
@@ -195,7 +196,7 @@ foreach ( array( '2026-08-02' => '2026-08-02', ' 2026-08-02 ' => '2026-08-02', '
 // username, the block prints nothing, enqueues nothing, and a fetch asks
 // GitHub nothing, even with saved data. Nothing errors.
 // Data as a fetch would save it, read from answer.json without the token.
-$parsed = proof_build_activity_parse( fixture_answer( 'answer.json' ), 'proof-fixture', new DateTimeImmutable( '2026-08-02', $zone ), $now, array( 'proof-fixture/web-application', 'proof-fixture/browser-game', 'proof-fixture/wordpress-plugin', 'proof-fixture/private-repo' ) );
+$parsed = proof_build_activity_parse( fixture_answer( 'answer.json' ), 'proof-fixture', new DateTimeImmutable( '2026-08-02', $zone ), $now, array( 'proof-fixture/web-application', 'proof-fixture/browser-game', 'proof-fixture/wordpress-plugin', 'proof-fixture/private-repo' ), 'start' );
 check( is_array( $parsed ) && proof_build_activity_is_valid( $parsed ), 'answer.json reads as data the block can show' );
 foreach ( array( 'nothing saved' => array( array(), array() ), 'a username but no token' => array( $on, array() ), 'a username and saved data but no token' => array( $on, array( 'proof_build_activity' => $parsed ) ) ) as $state => list( $mods, $options ) ) {
 	save_state( $cards, $mods );
@@ -254,10 +255,11 @@ check( array() === array_values( array_diff( array_unique( $names[0] ), $allowed
 check( 1 === substr_count( $body['query'], 'user(login: $login)' ) && 1 === substr_count( $body['query'], 'contributionsCollection(' ) && 4 === substr_count( $body['query'], 'repository(owner: $owner' ) && 4 === substr_count( $body['query'], 'search(type: ISSUE, query: $merged' ) && 1 === substr_count( $body['query'], 'contributionCalendar' ), 'One user, one calendar span, four repositories and four search counts' );
 
 // 4. What is saved: only what the block shows. GitHub's levels, each day's
-// count, the month's three counts from the public repositories, and each
-// public repository's newest merged pull request or published release. The
-// private repository is dropped with everything in it, and counts for
-// nothing. Neither option is autoloaded, and neither holds the token.
+// count, whether the days start at the saved start date, the month's two
+// counts from the public repositories, and each public repository's newest
+// merged pull request or published release. The private repository is
+// dropped with everything in it, and counts for nothing. Neither option is
+// autoloaded, and neither holds the token.
 $fixture = fixture_json( 'answer.json' );
 $levels  = array( 'NONE' => 0, 'FIRST_QUARTILE' => 1, 'SECOND_QUARTILE' => 2, 'THIRD_QUARTILE' => 3, 'FOURTH_QUARTILE' => 4 );
 $days    = array();
@@ -270,8 +272,9 @@ $expected = array(
 	'login'   => 'proof-fixture',
 	'fetched' => '2026-12-18',
 	'start'   => '2026-08-02',
+	'range'   => 'start',
 	'days'    => array_values( $days ),
-	'month'   => array( 'key' => '2026-12', 'commits' => 34, 'merged' => 7, 'projects' => 2 ),
+	'month'   => array( 'key' => '2026-12', 'commits' => 34, 'merged' => 7 ),
 	'repos'   => array(
 		'proof-fixture/web-application'  => array( 'shipped' => array( 'title' => 'Fixture Work 69: The Backlog & <Cleanup>', 'date' => '2026-12-17', 'type' => 'pull_request' ) ),
 		'proof-fixture/browser-game'     => array( 'shipped' => array( 'title' => 'Fixture phase 5, prompt 1: the radio net', 'date' => '2026-12-07', 'type' => 'pull_request' ) ),
@@ -279,7 +282,7 @@ $expected = array(
 	),
 );
 $saved_data = $GLOBALS['proof_test_options']['proof_build_activity'];
-check( $expected === $saved_data, 'Saved: exactly the days, the month\'s counts without the private repository (23 + 0 + 11 commits, 4 + 0 + 3 merged, two projects with commits), and each public repository\'s newest shipped work' );
+check( $expected === $saved_data, 'Saved: exactly the days, from the saved start date, the month\'s counts without the private repository (23 + 0 + 11 commits, 4 + 0 + 3 merged), and each public repository\'s newest shipped work' );
 check( false === $GLOBALS['proof_test_autoload']['proof_build_activity'] && false === $GLOBALS['proof_test_autoload']['proof_build_activity_status'], 'Neither option is autoloaded' );
 check( array( 'checked' => '2026-12-18', 'result' => 'saved' ) === $GLOBALS['proof_test_options']['proof_build_activity_status'], 'The status: checked December 18, saved' );
 check( array( 'proof_build_activity', 'proof_build_activity_status' ) === array_keys( $GLOBALS['proof_test_options'] ), 'Nothing else is saved' );
@@ -312,7 +315,7 @@ $GLOBALS['proof_test_scripts'] = array();
 $html = render_block();
 check( $requests === count( $GLOBALS['proof_test_requests'] ), 'Rendering asks GitHub nothing' );
 check( array( array( 'proof-build-activity', 'https://jimlunsford.com/wp-content/themes/proof/assets/js/build-activity.js', array(), $GLOBALS['proof_test_version'], true ) ) === $GLOBALS['proof_test_scripts'], 'Its script is enqueued once, in the footer, with the theme version' );
-check( 0 === strpos( $html, '<section class="proof-build-activity proof-block" aria-labelledby="proof-build-activity-heading">' ) && 1 === preg_match( '#<div class="proof-section-heading">\s*<h2 id="proof-build-activity-heading">Build Activity</h2>\s*<p>Each square is a day since August 2, 2026, shaded by the number of contributions GitHub counted for me that day, such as commits, pull requests, issues and reviews\.</p>\s*</div>#', $html ), 'A section headed Build Activity, then the sentence saying what the squares count' );
+check( 0 === strpos( $html, '<section class="proof-build-activity proof-block" aria-labelledby="proof-build-activity-heading">' ) && 1 === preg_match( '#<div class="proof-section-heading">\s*<h2 id="proof-build-activity-heading">Build Activity</h2>\s*<p>Each square is one day since August 2, 2026\. Darker means more GitHub contributions that day\.</p>\s*</div>#', $html ), 'A section headed Build Activity, then the sentence saying what the squares count, from the saved start date' );
 check( false === strpos( $html, '—' ) && false === strpos( $html, '&mdash;' ), 'No em dash' );
 // The graph: one square a day, in order, with GitHub's level; the first
 // day's weekday as the grid's offset; Mon, Wed and Fri; a month's name over
@@ -337,30 +340,37 @@ $summary = number_format( $total ) . ' contributions from August 2, 2026 to Dece
 check( false !== strpos( $html, '<div class="proof-build-activity-graph" role="region" aria-label="Contribution Graph" tabindex="0">' ) && false !== strpos( $html, '<p class="screen-reader-text">' . $summary . '</p>' ), 'The graph is a region named Contribution Graph that the keyboard can scroll, with its summary as text: ' . $summary );
 check( 1 === preg_match( '#<p class="proof-build-activity-readout" aria-hidden="true" hidden>Point at a day to see its date and count\.</p>#', $html ), 'The readout under the graph is hidden until the script shows it' );
 check( 1 === preg_match( '#<p class="proof-build-activity-legend" aria-hidden="true">\s*<span>Less</span>\s*<span class="proof-build-activity-swatch" data-level="0"></span>\s*<span class="proof-build-activity-swatch" data-level="1"></span>\s*<span class="proof-build-activity-swatch" data-level="2"></span>\s*<span class="proof-build-activity-swatch" data-level="3"></span>\s*<span class="proof-build-activity-swatch" data-level="4"></span>\s*<span>More</span>\s*</p>#', $html ), 'Less, the five levels, More' );
-// The counts: the number, then its label, each exactly true.
+// The counts: the number, then its label, each exactly true. Active Days
+// counts the days of December the graph shows with at least one
+// contribution: not December's days without one, and no day of November.
 preg_match_all( '#<li><span class="proof-build-activity-number">([^<]*)</span> <span class="proof-build-activity-label">([^<]*)</span></li>#', $html, $counts, PREG_SET_ORDER );
-check( array( array( '34', 'Project Commits in December' ), array( '7', 'Project Pull Requests Merged in December' ), array( '2', 'Projects With Commits in December' ) ) === array_map( function( $count ) { return array( $count[1], $count[2] ); }, $counts ), 'Counts: 34 Project Commits in December, 7 Project Pull Requests Merged in December, 2 Projects With Commits in December' );
+$december = array_filter( $by_day, function( $date ) { return 0 === strpos( $date, '2026-12-' ); }, ARRAY_FILTER_USE_KEY );
+$november = array_filter( $by_day, function( $date ) { return 0 === strpos( $date, '2026-11-' ); }, ARRAY_FILTER_USE_KEY );
+check( 18 === count( $december ) && 15 === count( array_filter( $december ) ) && 3 === count( $december ) - count( array_filter( $december ) ) && count( array_filter( $november ) ) > 0, 'The fixture: December 1 to 18, 15 days with a contribution and 3 without; November has days with one too' );
+check( array( array( '34', 'Project Commits in December' ), array( '7', 'Project Pull Requests Merged in December' ), array( '15', 'Active Days in December' ) ) === array_map( function( $count ) { return array( $count[1], $count[2] ); }, $counts ), 'Counts: 34 Project Commits in December, 7 Project Pull Requests Merged in December, 15 Active Days in December, only December\'s days with a contribution' );
+check( false === stripos( $html, 'Projects With Commits' ), 'No Projects With Commits count' );
 // Recently Shipped: a real table, one row for each shown card with a public
 // GitHub Source, in the cards' order.
 $rows = function( $html ) {
-	preg_match( '#<tbody>(.*?)</tbody>#s', $html, $body );
-	preg_match_all( '#<tr>\s*<th scope="row">([^<]*)</th>\s*<td>([^<]*)</td>\s*<td>(?:<time datetime="([\d-]+)">([^<]*)</time>)?</td>\s*<td>(?:<a href="([^"]*)" aria-label="([^"]*)">Build Notes</a>)?</td>\s*</tr>#', isset( $body[1] ) ? $body[1] : '', $matches, PREG_SET_ORDER );
+	preg_match( '#<tbody role="rowgroup">(.*?)</tbody>#s', $html, $body );
+	preg_match_all( '#<tr role="row">\s*<th role="rowheader" scope="row">([^<]*)</th>\s*<td role="cell">([^<]*)</td>\s*<td role="cell">(?:<time datetime="([\d-]+)">([^<]*)</time>)?</td>\s*<td role="cell">(?:<a href="([^"]*)" aria-label="([^"]*)">Build Notes</a>)?</td>\s*</tr>#', isset( $body[1] ) ? $body[1] : '', $matches, PREG_SET_ORDER );
 	return array_map( function( $row ) { return array_slice( array_pad( $row, 7, '' ), 1 ); }, $matches );
 };
-check( 1 === preg_match( '#<h3 id="proof-build-activity-shipped-heading" class="proof-build-activity-subheading">Recently Shipped</h3>\s*<div class="proof-build-activity-table" role="region" aria-labelledby="proof-build-activity-shipped-heading" tabindex="0">\s*<table>\s*<thead>\s*<tr>\s*<th scope="col">Project</th>\s*<th scope="col">Latest Shipped</th>\s*<th scope="col">Date</th>\s*<th scope="col">Notes</th>\s*</tr>\s*</thead>#', $html ), 'Recently Shipped: a table with Project, Latest Shipped, Date and Notes column headers' );
+check( 1 === preg_match( '#<h3 id="proof-build-activity-shipped-heading" class="proof-build-activity-subheading">Recently Shipped</h3>\s*<div class="proof-build-activity-table">\s*<table role="table" aria-labelledby="proof-build-activity-shipped-heading">\s*<thead role="rowgroup">\s*<tr role="row">\s*<th role="columnheader" scope="col">Project</th>\s*<th role="columnheader" scope="col">Latest Shipped</th>\s*<th role="columnheader" scope="col">Date</th>\s*<th role="columnheader" scope="col">Notes</th>\s*</tr>\s*</thead>\s*<tbody role="rowgroup">#', $html ), 'Recently Shipped: a table named by its heading, with Project, Latest Shipped, Date and Notes column headers, each part with its role, so it stays a table for screen readers when its rows stack' );
+check( 1 === substr_count( $html, 'tabindex=' ) && 1 === substr_count( $html, 'role="region"' ), 'The table\'s box is not a region or a tab stop, since nothing in it scrolls: the graph is the block\'s one' );
 $web  = array( 'Fixture Web Application', 'Fixture Work 69: The Backlog &amp; &lt;Cleanup&gt;', '2026-12-17', 'Dec 17', 'https://jimlunsford.com/tag/fixture-notes/', 'Build Notes: Fixture Web Application' );
 $game = array( 'Fixture Browser Game', 'Fixture phase 5, prompt 1: the radio net', '2026-12-07', 'Dec 7', '', '' );
 $wp   = array( 'Fixture WordPress Plugin', 'v1.2.0', '2026-12-05', 'Dec 5', '', '' );
 check( array( $web, $game, $wp ) === $rows( $html ), 'Rows: each card with a public GitHub Source, in the cards\' order, its title as GitHub has it, escaped, its day, and its Build Notes link where it has one' );
 // Titles keep GitHub's own case: the game's is in sentence case, as many are.
-check( false !== strpos( $html, '<td>Fixture phase 5, prompt 1: the radio net</td>' ) && false === stripos( str_replace( 'Fixture phase 5, prompt 1: the radio net', '', $html ), 'radio net' ), 'A title in sentence case shows as GitHub has it, not in title case' );
+check( false !== strpos( $html, '<td role="cell">Fixture phase 5, prompt 1: the radio net</td>' ) && false === stripos( str_replace( 'Fixture phase 5, prompt 1: the radio net', '', $html ), 'radio net' ), 'A title in sentence case shows as GitHub has it, not in title case' );
 check( false === strpos( $html, 'Fixture Private Project' ) && false === strpos( $html, 'Fixture Recovery Notes' ), 'No row for the private repository\'s card or the card without a Source' );
 check( 1 === preg_match( '#<p class="proof-build-activity-updated">Updated December 18, 2026\. <a href="https://github\.com/proof-fixture">Full History on GitHub</a></p>\s*</section>#', $html ), 'Updated December 18, 2026, then Full History on GitHub, linked to the profile' );
 foreach ( array_merge( $private, array( PROOF_TEST_TOKEN ) ) as $secret ) {
 	check( false === strpos( $html, $secret ), 'The page doesn\'t hold "' . $secret . '"' );
 }
 // Every heading and label is title case.
-preg_match_all( '#<h[23][^>]*>([^<]*)</h[23]>|<th scope="col">([^<]*)</th>|aria-label="([^"]*)"|<span>(Less|More|Mon|Wed|Fri)</span>|<span class="proof-build-activity-label">([^<]*)</span>|>(Full History on GitHub)<#', $html, $label_matches, PREG_SET_ORDER );
+preg_match_all( '#<h[23][^>]*>([^<]*)</h[23]>|<th role="columnheader" scope="col">([^<]*)</th>|aria-label="([^"]*)"|<span>(Less|More|Mon|Wed|Fri)</span>|<span class="proof-build-activity-label">([^<]*)</span>|>(Full History on GitHub)<#', $html, $label_matches, PREG_SET_ORDER );
 $labels = array_unique( array_map( function( $match ) { return implode( '', array_slice( $match, 1 ) ); }, $label_matches ) );
 $small  = array( 'a', 'an', 'the', 'and', 'but', 'or', 'nor', 'at', 'by', 'for', 'in', 'of', 'on', 'to', 'as' );
 foreach ( $labels as $label ) {
@@ -476,6 +486,8 @@ $broken = array(
 	'a month 13'               => array( 'month' => array( 'key' => '2026-13' ) + $saved_data['month'] ) + $saved_data,
 	'a negative count'         => array( 'month' => array( 'merged' => -1 ) + $saved_data['month'] ) + $saved_data,
 	'a bad start date'         => array( 'start' => '2026-02-30' ) + $saved_data,
+	'no range'                 => array_diff_key( $saved_data, array( 'range' => true ) ),
+	'an unknown range'         => array( 'range' => 'month' ) + $saved_data,
 	'a bad login'              => array( 'login' => '<b>x</b>' ) + $saved_data,
 	'shipped without a date'   => array( 'repos' => array( 'proof-fixture/web-application' => array( 'shipped' => array( 'title' => 'x' ) ) ) ) + $saved_data,
 	'a repository without its shipped work' => array( 'repos' => array( 'proof-fixture/web-application' => array() ) ) + $saved_data,
@@ -534,10 +546,10 @@ check( true === proof_build_activity_fetch( $now ), 'Two spans: fetched' );
 $variables = json_decode( $GLOBALS['proof_test_requests'][0][1]['body'], true )['variables'];
 check( array( 'login', 'from0', 'to0', 'from1', 'to1' ) === array_keys( $variables ) && 2 === substr_count( json_decode( $GLOBALS['proof_test_requests'][0][1]['body'], true )['query'], 'contributionsCollection(' ), 'Two spans: two calendars asked for, and with no card linking GitHub, no repository' );
 $long_data = $GLOBALS['proof_test_options']['proof_build_activity'];
-check( 566 === count( $long_data['days'] ) && '2025-06-01' === $long_data['start'] && array() === $long_data['repos'] && array( 'key' => '2026-12', 'commits' => 0, 'merged' => 0, 'projects' => 0 ) === $long_data['month'], 'Two spans: 566 days from June 1, 2025, and no repository' );
+check( 566 === count( $long_data['days'] ) && '2025-06-01' === $long_data['start'] && 'start' === $long_data['range'] && array() === $long_data['repos'] && array( 'key' => '2026-12', 'commits' => 0, 'merged' => 0 ) === $long_data['month'], 'Two spans: 566 days from June 1, 2025, the saved start date, and no repository' );
 $view = proof_get_build_activity_view();
 check( 0 === $view['offset'] && 81 === $view['weeks'] && 'Jun' === $view['months'][0] && 'Jul' === $view['months'][4] && 'Jan' === $view['months'][30], 'Two spans: 81 weeks, June 1, 2025 a Sunday, Jun over the first week, Jul and Jan over theirs' );
-check( 'Each square is a day since June 1, 2025, shaded by the number of contributions GitHub counted for me that day, such as commits, pull requests, issues and reviews.' === $view['description'] && array() === $view['rows'], 'Two spans: the sentence names the start date, and there is no table' );
+check( 'Each square is one day since June 1, 2025. Darker means more GitHub contributions that day.' === $view['description'] && array() === $view['rows'], 'Two spans: the sentence names the start date, and there is no table' );
 // A start in the middle of the week moves the first square down, and a
 // month starting a week after another is still named.
 $GLOBALS['proof_test_options']['proof_build_activity'] = array( 'start' => '2026-08-05', 'days' => array_slice( $saved_data['days'], 3 ) ) + $saved_data;
@@ -554,7 +566,75 @@ $GLOBALS['proof_test_options']['proof_build_activity'] = array( 'start' => '2026
 check( array( 0 => 'Nov', 2 => 'Dec' ) === proof_get_build_activity_view()['months'], 'Starting Saturday, November 28: Nov over the first week, Dec two weeks on' );
 $GLOBALS['proof_test_options']['proof_build_activity'] = $saved_data;
 
-// 10. The schedule. The fetch runs on WordPress cron twice a day while the
+// 10. The sentence under the heading in its other form, and Active Days at
+// a month's boundary. With no start date saved the graph is the last 12
+// months, and the sentence says so. Active Days counts the days of the
+// month of the fetch, in Indianapolis, that the graph shows with at least
+// one contribution.
+// GitHub's answer for the spans a fetch at $at asks for, a day at a time,
+// each day's count from $count, through $through when GitHub has not
+// started the day after it yet.
+$calendar_for = function( DateTimeImmutable $at, $count, $through = null ) {
+	list( $first ) = proof_get_build_activity_range( $at );
+	$answer        = array( 'data' => array( 'user' => array( 'login' => 'proof-fixture' ) ) );
+	foreach ( proof_get_build_activity_windows( $first, $at ) as $index => $window ) {
+		$weeks = array();
+		for ( $day = $window[0]; $day <= $window[1] && ( null === $through || $day->format( 'Y-m-d' ) <= $through ); $day = $day->modify( '+1 day' ) ) {
+			$contributions = $count( $day->format( 'Y-m-d' ) );
+			$weeks[]       = array( 'contributionDays' => array( array( 'date' => $day->format( 'Y-m-d' ), 'contributionCount' => $contributions, 'contributionLevel' => $contributions ? 'FIRST_QUARTILE' : 'NONE' ) ) );
+		}
+		$answer['data']['user'][ 'c' . $index ] = array( 'contributionCalendar' => array( 'weeks' => $weeks ) );
+	}
+	return answer_with( $answer );
+};
+// The counts the block prints, each as its number and label.
+$printed_counts = function() {
+	preg_match_all( '#<li><span class="proof-build-activity-number">([^<]*)</span> <span class="proof-build-activity-label">([^<]*)</span></li>#', render_block(), $found, PREG_SET_ORDER );
+	return array_map( function( $count ) { return array( $count[1], $count[2] ); }, $found );
+};
+// In these calendars a day has no contribution when its date is a multiple
+// of three. $active_in counts a month's days with one, from the dates alone.
+$thirds    = function( $date ) { return (int) substr( $date, 8 ) % 3; };
+$active_in = function( $month, $through, $count ) {
+	$active = 0;
+	for ( $day = new DateTimeImmutable( $month . '-01' ); $day->format( 'Y-m' ) === $month && $day->format( 'Y-m-d' ) <= $through; $day = $day->modify( '+1 day' ) ) {
+		$active += $count( $day->format( 'Y-m-d' ) ) > 0 ? 1 : 0;
+	}
+	return $active;
+};
+$sentence_year = 'Each square is one day of the last 12 months. Darker means more GitHub contributions that day.';
+save_state( array(), array( 'proof_build_activity_username' => 'proof-fixture' ) );
+$GLOBALS['proof_test_answer'] = $calendar_for( $now, $thirds );
+check( true === proof_build_activity_fetch( $now ), 'No start date saved: fetched' );
+$year = $GLOBALS['proof_test_options']['proof_build_activity'];
+check( 'year' === $year['range'] && '2025-12-19' === $year['start'] && 365 === count( $year['days'] ), 'No start date saved: the last 12 months, December 19, 2025 to December 18, 2026, saved as the last 12 months' );
+check( $sentence_year === proof_get_build_activity_view()['description'] && 1 === preg_match( '#<h2 id="proof-build-activity-heading">Build Activity</h2>\s*<p>Each square is one day of the last 12 months\. Darker means more GitHub contributions that day\.</p>#', render_block() ), 'No start date saved: "' . $sentence_year . '"' );
+check( 12 === $active_in( '2026-12', '2026-12-18', $thirds ) && array( array( '0', 'Project Commits in December' ), array( '0', 'Project Pull Requests Merged in December' ), array( '12', 'Active Days in December' ) ) === $printed_counts(), 'No start date saved: 12 Active Days in December, the days from December 1 to 18 with a contribution' );
+save_state( array(), $on );
+check( $sentence_year === proof_get_build_activity_view()['description'], 'A start date saved since: the sentence still says the last 12 months, like the graph it sits over, until the next fetch' );
+// The month is Indianapolis's: at 23:59 on November 30 there, already
+// December 1 in UTC, the counts are November's.
+$late = new DateTimeImmutable( '2026-11-30 23:59:00', $zone );
+$GLOBALS['proof_test_answer'] = $calendar_for( $late, $thirds );
+check( '2026-12-01' === $late->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d' ) && true === proof_build_activity_fetch( $late ), 'Fetched at 23:59 on November 30 in Indianapolis, December 1 in UTC' );
+$boundary = $GLOBALS['proof_test_options']['proof_build_activity'];
+check( '2026-11' === $boundary['month']['key'] && '2026-11-30' === $boundary['fetched'] && 'start' === $boundary['range'], 'Saved as November\'s, fetched November 30, from the saved start date' );
+check( 20 === $active_in( '2026-11', '2026-11-30', $thirds ) && array( array( '0', 'Project Commits in November' ), array( '0', 'Project Pull Requests Merged in November' ), array( '20', 'Active Days in November' ) ) === $printed_counts(), '20 Active Days in November: its days with a contribution, and none of October\'s' );
+check( 'Each square is one day since August 2, 2026. Darker means more GitHub contributions that day.' === proof_get_build_activity_view()['description'], 'With a start date saved: "Each square is one day since August 2, 2026. Darker means more GitHub contributions that day."' );
+// Just after midnight on December 1, GitHub may not have started the day:
+// the graph ends November 30, and December has no active day yet.
+$early = new DateTimeImmutable( '2026-12-01 00:01:00', $zone );
+$GLOBALS['proof_test_answer'] = $calendar_for( $early, $thirds, '2026-11-30' );
+check( true === proof_build_activity_fetch( $early ), 'Fetched at 00:01 on December 1 in Indianapolis, before GitHub started that day' );
+$after = $GLOBALS['proof_test_options']['proof_build_activity'];
+check( '2026-12' === $after['month']['key'] && 121 === count( $after['days'] ) && 1 === preg_match( '#Monday, November 30, 2026: [^<]*</span></li>\s*</ol>#', render_block() ), 'Saved as December\'s, the graph ending November 30' );
+check( array( array( '0', 'Project Commits in December' ), array( '0', 'Project Pull Requests Merged in December' ), array( '0', 'Active Days in December' ) ) === $printed_counts(), '0 Active Days in December: November\'s days don\'t count' );
+$GLOBALS['proof_test_answer'] = $calendar_for( $early, function( $date ) { return '2026-12-01' === $date ? 2 : 1; } );
+check( true === proof_build_activity_fetch( $early ) && array( '1', 'Active Days in December' ) === $printed_counts()[2], 'With December 1 in the graph and a contribution on every day: Active Days in December is 1' );
+$GLOBALS['proof_test_options']['proof_build_activity'] = $saved_data;
+save_state( $cards, $on );
+
+// 11. The schedule. The fetch runs on WordPress cron twice a day while the
 // block is on, and comes off it when the block is off or the site changes
 // theme. A Customizer save fetches again a minute later. Cron calls the
 // fetch with no arguments.
@@ -574,7 +654,7 @@ check( array( array( 'single', 60, 'proof_build_activity_fetch' ) ) === $cron( t
 check( array() === $cron( false, array(), 'proof_build_activity_fetch_soon' ), 'A Customizer save with the block off: no fetch' );
 check( array( array( 'clear', 'proof_build_activity_fetch' ) ) === $cron( time() + 3600, $on, 'proof_build_activity_unschedule' ), 'A theme switch: taken off the schedule' );
 
-// 11. Projects page one: Build Activity after What I Am Building and before
+// 12. Projects page one: Build Activity after What I Am Building and before
 // Open to Work, in the first page's branch only, like the cards.
 $page = file_get_contents( dirname( __DIR__ ) . '/page-projects.php' );
 $part = strpos( $page, "get_template_part( 'template-parts/projects/build-activity' );" );

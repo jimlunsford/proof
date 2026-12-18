@@ -12,8 +12,9 @@
  *   'default' key, read from its source.
  *
  * Retired wording is the multi-word phrases in the Retired Wording table of
- * JimLunsford.com's wording standard; the list below is that table's. The
- * Open to Work phrases are kept only as SHA-256 hashes, so this public
+ * JimLunsford.com's wording standard; the list below is that table's, and
+ * since 2.8.0 "publishing system" too, the singular the standard also
+ * treats as retired where it replaces it. The Open to Work phrases are kept only as SHA-256 hashes, so this public
  * repository doesn't hold them: each run of words in a default is hashed and
  * compared. Matching ignores case, markup, entities and punctuation, and
  * takes whole words only: "Publishing&nbsp;Systems" matches "publishing
@@ -26,7 +27,8 @@
  */
 if ( 'cli' !== PHP_SAPI ) { exit; }
 
-// Retired wording: the multi-word phrases in the Retired Wording table.
+// Retired wording: the multi-word phrases in the Retired Wording table, then
+// the singular of one of them, which the standard replaces too.
 $retired = array(
 	'WordPress software',
 	'publishing systems',
@@ -39,6 +41,7 @@ $retired = array(
 	'practical AI-assisted workflows',
 	'Web Apps, Games, Discipline, and Recovery',
 	'Builder, Creator, Writer',
+	'publishing system',
 );
 // The phrases Open to Work's defaults held before 2.7.0: each one's word
 // count and the SHA-256 of its words, lowercase, joined by single spaces.
@@ -161,6 +164,7 @@ check( array( '"publishing systems"' ) === proof_wording_hits( 'Our <em>Publishi
 check( array( '"Builder, Creator, Writer"' ) === proof_wording_hits( 'BUILDER · CREATOR · WRITER', $retired, array() ), 'Matcher: other punctuation between the words' );
 check( array( '"rebuilding a life"' ) === proof_wording_hits( "Notes on\nrebuilding a\tlife you respect.", $retired, array() ), 'Matcher: line breaks and tabs between the words' );
 check( array() === proof_wording_hits( 'WordPress softwares and republishing systems', $retired, array() ), 'Matcher: whole words only' );
+check( array( '"publishing system"' ) === proof_wording_hits( 'A portable Publishing System built around Markdown.', $retired, array() ), 'Matcher: the singular "publishing system" is retired too, and doesn\'t count as the plural' );
 check( array( 'Fixture phrase' ) === proof_wording_hits( 'Here is A Fixture-Phrase, here!', array(), $fixture ) && array() === proof_wording_hits( 'A fixture phrase there.', array(), $fixture ), 'Matcher: a hashed phrase is found as its words, and only as all of them' );
 check( 3 === count( $hashed ) && count( $hashed ) === count( array_filter( $hashed, function( $phrase ) { return is_int( $phrase[0] ) && $phrase[0] > 1 && 1 === preg_match( '/^[0-9a-f]{64}$/', $phrase[1] ); } ) ), 'The Open to Work phrases: three, each a word count and a SHA-256 hash' );
 

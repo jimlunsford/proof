@@ -267,13 +267,18 @@ check( array( 'https://jimlunsford.com/category/ai-tech/', 'AI &amp; Tech', '12 
 // 5. The Bonumark Stream card. Since 2.8.0 its built-in description is the
 // live card's, the one JimLunsford.com's wording standard decided on December
 // 12, 2026, in the helper and so in the Customizer: "publishing platform", not
-// the singular of a retired phrase. A saved value still wins.
+// the singular of a retired phrase. The hidden Bonumark card has the same
+// text in place of its old "portable publishing system". A saved value still
+// wins.
 $bonumark_stream = 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.';
 $card_defaults   = proof_get_project_card_defaults();
 check( 'Bonumark Stream' === $card_defaults['bonumark_stream']['title'] && $bonumark_stream === $card_defaults['bonumark_stream']['description'], 'The Bonumark Stream card: the live card\'s description' );
 check( $bonumark_stream === setting( $customizer, 'proof_project_bonumark_stream_description' )->default, 'proof_project_bonumark_stream_description: the Customizer default is the same text' );
 check( 1 === substr_count( $helpers, var_export( $bonumark_stream, true ) ) && false === strpos( $functions, $bonumark_stream ), 'The Bonumark Stream description is written once, in inc/helpers.php' );
 check( 157 === strlen( $bonumark_stream ) && false === stripos( $bonumark_stream, 'publishing system' ), 'It is 157 characters, as the standard counts it, and says "publishing platform"' );
+check( false === $card_defaults['bonumark']['enabled'] && 'Bonumark' === $card_defaults['bonumark']['title'] && $bonumark_stream === $card_defaults['bonumark']['description'] && $bonumark_stream === setting( $customizer, 'proof_project_bonumark_description' )->default, 'The hidden Bonumark card: still hidden and titled Bonumark, its description the same text, in the helper and the Customizer' );
+$no_system = array_filter( $card_defaults, function( $card ) { return false !== stripos( $card['description'], 'publishing system' ) || false !== stripos( $card['description'], 'portable publishing' ); } );
+check( array() === $no_system && false === stripos( $helpers, 'publishing system' ) && false === stripos( $functions, 'publishing system' ), 'No card default, in inc/helpers.php or functions.php, says "publishing system"' );
 $cards_shown = array_column( proof_get_visible_project_cards(), 'description', 'title' );
 check( isset( $cards_shown['Bonumark Stream'] ) && $bonumark_stream === $cards_shown['Bonumark Stream'], 'With nothing saved, Projects shows that description' );
 $GLOBALS['proof_test_mods'] = array( 'proof_project_bonumark_stream_description' => ' Saved description. ' );

@@ -3,9 +3,10 @@
  * Build Activity, on page one of the Projects page template, since 2.8.0.
  *
  * A graph of the GitHub contributions GitHub counts for one user, one square
- * per day; three counts for the month, from the public repositories the
- * project cards link as their Source; and each of those repositories' newest
- * merged pull request or published release.
+ * per day; three counts for the month: two from the public repositories the
+ * project cards link as their Source, and the days of the month the graph
+ * shows with a contribution; and each of those repositories' newest merged
+ * pull request or published release.
  *
  * WordPress cron fetches the data from GitHub's GraphQL API twice a day and
  * saves it in the proof_build_activity option, which is not autoloaded. A
@@ -194,7 +195,9 @@ function proof_get_build_activity_projects() {
  * back starts five years back, and one after today starts today.
  *
  * @param DateTimeImmutable $now The time of the fetch.
- * @return DateTimeImmutable[] The first day and today, each at midnight.
+ * @return array The first day and today, each at midnight, then 'start' when
+ *               the first day comes from the saved start date, or 'year' for
+ *               the last 12 months.
  */
 function proof_get_build_activity_range( DateTimeImmutable $now ) {
 	$today    = $now->setTimezone( proof_get_build_activity_timezone() )->setTime( 0, 0 );
@@ -210,7 +213,7 @@ function proof_get_build_activity_range( DateTimeImmutable $now ) {
 		$first = $today;
 	}
 
-	return array( $first, $today );
+	return array( $first, $today, '' === $start ? 'year' : 'start' );
 }
 
 /**
@@ -434,9 +437,13 @@ function proof_build_activity_error_types( $body ) {
  * @param DateTimeImmutable $first    First day asked for.
  * @param DateTimeImmutable $now      The time of the fetch.
  * @param string[]          $repos    Repositories asked for, as owner/name.
+ * @param string            $range    'start' when the first day is the saved
+ *                                    start date, or 'year' for the last 12
+ *                                    months, as proof_get_build_activity_range()
+ *                                    says.
  * @return array|WP_Error
  */
-function proof_build_activity_parse( $response, $login, DateTimeImmutable $first, DateTimeImmutable $now, array $repos ) {
+function proof_build_activity_parse( $response, $login, DateTimeImmutable $first, DateTimeImmutable $now, array $repos, $range ) {
 	if ( is_wp_error( $response ) ) {
 		return new WP_Error( 'proof_build_activity_request', 'The request failed: ' . $response->get_error_code() . ', ' . $response->get_error_message() );
 	}
@@ -495,10 +502,9 @@ function proof_build_activity_parse( $response, $login, DateTimeImmutable $first
 	}
 
 	$month = array(
-		'key'      => $today->format( 'Y-m' ),
-		'commits'  => 0,
-		'merged'   => 0,
-		'projects' => 0,
+		'key'     => $today->format( 'Y-m' ),
+		'commits' => 0,
+		'merged'  => 0,
 	);
 	$saved = array();
 
@@ -517,9 +523,8 @@ function proof_build_activity_parse( $response, $login, DateTimeImmutable $first
 			return new WP_Error( 'proof_build_activity_counts', 'GitHub sent no count for a project.' . proof_build_activity_error_types( $body ) );
 		}
 
-		$month['commits']  += $commits;
-		$month['merged']   += $merged;
-		$month['projects'] += $commits > 0 ? 1 : 0;
+		$month['commits'] += $commits;
+		$month['merged']  += $merged;
 		$saved[ strtolower( $repo ) ] = array( 'shipped' => proof_build_activity_latest_shipped( $repository ) );
 	}
 
@@ -528,6 +533,7 @@ function proof_build_activity_parse( $response, $login, DateTimeImmutable $first
 		'login'   => $user['login'],
 		'fetched' => $now->setTimezone( $zone )->format( 'Y-m-d' ),
 		'start'   => $first->format( 'Y-m-d' ),
+		'range'   => 'year' === $range ? 'year' : 'start',
 		'days'    => $list,
 		'month'   => $month,
 		'repos'   => $saved,
@@ -552,8 +558,9 @@ function proof_build_activity_fetch( $now = null ) {
 	}
 
 	$now   = $now instanceof DateTimeImmutable ? $now->setTimezone( proof_get_build_activity_timezone() ) : new DateTimeImmutable( 'now', proof_get_build_activity_timezone() );
-	$first = proof_get_build_activity_range( $now )[0];
 	$repos = array();
+
+	list( $first, , $range ) = proof_get_build_activity_range( $now );
 
 	// Each repository once, as the first card that links it spells it.
 	foreach ( proof_get_build_activity_projects() as $project ) {
@@ -580,7 +587,7 @@ function proof_build_activity_fetch( $now = null ) {
 			'body'                => wp_json_encode( proof_build_activity_request( $login, $first, $now, $repos ) ),
 		)
 	);
-	$data     = proof_build_activity_parse( $response, $login, $first, $now, $repos );
+	$data     = proof_build_activity_parse( $response, $login, $first, $now, $repos, $range );
 
 	if ( is_wp_error( $data ) ) {
 		// The reason never holds the token, even if an error message quotes it.
@@ -656,11 +663,11 @@ add_action( 'switch_theme', 'proof_build_activity_unschedule' );
  * @return bool
  */
 function proof_build_activity_is_valid( $data ) {
-	if ( ! is_array( $data ) || 1 !== ( isset( $data['version'] ) ? $data['version'] : null ) || ! isset( $data['login'], $data['fetched'], $data['start'], $data['days'], $data['month'], $data['repos'] ) ) {
+	if ( ! is_array( $data ) || 1 !== ( isset( $data['version'] ) ? $data['version'] : null ) || ! isset( $data['login'], $data['fetched'], $data['start'], $data['range'], $data['days'], $data['month'], $data['repos'] ) ) {
 		return false;
 	}
 
-	if ( '' === proof_sanitize_github_username_input( $data['login'] ) || '' === proof_sanitize_date_input( $data['fetched'] ) || '' === proof_sanitize_date_input( $data['start'] ) || ! is_array( $data['days'] ) || ! $data['days'] || ! is_array( $data['repos'] ) ) {
+	if ( '' === proof_sanitize_github_username_input( $data['login'] ) || '' === proof_sanitize_date_input( $data['fetched'] ) || '' === proof_sanitize_date_input( $data['start'] ) || ! in_array( $data['range'], array( 'start', 'year' ), true ) || ! is_array( $data['days'] ) || ! $data['days'] || ! is_array( $data['repos'] ) ) {
 		return false;
 	}
 
@@ -672,11 +679,11 @@ function proof_build_activity_is_valid( $data ) {
 
 	$month = $data['month'];
 
-	if ( ! is_array( $month ) || ! isset( $month['key'], $month['commits'], $month['merged'], $month['projects'] ) || 1 !== preg_match( '/^\d{4}-(0[1-9]|1[0-2])$/', (string) $month['key'] ) ) {
+	if ( ! is_array( $month ) || ! isset( $month['key'], $month['commits'], $month['merged'] ) || 1 !== preg_match( '/^\d{4}-(0[1-9]|1[0-2])$/', (string) $month['key'] ) ) {
 		return false;
 	}
 
-	foreach ( array( 'commits', 'merged', 'projects' ) as $count ) {
+	foreach ( array( 'commits', 'merged' ) as $count ) {
 		if ( ! is_int( $month[ $count ] ) || $month[ $count ] < 0 ) {
 			return false;
 		}
@@ -763,6 +770,11 @@ function proof_get_build_activity_view() {
 	$total   = 0;
 	$active  = 0;
 	$busiest = null;
+	// Active Days: the days of the month of the fetch the graph shows with at
+	// least one contribution, counted here so the number always matches the
+	// graph.
+	$month_days = 0;
+	$month_key  = $data['month']['key'] . '-';
 
 	foreach ( $data['days'] as $index => $day ) {
 		$date   = $first->modify( '+' . $index . ' days' );
@@ -795,8 +807,9 @@ function proof_get_build_activity_view() {
 			'text'  => $text,
 		);
 
-		$total  += $day[0];
-		$active += $day[0] > 0 ? 1 : 0;
+		$total      += $day[0];
+		$active     += $day[0] > 0 ? 1 : 0;
+		$month_days += $day[0] > 0 && 0 === strpos( $key, $month_key ) ? 1 : 0;
 
 		if ( $day[0] > 0 && ( null === $busiest || $day[0] > $busiest[1] ) ) {
 			$busiest = array( $key, $day[0] );
@@ -840,9 +853,9 @@ function proof_get_build_activity_view() {
 			'label'  => sprintf( __( 'Project Pull Requests Merged in %s', 'proof' ), $month_name ),
 		),
 		array(
-			'number' => $data['month']['projects'],
+			'number' => $month_days,
 			/* translators: %s: a month's name. */
-			'label'  => sprintf( __( 'Projects With Commits in %s', 'proof' ), $month_name ),
+			'label'  => sprintf( __( 'Active Days in %s', 'proof' ), $month_name ),
 		),
 	);
 	$rows       = array();
@@ -867,9 +880,16 @@ function proof_get_build_activity_view() {
 		);
 	}
 
-	return array(
+	// With no start date saved, the graph is the last 12 months.
+	if ( 'year' === $data['range'] ) {
+		$description = __( 'Each square is one day of the last 12 months. Darker means more GitHub contributions that day.', 'proof' );
+	} else {
 		/* translators: %s: the first date the graph shows. */
-		'description' => sprintf( __( 'Each square is a day since %s, shaded by the number of contributions GitHub counted for me that day, such as commits, pull requests, issues and reviews.', 'proof' ), proof_build_activity_format_date( $data['start'], 'F j, Y' ) ),
+		$description = sprintf( __( 'Each square is one day since %s. Darker means more GitHub contributions that day.', 'proof' ), proof_build_activity_format_date( $data['start'], 'F j, Y' ) );
+	}
+
+	return array(
+		'description' => $description,
 		'summary'     => $summary,
 		'offset'      => $offset,
 		'weeks'       => $weeks,

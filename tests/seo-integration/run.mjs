@@ -330,8 +330,12 @@ try {
     same(savedHtml('projects-release-seeded').match(/<header class="proof-projects-header proof-archive-header proof-block">[\s\S]*?<p class="proof-link-row">\s*<a href="([^"]*)">Start Here<\/a>/)?.[1], site('/'),
       'seeded: Projects\' Start Here button links Why I Build This Way, so the home page on a site without that post');
     const seededCards = [...savedHtml('projects-release-seeded').matchAll(/<article class="proof-project-card proof-item proof-item--card proof-item--links">\s*<h3 class="proof-item-title">([^<]*)<\/h3>\s*<div class="proof-project-card-description proof-item-description">\s*<p>([^<]*)<\/p>/g)].map(([, title, description]) => [title, description]);
-    same(seededCards.find(([title]) => title === 'Bonumark Stream'), ['Bonumark Stream', 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.'],
-      'seeded: the Bonumark Stream card\'s default description is the live card\'s');
+    // The hidden Bonumark card, which the fixture shows, has the same text
+    // since 2.8.0, so no default holds retired wording.
+    const bonumarkStream = 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.';
+    same(seededCards.filter(([title]) => title.startsWith('Bonumark')), [['Bonumark Stream', bonumarkStream], ['Bonumark', bonumarkStream]],
+      'seeded: the Bonumark Stream card\'s default description is the live card\'s, and the hidden Bonumark card, shown here, has the same');
+    check(seededRoutes.every(([, label]) => !/publishing systems?\b/i.test(savedHtml(`${label}-seeded`))), 'seeded: no page says "publishing system"');
     check(feedCards(savedHtml('notes-category-release-seeded')).length > 0 && feedLabels(savedHtml('notes-category-release-seeded')).length === 0 && !savedHtml('notes-category-release-seeded').includes('proof-item-label'), 'seeded: the Notes category archive lists its posts without a category label, as before');
     // The Work's Recent Published Work list (newest non-Projects posts) is not paginated.
     for (const [route, label] of [['/the-work/', 'the-work'], ['/work-template-fixture/', 'work-template']]) {
@@ -647,10 +651,10 @@ try {
     check([['user(login: $login)', 1], ['contributionsCollection(', 1], ['repository(owner:', 4], [' isPrivate ', 4], ['search(type: ISSUE', 4]].every(([field, count]) => asked.query.split(field).length - 1 === count) && !['proof-fixture', ...repoNames].some(name => asked.query.includes(name)),
       'Build Activity fetch: the query asks for the user\'s contribution calendar and the four repositories, whether each is private, and names neither the user nor a repository');
     const saved = fetched.saved;
-    same([saved.version, saved.login, saved.fetched, saved.start, saved.days.length], [1, 'proof-fixture', fetched.today, start, 121], 'Build Activity fetch: version 1 data for proof-fixture, fetched today, one entry for each of the 121 days');
+    same([saved.version, saved.login, saved.fetched, saved.start, saved.range, saved.days.length], [1, 'proof-fixture', fetched.today, start, 'start', 121], 'Build Activity fetch: version 1 data for proof-fixture, fetched today, from the saved start date, one entry for each of the 121 days');
     same(saved.days, Array.from({ length: 121 }, (unused, index) => { let date = start; for (let step = 0; step < index; step++) date = dayAfter(date); const count = standInCount(date); return [count, standInLevel(count)]; }),
       'Build Activity fetch: each day\'s count and GitHub\'s level for it, as GitHub sent them');
-    same(saved.month, { key: fetched.today.slice(0, 7), commits: 34, merged: 7, projects: 2 }, 'Build Activity fetch: this month\'s counts add up the three public repositories only: 23, 0 and 11 commits, 4, 0 and 3 merged pull requests, two with commits');
+    same(saved.month, { key: fetched.today.slice(0, 7), commits: 34, merged: 7 }, 'Build Activity fetch: this month\'s counts add up the three public repositories only: 23, 0 and 11 commits, 4, 0 and 3 merged pull requests');
     same(saved.repos, {
       'proof-fixture/web-application': { shipped: { title: 'Fixture Work 69: The Backlog & <Cleanup>', date: '2026-12-17', type: 'pull_request' } },
       'proof-fixture/browser-game': { shipped: { title: 'Fixture phase 5, prompt 1: the radio net', date: '2026-12-07', type: 'pull_request' } },
@@ -674,7 +678,7 @@ try {
     check(navigationScript.includes(`${site('/wp-content/themes/proof/assets/js/navigation.js')}?ver=${candidateVersion}"`) && activityScripts('projects-activity')[0] === navigationScript.replace('proof-navigation-js', 'proof-build-activity-js').replace('/assets/js/navigation.js?', '/assets/js/build-activity.js?'),
       'Projects page one: the script, with the theme version, printed as the navigation script is');
     check(activityHtml.startsWith('<section class="proof-build-activity proof-block" aria-labelledby="proof-build-activity-heading">\n\t<div class="proof-section-heading">\n\t\t<h2 id="proof-build-activity-heading">Build Activity</h2>\n'
-      + `\t\t<p>Each square is a day since ${longDate(start)}, shaded by the number of contributions GitHub counted for me that day, such as commits, pull requests, issues and reviews.</p>\n`), 'Build Activity: its heading, and the sentence saying what each square counts since the start date');
+      + `\t\t<p>Each square is one day since ${longDate(start)}. Darker means more GitHub contributions that day.</p>\n`), 'Build Activity: its heading, and the sentence saying what each square counts since the start date');
     const squares = [...activityHtml.matchAll(/<li class="proof-build-activity-day" data-level="(\d)" data-date="([\d-]+)" title="([^"]*)"><span class="screen-reader-text">([^<]*)<\/span><\/li>/g)].map(([, level, date, title, text]) => [Number(level), date, title, text]);
     same(squares, saved.days.map(([count, level], index) => { let date = start; for (let step = 0; step < index; step++) date = dayAfter(date); const text = `${longDate(date, true)}: ${count === 0 ? 'No contributions' : `${count} contribution${count === 1 ? '' : 's'}`}`; return [level, date, text, text]; }),
       'Build Activity: one square for each saved day, in order, with its level, its date, and its date and count for hover and for screen readers');
@@ -682,17 +686,21 @@ try {
     check(activityHtml.includes(`<ol class="proof-build-activity-days" data-offset="${offset}">`) && (activityHtml.match(/<div class="proof-build-activity-months" aria-hidden="true">([\s\S]*?)<\/div>/)?.[1].match(/<span>/g) ?? []).length === Math.ceil((offset + 121) / 7),
       'Build Activity: the first square on its weekday\'s row, and one month slot for each week');
     const monthName = new Date(`${fetched.today}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long' });
+    // Active Days: this month's days in the saved calendar with a contribution.
+    const activeDays = saved.days.filter(([count], index) => { let date = start; for (let step = 0; step < index; step++) date = dayAfter(date); return count > 0 && date.startsWith(`${fetched.today.slice(0, 7)}-`); }).length;
     same([...activityHtml.matchAll(/<li><span class="proof-build-activity-number">([^<]*)<\/span> <span class="proof-build-activity-label">([^<]*)<\/span><\/li>/g)].map(([, number, label]) => [number, label]),
-      [['34', `Project Commits in ${monthName}`], ['7', `Project Pull Requests Merged in ${monthName}`], ['2', `Projects With Commits in ${monthName}`]], 'Build Activity: the month\'s three counts, labeled with what they count');
+      [['34', `Project Commits in ${monthName}`], ['7', `Project Pull Requests Merged in ${monthName}`], [String(activeDays), `Active Days in ${monthName}`]], `Build Activity: the month's three counts, labeled with what they count; Active Days is ${activeDays}, this month's days with a contribution`);
+    check(!activityHtml.includes('Projects With Commits'), 'Build Activity: no Projects With Commits count');
     const shippedDate = (date, short) => (fetched.today.slice(0, 4) === date.slice(0, 4) ? short : `${short}, ${date.slice(0, 4)}`);
-    const shippedRows = label => [...(savedHtml(label).match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1] ?? '').matchAll(/<tr>\s*<th scope="row">([^<]*)<\/th>\s*<td>([^<]*)<\/td>\s*<td>(?:<time datetime="([^"]*)">([^<]*)<\/time>)?<\/td>\s*<td>(?:<a href="([^"]*)" aria-label="([^"]*)">Build Notes<\/a>)?<\/td>\s*<\/tr>/g)]
+    const shippedRows = label => [...(savedHtml(label).match(/<tbody role="rowgroup">([\s\S]*?)<\/tbody>/)?.[1] ?? '').matchAll(/<tr role="row">\s*<th role="rowheader" scope="row">([^<]*)<\/th>\s*<td role="cell">([^<]*)<\/td>\s*<td role="cell">(?:<time datetime="([^"]*)">([^<]*)<\/time>)?<\/td>\s*<td role="cell">(?:<a href="([^"]*)" aria-label="([^"]*)">Build Notes<\/a>)?<\/td>\s*<\/tr>/g)]
       .map(([, project, shipped, date, text, href, name]) => [project, shipped, date, text, href ? [href, name] : null]);
     const webRow = ['Fixture Web Application', 'Fixture Work 69: The Backlog &amp; &lt;Cleanup&gt;', '2026-12-17', shippedDate('2026-12-17', 'Dec 17'), [notes.tags['proof-build-notes'], 'Build Notes: Fixture Web Application']];
     const gameRow = ['Fixture Browser Game', 'Fixture phase 5, prompt 1: the radio net', '2026-12-07', shippedDate('2026-12-07', 'Dec 7'), null];
     const pluginRow = ['Fixture WordPress Plugin', 'v1.2.0', '2026-12-05', shippedDate('2026-12-05', 'Dec 5'), null];
     same(shippedRows('projects-activity'), [webRow, gameRow, pluginRow], 'Recently Shipped: one row for each card with a public GitHub Source, in the cards\' order, its title escaped, its date, and its card\'s Build Notes link');
-    check(activityHtml.includes('<h3 id="proof-build-activity-shipped-heading" class="proof-build-activity-subheading">Recently Shipped</h3>') && activityHtml.includes('<div class="proof-build-activity-table" role="region" aria-labelledby="proof-build-activity-shipped-heading" tabindex="0">')
-      && /<thead>\s*<tr>\s*<th scope="col">Project<\/th>\s*<th scope="col">Latest Shipped<\/th>\s*<th scope="col">Date<\/th>\s*<th scope="col">Notes<\/th>\s*<\/tr>\s*<\/thead>/.test(activityHtml), 'Recently Shipped: a table with column headers Project, Latest Shipped, Date and Notes');
+    check(activityHtml.includes('<h3 id="proof-build-activity-shipped-heading" class="proof-build-activity-subheading">Recently Shipped</h3>\n\t\t<div class="proof-build-activity-table">\n\t\t\t<table role="table" aria-labelledby="proof-build-activity-shipped-heading">')
+      && /<thead role="rowgroup">\s*<tr role="row">\s*<th role="columnheader" scope="col">Project<\/th>\s*<th role="columnheader" scope="col">Latest Shipped<\/th>\s*<th role="columnheader" scope="col">Date<\/th>\s*<th role="columnheader" scope="col">Notes<\/th>\s*<\/tr>\s*<\/thead>/.test(activityHtml),
+      'Recently Shipped: a table named by its heading, with column headers Project, Latest Shipped, Date and Notes, each part with its role, in a box that is no tab stop');
     check(activityHtml.includes(`<p class="proof-build-activity-updated">Updated ${longDate(fetched.today)}. <a href="https://github.com/proof-fixture">Full History on GitHub</a></p>\n</section>\n`), 'Build Activity: Updated and the day it was fetched, then Full History on GitHub');
     check(activityHtml.includes('<div class="proof-build-activity-graph" role="region" aria-label="Contribution Graph" tabindex="0">') && /<p class="proof-build-activity-legend" aria-hidden="true">\s*<span>Less<\/span>(\s*<span class="proof-build-activity-swatch" data-level="\d"><\/span>){5}\s*<span>More<\/span>\s*<\/p>/.test(activityHtml),
       'Build Activity: the graph is a labeled region, with its Less and More legend');
@@ -716,6 +724,18 @@ try {
     same([failed.token_options, failed.log.some(line => line.includes('proof_fixture_token'))], [[], false], 'Build Activity fail: the token is in neither the log nor any option');
     same((await request(server, '/projects/', 'projects-activity-failed')).status, 200, 'Build Activity fail: Projects HTTP 200');
     same(activitySection('projects-activity-failed'), [activityHtml], 'Build Activity fail: the section is the last good data\'s, byte for byte, with its date');
+    // With no start date saved, a fetch saves the last 12 months, and the
+    // sentence says so. Saved again, the start date brings the same data back.
+    const year = await activity('year');
+    const [todayYear, todayMonth, todayDay] = year.today.split('-').map(Number);
+    const yearStart = new Date(Date.UTC(todayYear - 1, todayMonth - 1, todayDay + 1)).toISOString().slice(0, 10);
+    same([year.status, year.checks, year.requests.length, year.changed, year.saved.range, year.saved.start, year.saved.days.length], ['PASS', 1, 1, true, 'year', yearStart, dayCount(yearStart, year.today)],
+      `Build Activity, no start date: one fetch saves the last 12 months, ${yearStart} to ${year.today}`);
+    same((await request(server, '/projects/', 'projects-activity-year')).status, 200, 'Build Activity, no start date: Projects HTTP 200');
+    check((activitySection('projects-activity-year')[0] ?? '').includes('\t\t<p>Each square is one day of the last 12 months. Darker means more GitHub contributions that day.</p>\n'),
+      'Build Activity, no start date: "Each square is one day of the last 12 months. Darker means more GitHub contributions that day."');
+    const yearReset = await activity('year-reset');
+    same([yearReset.status, yearReset.checks, yearReset.requests.length, yearReset.saved], ['PASS', 1, 1, saved], 'Build Activity: the start date saved again, the next fetch saves the same data as before');
     // Without the token the block is off, though the data stays saved.
     await activity('no-token');
     same((await request(server, '/projects/', 'projects-activity-token-removed')).status, 200, 'Build Activity, the token removed: Projects HTTP 200');
@@ -725,7 +745,7 @@ try {
     same((await activity('cleanup')).status, 'PASS', 'Build Activity: the settings, the fifth card, the saved data, the cron event and the stand-in removed');
     same(await matchesRelease('build-activity-removed', [['/projects/', 'projects-release'], ['/', 'home-release']]), { 'projects-release': [], 'home-release': [] },
       'build-activity-removed: the homepage and Projects are Proof 2.7.0\'s again');
-    console.log(`PASS: Build Activity in real WordPress: off with nothing saved, without the token and without data; one fetch through WordPress cron's hook, ${saved.days.length} days and three public repositories saved, the private one dropped; the page reads only the saved copy; a failed fetch keeps it.`);
+    console.log(`PASS: Build Activity in real WordPress: off with nothing saved, without the token and without data; one fetch through WordPress cron's hook, ${saved.days.length} days and three public repositories saved, the private one dropped; the page reads only the saved copy, Active Days counted from it; a failed fetch keeps it; with no start date a fetch saves and describes the last 12 months.`);
 
     // 2.5.2: the category label on archive cards. Three posts on one day in
     // 2001, by one author, each in a different category, with one ordinary tag.

@@ -243,7 +243,7 @@ check( array() === $archive_labels, 'No runtime file prints an "Archive" label' 
 // section title and control labels for it follow the rule too.
 foreach ( array(
 	'template-parts/projects/build-activity.php' => array( 'Build Activity', 'Contribution Graph', 'Mon', 'Wed', 'Fri', 'Less', 'More', 'Recently Shipped', 'Project', 'Latest Shipped', 'Date', 'Notes', 'Build Notes', 'Full History on GitHub' ),
-	'inc/build-activity.php'                     => array( 'Project Commits in %s', 'Project Pull Requests Merged in %s', 'Projects With Commits in %s', 'Build Notes' ),
+	'inc/build-activity.php'                     => array( 'Project Commits in %s', 'Project Pull Requests Merged in %s', 'Active Days in %s', 'Build Notes' ),
 ) as $path => $expected ) {
 	foreach ( $expected as $label ) {
 		check( isset( $labels[ $path . ': ' . $label ] ), $path . ': "' . $label . '" is among the labels checked' );

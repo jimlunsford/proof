@@ -175,8 +175,9 @@ foreach (['project-fixture-3','project-fixture-6'] as $path) {
 // the username and start date as saved. The data is saved once, below: what a
 // fetch on December 18, 2026, at 9:30 in the morning in Indianapolis saved
 // from tests/build-activity/answer.json for the four cards' repositories, the
-// private one dropped. A page load only reads it, and any request to GitHub
-// is answered here with an error, so none leaves the site.
+// private one dropped, from the saved start date. A page load only reads it,
+// and any request to GitHub is answered here with an error, so none leaves
+// the site.
 file_put_contents(WPMU_PLUGIN_DIR.'/proof-disposable-build-activity.php', <<<'PHP'
 <?php
 if (isset($_COOKIE['proof_fixture_build_activity']) && !defined('PROOF_GITHUB_TOKEN')) {
@@ -196,7 +197,7 @@ $activity_zone = proof_get_build_activity_timezone();
 $activity = proof_build_activity_parse(
 	['headers'=>[], 'response'=>['code'=>200, 'message'=>'OK'], 'body'=>file_get_contents(get_template_directory().'/tests/build-activity/answer.json')],
 	'proof-fixture', new DateTimeImmutable('2026-08-02', $activity_zone), new DateTimeImmutable('2026-12-18 09:30', $activity_zone),
-	['proof-fixture/web-application', 'proof-fixture/browser-game', 'proof-fixture/wordpress-plugin', 'proof-fixture/private-repo']
+	['proof-fixture/web-application', 'proof-fixture/browser-game', 'proof-fixture/wordpress-plugin', 'proof-fixture/private-repo'], 'start'
 );
 if (is_wp_error($activity) || ['proof-fixture/web-application', 'proof-fixture/browser-game', 'proof-fixture/wordpress-plugin'] !== array_keys($activity['repos'])) { throw new RuntimeException('Build Activity fixture data required'); }
 update_option('proof_build_activity', $activity, false);

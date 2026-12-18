@@ -1232,7 +1232,8 @@ function proof_seo_fixture_use_theme( $slug ) {
  * 2.8.0: the new default of each setting whose default 2.8.0 changes, as
  * JimLunsford.com shows that copy since December 18, 2026: the homepage's
  * Start Here slots, the Projects page's Start Here address and the Bonumark
- * Stream card's description. The runner gives them to Proof 2.7.0 as saved
+ * Stream card's description, which the hidden Bonumark card shares since
+ * 2.8.0. The runner gives them to Proof 2.7.0 as saved
  * settings (proof_seo_fixture_use_theme()), so the release prints what the
  * candidate must print with nothing saved. A slot the site hides is saved
  * with an empty URL, as the site saves it. Why I Build This Way's address is
@@ -1254,6 +1255,7 @@ function proof_seo_fixture_2_8_0_defaults() {
 		'proof_identity_destination_contact_url'                 => '',
 		'proof_projects_start_here_url'                          => proof_get_post_url_by_path( 'why-i-build-this-way' ),
 		'proof_project_bonumark_stream_description'              => 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.',
+		'proof_project_bonumark_description'                     => 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.',
 	);
 }
 
@@ -1280,6 +1282,9 @@ function proof_seo_fixture_2_8_0_defaults() {
  * - 'fetch': the cron event's fetch, answered.
  * - 'order' and 'order-reset': card four at position 1, then without it.
  * - 'fail': the cron event's fetch, answered with HTTP 502.
+ * - 'year' and 'year-reset': the start date removed, so the graph is the
+ *   last 12 months, and the cron event's fetch, answered; then the start
+ *   date saved again and fetched again.
  * - 'no-token': the token off again.
  * - 'report': nothing changes.
  * - 'cleanup': everything above removed.
@@ -1426,7 +1431,8 @@ PHP
 		foreach ( $fifth as $field => $value ) {
 			set_theme_mod( 'proof_project_fifth_' . $field, $value );
 		}
-		$fixture['build_activity']['mods'] = array_merge( array( 'proof_build_activity_username', 'proof_build_activity_start_date' ), array_map( function( $field ) { return 'proof_project_fifth_' . $field; }, array_keys( $fifth ) ) );
+		$fixture['build_activity']['mods']  = array_merge( array( 'proof_build_activity_username', 'proof_build_activity_start_date' ), array_map( function( $field ) { return 'proof_project_fifth_' . $field; }, array_keys( $fifth ) ) );
+		$fixture['build_activity']['start'] = $day;
 		update_option( 'proof_seo_fixture', $fixture );
 		$check( array( 'bonumark_stream' => 'proof-fixture/web-application', 'carceris' => 'proof-fixture/browser-game', 'capsarium' => 'proof-fixture/wordpress-plugin', 'fifth' => 'proof-fixture/private-repo' ) === array_map( function( $project ) { return $project['repo']; }, proof_get_build_activity_projects() ), 'the cards with a GitHub Source link, in the cards\' order: the card without one is left out' );
 		$check( ! proof_build_activity_is_enabled() && false === proof_build_activity_fetch(), 'a username but no token: off, and a fetch asks GitHub nothing' );
@@ -1441,6 +1447,16 @@ PHP
 		// As WordPress cron runs it: the event's hook, with no arguments.
 		do_action( 'proof_build_activity_fetch' );
 		ini_restore( 'error_log' );
+		$github( array( 'mode' => 'offline' ) );
+	} elseif ( 'year' === $state || 'year-reset' === $state ) {
+		if ( 'year' === $state ) {
+			remove_theme_mod( 'proof_build_activity_start_date' );
+		} else {
+			set_theme_mod( 'proof_build_activity_start_date', $fixture['build_activity']['start'] );
+		}
+		$check( proof_build_activity_is_enabled() && ( 'year' === $state ? '' : $fixture['build_activity']['start'] ) === proof_get_build_activity_start_date(), 'on, ' . ( 'year' === $state ? 'with no start date' : 'with the start date saved again' ) );
+		$github( array( 'mode' => 'answer' ) );
+		do_action( 'proof_build_activity_fetch' );
 		$github( array( 'mode' => 'offline' ) );
 	} elseif ( 'order' === $state || 'order-reset' === $state ) {
 		if ( 'order' === $state ) {

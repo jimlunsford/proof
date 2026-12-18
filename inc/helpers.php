@@ -123,14 +123,18 @@ function proof_get_projects_start_here_url() {
  * both empty by default. Since 2.5.0 a fifth card, key fifth, follows the
  * others: hidden, with every text field empty, so it shows nothing until it
  * is filled in and shown. Where cards appear is a separate setting, Position
- * (see proof_get_project_cards()).
+ * (see proof_get_project_cards()). Since 2.8.0 the Bonumark Stream card's
+ * description is the live card's text, and the hidden bonumark card has the
+ * same text, so no default holds retired wording.
  */
 function proof_get_project_card_defaults() {
+	$bonumark_stream = 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.';
+
 	return array(
 		'bonumark_stream' => array(
 			'enabled'     => true,
 			'title'       => 'Bonumark Stream',
-			'description' => 'A microblog and short-form publishing platform for people who want their posts, photos, and notes on a site they control, not trapped inside social networks.',
+			'description' => $bonumark_stream,
 			'link_label'  => '',
 			'url'         => '',
 			'source_url'  => '',
@@ -150,7 +154,7 @@ function proof_get_project_card_defaults() {
 		'bonumark' => array(
 			'enabled'     => false,
 			'title'       => 'Bonumark',
-			'description' => 'A portable publishing system built around Markdown, clean content, ownership, and shared-hosting usability. The goal is clean publishing without unnecessary dependence.',
+			'description' => $bonumark_stream,
 			'link_label'  => '',
 			'url'         => '',
 			'source_url'  => '',

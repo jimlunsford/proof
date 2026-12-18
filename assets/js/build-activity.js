@@ -2,11 +2,13 @@
  * Build Activity, since 2.8.0. The readout under the graph shows the date and
  * count of the day under the pointer or with focus, and the arrow keys move
  * between days: up and down a day, left and right a week, Home and End to the
- * first and last day. The graph is one stop in the tab order.
+ * first and last day. The graph is one stop in the tab order. When the
+ * graph's box is narrower than the graph, as on a phone, it opens scrolled to
+ * the newest weeks.
  *
  * Without JavaScript every day still carries its date and count, as text for
  * screen readers and as a tooltip, and the graph's box can be scrolled from
- * the keyboard.
+ * the keyboard. It opens at the first day.
  */
 document.addEventListener('DOMContentLoaded', function () {
 	document.querySelectorAll('.proof-build-activity-graph').forEach(function (graph) {
@@ -42,6 +44,8 @@ document.addEventListener('DOMContentLoaded', function () {
 		select(days.length - 1);
 		graph.removeAttribute('tabindex');
 		readout.hidden = false;
+		// The newest weeks in view: the box scrolled to its end.
+		graph.scrollLeft = graph.scrollWidth;
 
 		graph.addEventListener('mouseover', function (event) {
 			const day = event.target.closest('.proof-build-activity-day');
@@ -81,19 +85,5 @@ document.addEventListener('DOMContentLoaded', function () {
 				days[next].focus();
 			}
 		});
-	});
-
-	// The table's box is a stop in the tab order only while it can scroll.
-	document.querySelectorAll('.proof-build-activity-table').forEach(function (box) {
-		const update = function () {
-			if (box.scrollWidth > box.clientWidth) {
-				box.tabIndex = 0;
-			} else {
-				box.removeAttribute('tabindex');
-			}
-		};
-
-		update();
-		window.addEventListener('resize', update);
 	});
 });

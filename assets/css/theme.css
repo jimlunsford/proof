@@ -1791,7 +1791,9 @@ html:not(.js) .proof-primary-menu {
  * 2.8.0: Build Activity on page one of Projects, between the cards and Open
  * to Work. template-parts/projects/build-activity.php prints it. The graph
  * keeps its size and scrolls sideways inside its own box when the page is
- * narrower.
+ * narrower; its script opens the box on the newest weeks. Recently Shipped
+ * is a table of four columns where they fit, and below that each row
+ * stacks, so it never scrolls sideways.
  */
 .proof-build-activity .proof-section-heading {
 	margin-bottom: 1.625rem;
@@ -1955,6 +1957,14 @@ html:not(.js) .proof-primary-menu {
 	font-size: 0.875rem;
 }
 
+/* On a narrow screen the graph opens on its newest weeks, the day names out
+   of view, so the readout starts at the box's edge, under the squares. */
+@media (max-width: 720px) {
+	.proof-build-activity-key {
+		padding-left: 0;
+	}
+}
+
 .proof-build-activity-readout {
 	min-width: min(300px, 100%);
 	margin: 0;
@@ -2023,25 +2033,28 @@ html:not(.js) .proof-primary-menu {
 	line-height: 1.25;
 }
 
-.proof-build-activity-table {
-	overflow-x: auto;
-}
-
 .proof-build-activity-table table {
 	width: 100%;
-	min-width: 640px;
 	border-collapse: separate;
 	border-spacing: 0;
 	font-size: 1rem;
 	line-height: 1.5;
 }
 
+/* A long word breaks rather than widen the table. */
 .proof-build-activity-table th,
 .proof-build-activity-table td {
 	padding: 12px 18px 12px 0;
 	border-bottom: 1px solid var(--proof-soft-border);
+	overflow-wrap: anywhere;
 	text-align: left;
 	vertical-align: top;
+}
+
+/* The date and Build Notes stay on one line. */
+.proof-build-activity-table td:nth-child(3),
+.proof-build-activity-table td:nth-child(4) {
+	white-space: nowrap;
 }
 
 .proof-build-activity-table thead th {
@@ -2079,6 +2092,64 @@ html:not(.js) .proof-primary-menu {
 
 .proof-build-activity-table tbody tr:last-child > * {
 	border-bottom: 0;
+}
+
+/* Below the width four columns need, each row stacks: the project, its
+   latest shipped work, the date and Build Notes. The column headers stay
+   for screen readers only, and the table's roles keep it a table for them. */
+@media (max-width: 720px) {
+	.proof-build-activity-table {
+		position: relative;
+	}
+
+	.proof-build-activity-table table,
+	.proof-build-activity-table tbody,
+	.proof-build-activity-table tr,
+	.proof-build-activity-table th,
+	.proof-build-activity-table td {
+		display: block;
+	}
+
+	.proof-build-activity-table thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(1px, 1px, 1px, 1px);
+		clip-path: inset(50%);
+		border: 0;
+		white-space: nowrap;
+	}
+
+	.proof-build-activity-table tbody {
+		border-top: 2px solid var(--proof-rule);
+	}
+
+	.proof-build-activity-table tbody tr {
+		padding: 12px 0;
+		border-bottom: 1px solid var(--proof-soft-border);
+	}
+
+	.proof-build-activity-table tbody tr:last-child {
+		border-bottom: 0;
+	}
+
+	.proof-build-activity-table th,
+	.proof-build-activity-table td {
+		padding: 0;
+		border-bottom: 0;
+	}
+
+	.proof-build-activity-table td {
+		margin-top: 4px;
+	}
+
+	/* A row with no date or no Build Notes leaves no gap. */
+	.proof-build-activity-table td:empty {
+		margin-top: 0;
+	}
 }
 
 .proof-build-activity-updated {
