@@ -191,6 +191,18 @@ The shared clean-excerpt helper in `inc/helpers.php` honors WordPress password a
 
 Nested Gutenberg excerpt cleanup excludes known subscription forms and CTAs without dropping ordinary narrative or executing shortcodes. Preserve the intended distinctions when revising this helper.
 
+## README
+
+`README.md` is the repository's front page on GitHub. It follows the Project README standard that Jim's public project repositories share, with these sections in this order: a title and an opening paragraph, Screenshots, What It Does, How It Was Built, Run It, Status, Documents, License and Credits, and About the Maintainer. Its headings are in title case, by the rule in Labels. It has no em or en dashes, none of the retired wording in `tests/default-wording.php`, and no job-search language. Every claim in it is true at the commit it ships in and links to the file in this repository that backs it.
+
+A change to anything the README states updates the README in the same pull request: a version, a requirement, a feature it describes, a file or heading it links, a suite or CI step it names, a verification record, or a version going live on JimLunsford.com. Its Status line for the live version follows the changelog's record of that release, so the pull request that records a deploy in the changelog updates both.
+
+`tests/readme.php` checks the README on every push and pull request, in the offline job: the sections and their order, title-case headings, dashes and wording, the current version against `style.css`, the live version and its pull request against the changelog, the WordPress, PHP and Node.js floors against `style.css` and `tests/seo-integration/package.json`, the PHP versions and stacks against the workflow, a verification record for every version from 2.0.23 on, every link and heading anchor, every image's alt text, that every image is a file in `docs/images/` and every file there is shown, that images in one row have one width, and About the Maintainer's projects, their order and its closing line. It can't tell whether a sentence is true. The pull request's reviewer checks that against the code.
+
+The screenshots in `docs/images/` show JimLunsford.com. That is Jim's call for Proof, made on December 18, 2026, in place of the standard's sample content: Proof is built for that site, and its defaults are that site's copy, so the live site is the honest picture of the theme. They were taken that day as a visitor sees the pages, not signed in, in the Chromium the browser suite uses, at device scale 1, and saved as 256-color PNGs to keep the repository light. `home-desktop.png` is the homepage at 1440 pixels wide, from the top through Published Books. `projects-desktop.png` is Projects at 1440, from the project cards through Build Activity. `article-desktop.png` is the top of Builder Receipt: Proof 2.8.0 and Build Activity at 1440. `home-phone.png`, `build-activity-phone.png` and `article-phone.png` are the top of the homepage, Build Activity and the same article at 390, each 873 pixels tall. No shot shows an open menu or anything past those parts of its page. `screenshot.png`, the preview WordPress shows under **Appearance > Themes**, is the top of the homepage at 1200 by 900, taken the same way the same day. When a part one shows changes, take it again the same way, and update its alt text and the README's date in the same pull request.
+
+How It Was Built counts the commits made with each tool up to a named commit and its date, so the counts stay true as `main` grows. When the section changes, update the commit, the date and the counts together, from `git log`.
+
 ## Source and testing references
 
 - `functions.php`: Theme setup, Customizer settings, and main-query hooks.

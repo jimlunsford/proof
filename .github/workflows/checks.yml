@@ -42,6 +42,7 @@ jobs:
           php tests/writing-defaults.php
           php tests/default-wording.php
           php tests/build-activity.php
+          php tests/readme.php
 
   integration:
     name: WordPress/SEO HTTP (${{ matrix.stack }})
