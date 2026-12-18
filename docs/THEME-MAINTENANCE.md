@@ -191,6 +191,18 @@ The shared clean-excerpt helper in `inc/helpers.php` honors WordPress password a
 
 Nested Gutenberg excerpt cleanup excludes known subscription forms and CTAs without dropping ordinary narrative or executing shortcodes. Preserve the intended distinctions when revising this helper.
 
+## README
+
+`README.md` is the repository's front page on GitHub. It follows the Project README standard that Jim's public project repositories share, with these sections in this order: a title and an opening paragraph, Screenshots, What It Does, How It Was Built, Run It, Status, Documents, License and Credits, and About the Maintainer. Its headings are in title case, by the rule in Labels. It has no em or en dashes, none of the retired wording in `tests/default-wording.php`, and no job-search language. Every claim in it is true at the commit it ships in and links to the file in this repository that backs it.
+
+A change to anything the README states updates the README in the same pull request: a version, a requirement, a feature it describes, a file or heading it links, a suite or CI step it names, a verification record, or a version going live on JimLunsford.com. Its Status line for the live version follows the changelog's record of that release, so the pull request that records a deploy in the changelog updates both.
+
+`tests/readme.php` checks the README on every push and pull request, in the offline job: the sections and their order, title-case headings, dashes and wording, the current version against `style.css`, the live version and its pull request against the changelog, the WordPress, PHP and Node.js floors against `style.css` and `tests/seo-integration/package.json`, the PHP versions and stacks against the workflow, a verification record for every version from 2.0.23 on, every link and heading anchor, the screenshots' alt text, and About the Maintainer's projects, their order and its closing line. It can't tell whether a sentence is true. The pull request's reviewer checks that against the code.
+
+The screenshots in `docs/images/` are renders of the browser suite's disposable site, with its sample projects, posts and GitHub data, never a real site's posts. Each is a copy of one render the suite saves in `PROOF_BROWSER_OUTPUT`: `projects-desktop.png` of `projects-flat-1365.png`, `build-activity-desktop.png` of `projects-build-activity-1440.png`, `article-phone.png` of `article-flat-390.png`, and `build-activity-phone.png` of `projects-build-activity-390.png`. When the part one shows changes, replace it with the new render and update its alt text in the same pull request.
+
+How It Was Built counts the commits made with each tool up to a named commit and its date, so the counts stay true as `main` grows. When the section changes, update the commit, the date and the counts together, from `git log`.
+
 ## Source and testing references
 
 - `functions.php`: Theme setup, Customizer settings, and main-query hooks.

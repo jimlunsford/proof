@@ -20,6 +20,7 @@ Proof has quick offline checks and deeper disposable WordPress integration and b
 | Default wording, offline | `php tests/default-wording.php` | Every built-in default (every Customizer setting, every `proof_get_*_defaults()` list and every literal default in the theme's PHP) against retired wording and the phrases Open to Work's defaults held before 2.7.0, kept in the file, those phrases only as SHA-256 hashes; pass a theme folder to check another copy |
 | Build Activity, offline | `php tests/build-activity.php` | Build Activity's Customizer section and settings; the block off with nothing saved, without the token, without a username and without data; which `PROOF_GITHUB_TOKEN` values count; the one GraphQL request, its headers, query and variables, against fixture responses in `tests/build-activity/`, one with a private repository to drop; what is saved, neither option autoloaded and neither holding the token; the block's markup, counts, labels and Recently Shipped in the cards' order; Active Days from the saved days, across a month boundary; both sentences, following the saved data; a failed fetch keeping the old data; unreadable data; the days; the cron schedule; and its place on Projects |
 | Shared items, offline | `php tests/shared-items.php` | The homepage's critical CSS against the shared item rules in `theme.css`, removed rules, each card and list template's shared classes and links, no "Read more", and that every template part a theme file asks for exists |
+| README, offline | `php tests/readme.php` | `README.md` against the repository: its sections in order, title-case headings, no em or en dashes, no retired wording or job-search phrases, the current version against `style.css`, the live version and its pull request against the changelog's newest live entry, the WordPress, PHP and Node.js floors and the workflow's PHP versions and stacks, a verification record for every version from 2.0.23 on, every relative link and anchor, the screenshots' alt text, and About the Maintainer's projects, order and closing line; and changed copies of the README and of those facts, each of which must fail |
 | Latest Writing, WordPress | `PROOF_TEST_WP_ROOT=/path/to/disposable/wordpress php tests/homepage-latest-writing.php` | Actual post selection, publication dates, featured/sticky behavior, statuses, query restoration, the query helper's count |
 | Excerpts, WordPress | `PROOF_TEST_WP_ROOT=/path/to/disposable/wordpress php tests/excerpts.php` | Password access, public summaries, nested Gutenberg blocks, shortcode handling |
 | Résumé feed, WordPress | `npm --prefix tests/seo-integration test` | Automatic four-article selection, publication transitions, eligibility, excerpts, and outer-loop preservation within the HTTP runner |
@@ -30,7 +31,7 @@ Run the commands from the repository root, except where the setup instructions b
 
 ## Quick offline checks
 
-These suites use stubbed WordPress functions and need an appropriate local PHP CLI environment:
+These suites use stubbed WordPress functions, and the README check reads the repository's files. They need an appropriate local PHP CLI environment:
 
 ```sh
 php tests/homepage-books.php
@@ -45,9 +46,10 @@ php tests/identity-copy.php
 php tests/writing-defaults.php
 php tests/default-wording.php
 php tests/build-activity.php
+php tests/readme.php
 ```
 
-The `Theme checks` GitHub Actions workflow runs PHP lint, JavaScript syntax checks, and the twelve offline suites on PHP 7.4 and 8.3. It also runs isolated WordPress/SEO HTTP integration against both pinned stacks below and Chromium browser acceptance against the pinned `current` stack. Each integration run uses a disposable local WordPress database, never the live site. Integration failures fail the workflow; captured test evidence is retained briefly as a GitHub Actions artifact.
+The `Theme checks` GitHub Actions workflow runs PHP lint, JavaScript syntax checks, and the thirteen offline suites on PHP 7.4 and 8.3. It also runs isolated WordPress/SEO HTTP integration against both pinned stacks below and Chromium browser acceptance against the pinned `current` stack. Each integration run uses a disposable local WordPress database, never the live site. Integration failures fail the workflow; captured test evidence is retained briefly as a GitHub Actions artifact.
 
 ## WordPress CLI integration tests
 
