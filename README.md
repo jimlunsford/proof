@@ -1,18 +1,23 @@
 # Proof
 
-Proof is a custom WordPress theme developed specifically for independent authorship, long-form content, books, and digital publishing. It runs JimLunsford.com, and it is made for an author who both builds and writes: the homepage gives building and writing equal doors, articles are set for long reading, the books have their own place, and the Projects page shows each project with its links, its status, its build notes, and, when it's turned on, its activity on GitHub. It is a classic theme in PHP, CSS, and JavaScript, with no build step, and it never rewrites a saved setting, so an update keeps the site's own words.
+Proof is a custom WordPress theme developed specifically for independent authorship, long-form content, books, and digital publishing. It runs JimLunsford.com, and it is made for an author who both builds and writes. The homepage gives building and writing equal doors. Articles are set for long reading, and the books have their own place. The Projects page shows each project with its links, its status, and its build notes. When Build Activity is turned on, the page also shows the projects' activity on GitHub. It is a classic theme in PHP, CSS, and JavaScript, with no build step, and it never rewrites a saved setting, so an update keeps the site's own words.
 
 Live website: [JimLunsford.com](https://jimlunsford.com/).
 
 ## Screenshots
 
-A disposable test site from the [browser suite](tests/README.md#real-http-and-browser-integration-with-wordpress-playground), with its sample projects, posts, and GitHub data.
+The screenshots show JimLunsford.com. They were taken on December 18, 2026.
 
-| The Projects page | Build Activity on the Projects page |
-|---|---|
-| <img src="docs/images/projects-desktop.png" alt="The Projects page at desktop width: the site's name and tagline beside a row of five menu links and a Search button, the Projects heading with its introduction and Start Here and Subscribe links, and under What I Am Building four sample project cards, each with a title and a description, two with a status line, and three with links such as Visit Site, Source, and Build Notes" width="420"> | <img src="docs/images/build-activity-desktop.png" alt="Build Activity with sample data at desktop width: a graph of squares, one for each day since August 2, 2026, blue on days with contributions and darker on busier days, beside three counts for December, for project commits, pull requests merged, and active days, and under them Recently Shipped, a table of three sample projects, each with its latest pull request or release and its date" width="420"> |
-| **An article on a phone** | **Build Activity on a phone** |
-| <img src="docs/images/article-phone.png" alt="A sample article on a phone 390 pixels wide: the site's name and tagline with a Menu button, the article's title, its published date, reading time, and category, and the start of its text" width="240"> | <img src="docs/images/build-activity-phone.png" alt="Build Activity on a phone 390 pixels wide: the graph scrolled to its newest weeks, the three counts stacked under it, and Recently Shipped with each project's row stacked, its name, its latest shipped work, and its date, and a Build Notes link for the first project" width="240"> |
+![The homepage at desktop width: the site's name, Jim Lunsford, and its tagline, Software Builder and Writer, beside the menu and a Search button; the hero, with Jim's portrait, his name, a short introduction, and two buttons, See What I Build and Read What I Write; What I'm Building, the first three project cards, each with Visit Site, Source, and Build Notes links, beside Latest Writing, the three newest posts; Start Here, with three links; and Published Books, four book cards, each with its cover, its title, a short description, and an Explore Book link](docs/images/home-desktop.png)
+
+<table>
+<tr><th>The Projects page</th><th>An article</th></tr>
+<tr><td valign="top"><img src="docs/images/projects-desktop.png" alt="The Projects page at desktop width, from What I Am Building to Build Activity: five project cards, Free Country, Bonumark Stream, Legend of the Green Dragon: Resurrection, Only Empowerment, and Proof, each with its description and links such as Visit Site, Source, and Build Notes; then Build Activity, a graph of squares, one for each day since August 2, 2026, blue on days with GitHub contributions and darker on busier days, beside three counts for December, for project commits, pull requests merged, and active days; and under them Recently Shipped, a table of each project's latest shipped work with its date and a Build Notes link, and the date it was updated" width="420"></td><td valign="top"><img src="docs/images/article-desktop.png" alt="An article at desktop width, Builder Receipt: Proof 2.8.0 and Build Activity: the site's header; at the left, its published date, reading time, and category; in the middle, its title, its opening paragraph, and its first section, A Block, Not a Page; and at the right, the author block, with Jim's portrait, his name, a short bio, and a link to the full About page" width="420"></td></tr>
+</table>
+
+| The homepage on a phone | Build Activity on a phone | The article on a phone |
+|---|---|---|
+| <img src="docs/images/home-phone.png" alt="The homepage on a phone 390 pixels wide: the site's name and tagline with a Menu button, Jim's portrait, his name, the short introduction, the two buttons stacked, and the What I'm Building heading" width="240"> | <img src="docs/images/build-activity-phone.png" alt="Build Activity on a phone 390 pixels wide: its heading and sentence, the graph scrolled to its newest weeks, the legend, and the three counts for December stacked under it" width="240"> | <img src="docs/images/article-phone.png" alt="The same article on a phone 390 pixels wide: the site's name and tagline with a Menu button, its title, its published date, reading time, and category, its opening paragraph, and the start of A Block, Not a Page" width="240"> |
 
 ## What It Does
 

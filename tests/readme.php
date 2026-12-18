@@ -42,7 +42,11 @@
  *    address on github.com/jimlunsford/proof's main branch names a path that
  *    is here.
  * 8. Alt text: every image, in Markdown or HTML, has alt text.
- * 9. Maintainer: "## About the Maintainer" lists the featured projects in
+ * 9. Images: every image is a file in docs/images/, never a folder, a file
+ *    elsewhere or another site's address, and every file in docs/images/ is
+ *    shown. Images that share a row, a line or an HTML table row, each have
+ *    a width, and the same one.
+ * 10. Maintainer: "## About the Maintainer" lists the featured projects in
  *    their order, Proof's entry is "this project.", and its closing line
  *    links Work With Jim and the contact page.
  *
@@ -66,7 +70,7 @@ const PROOF_README_TITLE      = 'Proof';
 const PROOF_README_REPOSITORY = 'https://github.com/jimlunsford/proof';
 const PROOF_README_SECTIONS   = array( 'Screenshots', 'What It Does', 'How It Was Built', 'Run It', 'Status', 'Documents', 'License and Credits', 'About the Maintainer' );
 const PROOF_README_MINOR      = array( 'a', 'an', 'the', 'and', 'but', 'or', 'nor', 'at', 'by', 'for', 'in', 'of', 'on', 'to', 'as' );
-const PROOF_README_CHECKS     = array( 'Sections', 'Title case', 'Dashes', 'Wording', 'Versions', 'Requirements', 'Links', 'Alt text', 'Maintainer' );
+const PROOF_README_CHECKS     = array( 'Sections', 'Title case', 'Dashes', 'Wording', 'Versions', 'Requirements', 'Links', 'Alt text', 'Images', 'Maintainer' );
 // Every version from this one on has a verification record.
 const PROOF_README_RECORDS_FROM = '2.0.23';
 // Job-hunt language, which the README never uses: it is on GitHub.
@@ -161,6 +165,7 @@ function proof_readme_without_spans( $text ) {
 
 // The links and images of $text, outside code: Markdown images and links,
 // also inside one another, reference definitions, and HTML img and a tags.
+// An HTML image's width is its width attribute; a Markdown image has none.
 function proof_readme_links( $text ) {
 	$text        = proof_readme_without_spans( $text );
 	$line_of     = function ( $offset ) use ( $text ) {
@@ -170,7 +175,7 @@ function proof_readme_links( $text ) {
 	$destination = '\(\s*<?([^()\s<>]*)>?(?:\s+"[^"]*")?\s*\)';
 	if ( preg_match_all( '/!\[([^\[\]]*)\]' . $destination . '/', $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) > 0 ) {
 		foreach ( $matches as $match ) {
-			$links[] = array( 'image' => true, 'target' => $match[2][0], 'alt' => $match[1][0], 'line' => $line_of( $match[0][1] ) );
+			$links[] = array( 'image' => true, 'target' => $match[2][0], 'alt' => $match[1][0], 'width' => null, 'line' => $line_of( $match[0][1] ) );
 		}
 	}
 	// An image inside a link's text counts as its alt text.
@@ -183,12 +188,12 @@ function proof_readme_links( $text ) {
 	);
 	if ( preg_match_all( '/(?<!!)\[([^\[\]]*)\]' . $destination . '/', $link_text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) > 0 ) {
 		foreach ( $matches as $match ) {
-			$links[] = array( 'image' => false, 'target' => $match[2][0], 'alt' => '', 'line' => $line_of( $match[0][1] ) );
+			$links[] = array( 'image' => false, 'target' => $match[2][0], 'alt' => '', 'width' => null, 'line' => $line_of( $match[0][1] ) );
 		}
 	}
 	if ( preg_match_all( '/^[ \t]{0,3}\[[^\]]+\]:[ \t]*<?([^\s>]+)>?/m', $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) > 0 ) {
 		foreach ( $matches as $match ) {
-			$links[] = array( 'image' => false, 'target' => $match[1][0], 'alt' => '', 'line' => $line_of( $match[0][1] ) );
+			$links[] = array( 'image' => false, 'target' => $match[1][0], 'alt' => '', 'width' => null, 'line' => $line_of( $match[0][1] ) );
 		}
 	}
 	$attribute = function ( $tag, $name ) {
@@ -202,7 +207,7 @@ function proof_readme_links( $text ) {
 			$image  = 'img' === strtolower( $match[1][0] );
 			$target = $attribute( $match[0][0], $image ? 'src' : 'href' );
 			if ( $image || null !== $target ) {
-				$links[] = array( 'image' => $image, 'target' => (string) $target, 'alt' => (string) $attribute( $match[0][0], 'alt' ), 'line' => $line_of( $match[0][1] ) );
+				$links[] = array( 'image' => $image, 'target' => (string) $target, 'alt' => (string) $attribute( $match[0][0], 'alt' ), 'width' => $image ? $attribute( $match[0][0], 'width' ) : null, 'line' => $line_of( $match[0][1] ) );
 			}
 		}
 	}
@@ -213,6 +218,24 @@ function proof_readme_links( $text ) {
 		}
 	);
 	return $links;
+}
+
+// The rows images can share in $text, outside code: each HTML table row,
+// whatever lines it takes, and each line outside one, with its first line.
+function proof_readme_rows( $text ) {
+	$text = proof_readme_without_spans( $text );
+	$rows = array();
+	if ( preg_match_all( '/<tr\b.*?<\/tr\s*>/is', $text, $matches, PREG_OFFSET_CAPTURE ) > 0 ) {
+		foreach ( $matches[0] as $match ) {
+			$rows[] = array( 'text' => $match[0], 'line' => substr_count( $text, "\n", 0, $match[1] ) + 1 );
+			// Blanked to the same length, so the other offsets and lines stay.
+			$text = substr_replace( $text, preg_replace( '/[^\n]/', ' ', $match[0] ), $match[1], strlen( $match[0] ) );
+		}
+	}
+	foreach ( explode( "\n", $text ) as $index => $line ) {
+		$rows[] = array( 'text' => $line, 'line' => $index + 1 );
+	}
+	return $rows;
 }
 
 // A text's words: markup and entities removed, lowercase, split at anything
@@ -304,7 +327,8 @@ function proof_readme_wording_lists( $path ) {
 /**
  * What the README is checked against, read from $root: style.css, the
  * changelog, the verification records, the CI workflow, the test toolchain's
- * package.json and the wording lists. Each problem reading them is listed.
+ * package.json, the wording lists and the files in docs/images/. Each
+ * problem reading them is listed.
  */
 function proof_readme_facts( $root ) {
 	$problems = array();
@@ -396,6 +420,14 @@ function proof_readme_facts( $root ) {
 		}
 	}
 
+	// The files in docs/images/, each of which the README shows.
+	$images = array();
+	foreach ( is_dir( $root . '/docs/images' ) ? (array) scandir( $root . '/docs/images' ) : array() as $entry ) {
+		if ( '.' !== substr( $entry, 0, 1 ) && is_file( $root . '/docs/images/' . $entry ) ) {
+			$images[] = 'docs/images/' . $entry;
+		}
+	}
+
 	$wording = proof_readme_wording_lists( $root . '/tests/default-wording.php' );
 	if ( count( $wording['retired'] ) < 5 || ! $wording['hashed'] ) {
 		$problems[] = 'tests/default-wording.php has no $retired list of phrases or no $hashed list of Open to Work phrases.';
@@ -413,6 +445,7 @@ function proof_readme_facts( $root ) {
 		'engines'      => $engines,
 		'retired'      => $wording['retired'],
 		'hashed'       => $wording['hashed'],
+		'images'       => $images,
 		'problems'     => $problems,
 	);
 }
@@ -621,7 +654,49 @@ function proof_readme_problems( $text, $root, $facts ) {
 		}
 	}
 
-	// 9. Maintainer.
+	// 9. Images. A missing file is the Links check's to report.
+	$shown = array();
+	foreach ( proof_readme_links( $text ) as $link ) {
+		if ( ! $link['image'] ) {
+			continue;
+		}
+		$where   = 'Line ' . $link['line'] . ': the image ' . $link['target'];
+		$address = explode( '#', $link['target'], 2 )[0];
+		$path    = preg_replace( '#(?:^|(?<=/))\./#', '', rawurldecode( (string) strtok( $address, '?' ) ) );
+		if ( 1 === preg_match( '/^[a-z][a-z0-9+.-]*:/i', $address ) ) {
+			$problems['Images'][] = $where . ' is not a file in docs/images/.';
+		} elseif ( '' !== $path && ! proof_readme_starts_with( $path, '/' ) && ! proof_readme_contains( '/' . $path . '/', '/../' ) && file_exists( $root . '/' . $path ) ) {
+			if ( is_file( $root . '/' . $path ) && 'docs/images' === dirname( $path ) ) {
+				$shown[] = $path;
+			} else {
+				$problems['Images'][] = $where . ' is not a file in docs/images/.';
+			}
+		}
+	}
+	foreach ( array_diff( $facts['images'], $shown ) as $unshown ) {
+		$problems['Images'][] = $unshown . ' is in docs/images/ but not in the README. Show it or remove it.';
+	}
+	foreach ( proof_readme_rows( $text ) as $row ) {
+		$images = array_values( array_filter( proof_readme_links( $row['text'] ), function ( $link ) {
+			return $link['image'];
+		} ) );
+		if ( count( $images ) < 2 ) {
+			continue;
+		}
+		$widths = array();
+		foreach ( $images as $image ) {
+			if ( null === $image['width'] || '' === trim( $image['width'] ) ) {
+				$problems['Images'][] = 'Line ' . $row['line'] . ': the image ' . $image['target'] . ' shares a row with other images and has no width.';
+			} else {
+				$widths[] = trim( $image['width'] );
+			}
+		}
+		if ( count( array_unique( $widths ) ) > 1 ) {
+			$problems['Images'][] = 'Line ' . $row['line'] . ': the images in one row have different widths: ' . implode( ', ', $widths ) . '.';
+		}
+	}
+
+	// 10. Maintainer.
 	$maintainer = (string) proof_readme_section( $text, 'About the Maintainer' );
 	preg_match_all( '/^- \*\*(?:\[([^\]]+)\]\([^)]*\)|([^*\[]+?)):\*\*/m', $maintainer, $entries, PREG_SET_ORDER );
 	$listed = array();
@@ -735,6 +810,12 @@ if ( '' === $file && ! array_merge( ...array_values( $found ) ) ) {
 		array( 'Alt text', 'an image without alt text inside a link', $append( '[![ ](docs/images/article-phone.png)](docs/THEME-MAINTENANCE.md)' ), 'has no alt text' ),
 		array( 'Alt text', 'an HTML image without alt text', $append( '<img src="docs/images/article-phone.png" width="240">' ), 'has no alt text' ),
 		array( 'Alt text', 'an HTML image with empty alt text', $append( '<img src="docs/images/article-phone.png" alt="">' ), 'has no alt text' ),
+		array( 'Images', 'an image outside docs/images', $append( '![The theme preview](screenshot.png)' ), 'the image screenshot.png is not a file in docs/images/' ),
+		array( 'Images', 'an image from another site', $append( '![A screenshot](https://jimlunsford.com/wp-content/themes/proof/screenshot.png)' ), 'the image https://jimlunsford.com/wp-content/themes/proof/screenshot.png is not a file in docs/images/' ),
+		array( 'Images', 'an image that names a folder', $append( '![A screenshot](docs/images/)' ), 'the image docs/images/ is not a file in docs/images/' ),
+		array( 'Images', 'images on one line at different widths', $append( '<img src="docs/images/home-phone.png" alt="A phone" width="240"> <img src="docs/images/article-phone.png" alt="A phone" width="200">' ), 'the images in one row have different widths: 240, 200' ),
+		array( 'Images', 'an HTML table row at different widths', $append( "<table>\n<tr>\n<td><img src=\"docs/images/home-phone.png\" alt=\"A phone\" width=\"240\"></td>\n<td><img src=\"docs/images/article-phone.png\" alt=\"A phone\" width=\"200\"></td>\n</tr>\n</table>" ), 'the images in one row have different widths: 240, 200' ),
+		array( 'Images', 'an image in a row without a width', $append( '| ![A phone](docs/images/home-phone.png) | <img src="docs/images/article-phone.png" alt="A phone" width="240"> |' ), 'the image docs/images/home-phone.png shares a row with other images and has no width' ),
 		array( 'Maintainer', 'two projects out of order', 1 === preg_match( '/^(- \*\*\[Free Country\].*)\R(- \*\*\[Bonumark Stream\].*)$/m', $readme ) ? preg_replace( '/^(- \*\*\[Free Country\].*)\R(- \*\*\[Bonumark Stream\].*)$/m', "\$2\n\$1", $readme ) : null, 'they are Free Country, Bonumark Stream' ),
 		array( 'Maintainer', 'a project left out', $change( '/^- \*\*\[Only Empowerment\].*\R/m', '' ), 'they are Free Country, Bonumark Stream' ),
 		array( 'Maintainer', 'Proof\'s entry with a description', $change( '- **Proof:** this project.', '- **Proof:** this project, a theme.' ), 'Proof\'s entry is not' ),
@@ -783,6 +864,9 @@ if ( '' === $file && ! array_merge( ...array_values( $found ) ) ) {
 	$changed_facts            = $facts;
 	$changed_facts['engines'] = array( 'node' => '26.1', 'npm' => $facts['engines']['npm'] );
 	$catches( 'a new Node.js floor', 'Requirements', $readme, $changed_facts, 'does not say "Node.js 26.1 or newer"' );
+	$changed_facts           = $facts;
+	$changed_facts['images'] = array_merge( $facts['images'], array( 'docs/images/leftover.png' ) );
+	$catches( 'an image in docs/images that the README does not show', 'Images', $readme, $changed_facts, 'docs/images/leftover.png is in docs/images/ but not in the README' );
 	$changed_facts           = $facts;
 	$changed_facts['hashed'] = array( 'A hashed phrase' => array( 2, hash( 'sha256', 'run it' ) ) );
 	$catches( 'a phrase kept only as its hash, as tests/default-wording.php keeps the Open to Work phrases', 'Wording', $readme, $changed_facts, 'holds retired wording: A hashed phrase' );
