@@ -183,6 +183,10 @@ The Contact form styles in `theme.css` (Fluent Forms field borders, error color 
 
 `footer.php` loads `template-parts/site/footer-meta.php` on pages using the standard theme footer. The related-site links are defined in that template, in this order: JimLunsford.net, Only Empowerment (`https://onlyempowerment.com/`), and Phoenix 2:33 LLC. Edit that template to change these links or their order.
 
+**Copyright line.** Since 2.9.0 the footer's first line is a setting: **Footer copyright line** (`proof_footer_copyright`), under **Appearance > Customize > Proof Theme**, beside **Footer editorial note**. It is a textarea, empty by default. Empty, the footer prints the current year from `wp_date( 'Y' )` and the site name, as it did before 2.9.0, and the page is the same bytes. Set, `footer-meta.php` prints the saved text in `<p class="proof-footer-copyright">`, the same element and class, in place of that line. The text may hold plain text and links: `proof_sanitize_footer_copyright_input()` runs `wp_kses()` allowing `a` with `href`, `target` and `rel`, and `proof_get_footer_copyright()` limits it the same way when the footer prints. Proof ships no name or year in the setting, because it is a theme anyone can install; whoever installs it writes their own notice. JimLunsford.com saves `Copyright © 2023 Jim Lunsford. All rights reserved. A Phoenix 2:33 LLC Project.` `tests/footer-copyright.php` fails when the empty footer differs from 2.8.0's HTML or when the setting stops being limited to text and links. The related-sites row below the copyright line is not part of the setting.
+
+The repository's `NOTICE` names the copyright holder, `Copyright (C) 2025 Jim Lunsford`, and the license, AGPL-3.0-or-later. `LICENSE` holds the license text and is not edited.
+
 These links are separate from the optional WordPress menu assigned to the `footer` location, the footer's Contact and policy links, and the homepage Follow settings. Removing Contact from Follow does not remove the footer Contact link.
 
 ## Excerpts and protected content

@@ -250,6 +250,24 @@ function proof_sanitize_textarea_input( $value ) {
 }
 
 
+/**
+ * Since 2.9.0: the footer copyright line allows plain text and links only.
+ * A link keeps href, target and rel; nothing else survives.
+ */
+function proof_footer_copyright_allowed_html() {
+	return array(
+		'a' => array(
+			'href'   => array(),
+			'target' => array(),
+			'rel'    => array(),
+		),
+	);
+}
+
+function proof_sanitize_footer_copyright_input( $value ) {
+	return trim( wp_kses( is_scalar( $value ) ? (string) $value : '', proof_footer_copyright_allowed_html() ) );
+}
+
 function proof_sanitize_rich_text_input( $value ) {
 	return wp_kses(
 		$value,
@@ -650,6 +668,16 @@ function proof_customize_register( $wp_customize ) {
 			'section'           => 'proof_theme_options',
 			'sanitize_callback' => 'proof_sanitize_textarea_input',
 		),
+		// Since 2.9.0. Empty by default: the footer then prints the year and the
+		// site name, as before.
+		'proof_footer_copyright'       => array(
+			'label'             => __( 'Footer copyright line', 'proof' ),
+			'description'       => __( 'Leave empty to show the current year and the site name. Plain text and links only.', 'proof' ),
+			'default'           => '',
+			'type'              => 'textarea',
+			'section'           => 'proof_theme_options',
+			'sanitize_callback' => 'proof_sanitize_footer_copyright_input',
+		),
 		'proof_start_here_heading'      => array(
 			'label'             => __( 'The Work section heading', 'proof' ),
 			'default'           => 'New Here? Start Here.',
@@ -730,7 +758,7 @@ function proof_customize_register( $wp_customize ) {
 				'section' => $args['section'],
 				'label'   => $args['label'],
 				'type'    => $args['type'],
-			)
+			) + ( isset( $args['description'] ) ? array( 'description' => $args['description'] ) : array() )
 		);
 	}
 

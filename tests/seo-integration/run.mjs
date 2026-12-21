@@ -32,7 +32,7 @@ const historicalCommit = 'ba684c6cd37d30c2292a88916f48c3ca519f19fe';
 const releasedCommit = '1282ca959f837e1778e496905e375aa1c667c776';
 const releasedTheme = 'proof-2-7-0';
 const releasedVersion = '2.7.0';
-const candidateVersion = '2.8.0';
+const candidateVersion = '2.9.0';
 // The category label template-parts/archive/post-feed.php prints first in a
 // feed card, with the line break and the tab its conditional adds before the
 // blank line above the title, as Proof 2.5.1 prints it on every archive.php
@@ -1112,6 +1112,30 @@ try {
     check(savedHtml('the-work-release-labels').includes('<h2>New Here? Start Here.</h2>') && savedHtml('the-work-release-labels').includes('<h2>Browse All Writing</h2>') && savedHtml('the-work-release-labels').includes('<h2>Start With the Problem You Are Facing</h2>'), 'The Work: "New Here? Start Here.", Browse All Writing, and Start With the Problem You Are Facing');
     same((await fixture(server, 'proof_seo_fixture_labels_cleanup')).status, 'PASS', '2.5.1 label pages removed');
     console.log(`2.8.0 CHANGES TO PROOF ${releasedVersion}'S PAGES: ${Object.entries(changed).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte.`);
+
+    // 2.9.0: the footer copyright setting, in real WordPress. Empty, every
+    // page's footer is Proof 2.7.0's (the comparisons above); saved, it prints
+    // in the same element and class, and links keep only href, target and rel.
+    {
+      const footerLine = html => html.match(/<p class="proof-footer-copyright">([\s\S]*?)<\/p>/)?.[1];
+      const line = 'Copyright © 2023 Jim Lunsford. All rights reserved. A Phoenix 2:33 LLC Project.';
+      await request(server, '/the-work/', 'footer-copyright-empty');
+      check(/^\s*&copy; \d{4} .+\.\s*$/.test(footerLine(savedHtml('footer-copyright-empty')) ?? ''), 'footer: with the setting empty, the line is the year and the site name');
+      const saved = await fixture(server, 'proof_seo_fixture_footer_copyright', [`'${line}'`]);
+      same(saved.saved, line, 'footer: the setting saves the line as typed');
+      await request(server, '/the-work/', 'footer-copyright-set');
+      const set = savedHtml('footer-copyright-set');
+      same(footerLine(set), line, 'footer: the saved line prints in .proof-footer-copyright');
+      same(set.match(/class="proof-footer-copyright"/g).length, 1, 'footer: one copyright element');
+      check(set.includes('<a href="https://phoenix233.com" rel="noopener noreferrer">Phoenix 2:33 LLC</a>'), 'footer: the related-sites row keeps its Phoenix 2:33 LLC link');
+      check(untimed(set).replace(/<p class="proof-footer-copyright">[\s\S]*?<\/p>/, '') === untimed(savedHtml('footer-copyright-empty')).replace(/<p class="proof-footer-copyright">[\s\S]*?<\/p>/, ''), 'footer: nothing else on the page changes');
+      const linked = await fixture(server, 'proof_seo_fixture_footer_copyright', [`'A <a href="https://phoenix233.com" target="_blank" rel="noopener" onclick="x()">Phoenix 2:33 LLC</a> Project.<script>x()</script>'`]);
+      same(linked.saved, 'A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> Project.x()', 'footer: real wp_kses keeps a link\'s href, target and rel, drops the script tag and every other attribute');
+      await fixture(server, 'proof_seo_fixture_footer_copyright');
+      await request(server, '/the-work/', 'footer-copyright-removed');
+      same(untimed(savedHtml('footer-copyright-removed')), untimed(savedHtml('footer-copyright-empty')), 'footer: with the setting removed, the page is the empty page again');
+      console.log('PASS: footer copyright: empty, saved, linked and removed in real WordPress.');
+    }
 
     // 2.3.0: every saved page: no "Read more" link, and no single-destination
     // item with more than its title link.
