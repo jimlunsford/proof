@@ -1,5 +1,20 @@
 # Proof version history
 
+## 2.9.0
+
+- Add a footer copyright setting, **Footer copyright line** (`proof_footer_copyright`), in the Customizer section **Proof Theme** (`proof_theme_options`), beside **Footer editorial note**. It is a textarea, empty by default. Proof is a theme anyone can install, so it ships no name and no year in a notice.
+- With it empty, which is the default, the footer prints what 2.8.0 printed: `&copy;`, the current year from `wp_date( 'Y' )`, the site name and a period, in `<p class="proof-footer-copyright">`. The page is 2.8.0's byte for byte, so no existing install changes.
+- With it set, `template-parts/site/footer-meta.php` prints the setting's text in that same element and class, in place of the year and the site name. `proof_get_footer_copyright()` in `inc/helpers.php` reads it. A value that is only whitespace counts as empty.
+- Allow plain text and links only. `proof_sanitize_footer_copyright_input()` runs `wp_kses()` with `a` and its `href`, `target` and `rel`, nothing else, and trims the result; `proof_get_footer_copyright()` applies the same allowed HTML again when the footer prints, so a value that skipped the sanitizer is limited too. The allowed HTML is in `proof_footer_copyright_allowed_html()`.
+- Give the Customizer controls an optional description. A setting's entry in `proof_customize_register()` may now carry a `description`, and this one says: "Leave empty to show the current year and the site name. Plain text and links only." No other control has one, so no other control changes.
+- Leave the related-sites row (JimLunsford.net, Only Empowerment and Phoenix 2:33 LLC) as it is. It is navigation, not a notice.
+- Add a `NOTICE` file at the repository root: `Copyright (C) 2025 Jim Lunsford`, the SPDX identifier `AGPL-3.0-or-later`, and a pointer to `LICENSE`, in the form Bonumark Stream's `NOTICE` has. The license stays the GNU Affero General Public License, version 3 or later. `LICENSE` does not change.
+- To set at deploy on JimLunsford.com, under Appearance > Customize > Proof Theme > Footer copyright line: `Copyright © 2023 Jim Lunsford. All rights reserved. A Phoenix 2:33 LLC Project.` Until it is saved, the site's footer is unchanged.
+- No setting ID changes, and no saved value is changed.
+- Runtime files changed: `style.css` (the version), `functions.php`, `inc/helpers.php` and `template-parts/site/footer-meta.php`. None were added or removed, and no CSS or JavaScript changed. `NOTICE` is new.
+- Extend the disposable tests. A new offline suite, `tests/footer-copyright.php`, loads `functions.php` with stubbed WordPress functions and renders the real `footer-meta.php`: the setting's ID, place, default, label and sanitizer; links keep only `href`, `target` and `rel`, other tags are removed and a `javascript:` address is dropped; with the setting empty, or only whitespace, the footer is 2.8.0's HTML byte for byte; and with it set the text replaces the line in the same element and class, with nothing else changed. The HTTP suite now also saves the line in real WordPress, with the real `wp_kses()`, and checks the footer of a page empty, set, linked and removed. `.github/workflows/checks.yml` runs the new suite, and `tests/README.md` and `tests/evidence/2.9.0.md` record it.
+- Update `README.md` (its version, the footer setting under What It Does and its link to this version's record) and `docs/THEME-MAINTENANCE.md` (Shared Footer).
+
 ## 2.8.0
 
 - Add Build Activity to page one of Projects, after What I Am Building and before Open to Work. It prints from a new template part, `template-parts/projects/build-activity.php`, its code is in a new `inc/build-activity.php`, its styles are in `assets/css/theme.css`, and a small new script, `assets/js/build-activity.js`, loads only with it. It prints nothing until a GitHub username is saved, the token is defined and a fetch has saved data. Then it shows:

@@ -1526,6 +1526,19 @@ PHP
 }
 
 /**
+ * 2.9.0: saves, through the Customizer's own sanitizer, or removes, the footer
+ * copyright line, and returns what was saved.
+ */
+function proof_seo_fixture_footer_copyright( $value = null ) {
+	if ( null === $value ) {
+		remove_theme_mod( 'proof_footer_copyright' );
+		return array( 'status' => 'PASS', 'saved' => get_theme_mod( 'proof_footer_copyright', '' ) );
+	}
+	set_theme_mod( 'proof_footer_copyright', proof_sanitize_footer_copyright_input( $value ) );
+	return array( 'status' => 'PASS', 'saved' => get_theme_mod( 'proof_footer_copyright', '' ) );
+}
+
+/**
  * 2.7.0: an AI & Tech category (slug ai-tech) with one published post, older
  * than every other post, for the runner to check that Browse All Writing
  * lists it first though it has the fewest posts. 'add' adds them after the

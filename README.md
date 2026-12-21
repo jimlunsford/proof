@@ -31,6 +31,8 @@ This describes `main`. The [changelog](CHANGELOG.md) says what each version chan
 
 **Build Activity.** It is off until a GitHub username is saved, a token is defined in `wp-config.php`, and a fetch has saved data. Then page one of Projects shows a graph of the user's GitHub contributions, the month's commits, merged pull requests, and active days, and Recently Shipped: each project's newest merged pull request or release. WordPress cron fetches the data from GitHub, and a page load only reads the saved copy. The token goes only to GitHub and is never saved, printed, or sent to the browser, and a private repository is dropped before anything is saved. Details: [Projects](docs/THEME-MAINTENANCE.md#projects), under Build Activity, and the [2.8.0 verification record](tests/evidence/2.8.0.md).
 
+**Footer.** The footer shows the site's menu, if one is assigned, a copyright line, the Contact and policy links, related sites and a note. Its copyright line is a Customizer setting, **Footer copyright line** under **Proof Theme**, that takes plain text and links. Empty, it prints the current year and the site name. Details: [Shared Footer](docs/THEME-MAINTENANCE.md#shared-footer).
+
 **The Work and archives.** The Work is the writing hub: Start Here cards, an index of the writing categories with AI & Tech first, and the newest posts. A category archive opens with its introduction and can feature a story, a tag that a project card names becomes that project's Build Notes archive, and a search with no results offers the same routes as the 404 page. Cards and lists share one design: a card that goes to one place is clickable anywhere, and its title is its only link. Details: [The Work](docs/THEME-MAINTENANCE.md#the-work), [featured stories](docs/THEME-MAINTENANCE.md#law-enforcement--corrections), [Shared items](docs/THEME-MAINTENANCE.md#shared-items), and [search](docs/THEME-MAINTENANCE.md#navigation-and-search).
 
 **Navigation and accessibility.** The menu sits in a row beside the site's name when it fits, and behind a Menu button when it doesn't, when it has submenus, and on phones. Escape closes it and returns focus to a visible control, and with JavaScript off or blocked the menu still shows as plain links. Every label is in title case, keyboard focus is visible, and smooth scrolling stops when the reader asks for reduced motion. Details: [Navigation and search](docs/THEME-MAINTENANCE.md#navigation-and-search) and [Labels](docs/THEME-MAINTENANCE.md#labels).
@@ -59,9 +61,9 @@ To run the tests, you need PHP for the offline suites, and Node.js 24.18 or newe
 
 ## Status
 
-- **Current version:** 2.8.0, the version `main` carries in [style.css](style.css).
+- **Current version:** 2.9.0, the version `main` carries in [style.css](style.css).
 - **Live on JimLunsford.com:** 2.8.0, since December 18, 2026, merged through [PR #32](https://github.com/jimlunsford/proof/pull/32). Its [changelog entry](CHANGELOG.md#280) records it.
-- **Not covered by the checks:** MariaDB and MySQL, a production server's cache and PHP setup, screen readers, Safari, and real phones. The [testing guide](tests/README.md#scope-and-interpretation) says what the checks establish, and the [2.8.0 verification record](tests/evidence/2.8.0.md#not-covered-here) what that version's did not cover.
+- **Not covered by the checks:** MariaDB and MySQL, a production server's cache and PHP setup, screen readers, Safari, and real phones. The [testing guide](tests/README.md#scope-and-interpretation) says what the checks establish, and the [2.9.0 verification record](tests/evidence/2.9.0.md#not-covered-here) what that version's did not cover.
 
 ## Documents
 
@@ -74,7 +76,7 @@ To run the tests, you need PHP for the offline suites, and Node.js 24.18 or newe
 
 ## License and Credits
 
-Proof is free software, licensed under **AGPL-3.0-or-later**: the GNU Affero General Public License, version 3 or any later version. [LICENSE](LICENSE) holds the license text, and the header of [style.css](style.css) names it. Versions before 2.0.8 were released under GPL-2.0-or-later ([changelog](CHANGELOG.md#208)). Proof bundles no third-party code or fonts. Its tests use WordPress, The SEO Framework, Redirection, WordPress Playground, and Playwright, each under its own license, and none of them ships with the theme.
+Proof is free software, licensed under **AGPL-3.0-or-later**: the GNU Affero General Public License, version 3 or any later version. [LICENSE](LICENSE) holds the license text, [NOTICE](NOTICE) names the copyright holder, Jim Lunsford, and the header of [style.css](style.css) names it. Versions before 2.0.8 were released under GPL-2.0-or-later ([changelog](CHANGELOG.md#208)). Proof bundles no third-party code or fonts. Its tests use WordPress, The SEO Framework, Redirection, WordPress Playground, and Playwright, each under its own license, and none of them ships with the theme.
 
 A [Phoenix 2:33 LLC](https://phoenix233.com) Project by [Jim Lunsford](https://jimlunsford.com).
 

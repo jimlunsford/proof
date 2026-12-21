@@ -6,6 +6,9 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+// Since 2.9.0: empty unless the Customizer saved a copyright line.
+$proof_footer_copyright = proof_get_footer_copyright();
 ?>
 <footer id="colophon" class="site-footer proof-footer">
 	<div class="proof-container proof-footer-inner">
@@ -24,9 +27,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php endif; ?>
 
 		<div class="proof-footer-meta">
-			<p class="proof-footer-copyright">
+			<?php if ( '' !== $proof_footer_copyright ) : ?><p class="proof-footer-copyright"><?php echo $proof_footer_copyright; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Limited to text and links by proof_get_footer_copyright(). ?></p>
+<?php else : ?><p class="proof-footer-copyright">
 				&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php echo esc_html( get_bloginfo( 'name' ) ); ?>.
 			</p>
+<?php endif; ?>
 			<p class="proof-footer-links">
 				<a href="<?php echo esc_url( proof_get_contact_url() ); ?>"><?php esc_html_e( 'Contact', 'proof' ); ?></a>
 				<span aria-hidden="true">|</span>

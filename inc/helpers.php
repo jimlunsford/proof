@@ -12,6 +12,16 @@ function proof_get_editorial_note() {
 	return trim( get_theme_mod( 'proof_editorial_note', $default ) );
 }
 
+/**
+ * Since 2.9.0: the footer's copyright line as saved in the Customizer, limited
+ * to plain text and links, or an empty string, which leaves the footer's
+ * default line (the current year and the site name) in place.
+ */
+function proof_get_footer_copyright() {
+	$value = get_theme_mod( 'proof_footer_copyright', '' );
+	return is_scalar( $value ) ? trim( wp_kses( (string) $value, proof_footer_copyright_allowed_html() ) ) : '';
+}
+
 function proof_get_how_written_url() {
 	return home_url( '/how-this-content-is-written/' );
 }
