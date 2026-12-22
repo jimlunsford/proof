@@ -32,7 +32,7 @@ const historicalCommit = 'ba684c6cd37d30c2292a88916f48c3ca519f19fe';
 const releasedCommit = '1282ca959f837e1778e496905e375aa1c667c776';
 const releasedTheme = 'proof-2-7-0';
 const releasedVersion = '2.7.0';
-const candidateVersion = '2.9.0';
+const candidateVersion = '2.9.1';
 // The category label template-parts/archive/post-feed.php prints first in a
 // feed card, with the line break and the tab its conditional adds before the
 // blank line above the title, as Proof 2.5.1 prints it on every archive.php
@@ -59,6 +59,17 @@ const buildActivityScript = /<script (?:id="proof-build-activity-js" src="[^"]*\
 function withoutBuildActivity(html, cut) {
   return html.replace(buildActivitySection, () => { cut?.push('Build Activity'); return ''; })
     .replace(buildActivityScript, () => { cut?.push('Build Activity script'); return ''; });
+}
+// 2.9.1: the About page moved to /about/. Proof 2.7.0 links its old address,
+// so in its page each link to exactly that address on this site is read as a
+// link to the new one. Only a whole href is read that way, never the address
+// in text, another attribute or a longer path. Each one is added to moved.
+// Every page compared has one, in the primary menu the theme prints when no
+// menu is assigned. These pages have a second: the homepage's Start Here, The
+// Work's Start Here card, a post's author block, and the recovery routes.
+const twoAboutLinks = ['home-release', 'the-work-release', 'the-work-lead', 'article-release', 'series-post-release', 'paged-post-release', 'not-found-release', 'search-no-results-release'];
+function moveAbout(html, origin, moved) {
+  return html.replaceAll(`href="${origin}/about-jim-lunsford-discipline/"`, () => { moved?.push('About address'); return `href="${origin}/about/"`; });
 }
 // Both stacks are byte-for-byte pinned; 'current' matches live WordPress/TSF
 // versions as checked on November 16, 2026. 'legacy' preserves prior evidence.
@@ -275,17 +286,19 @@ try {
       same(await fixture(server, 'proof_seo_fixture_use_theme', [`'proof'`]), { stylesheet: 'proof', version: candidateVersion }, `${state}: the candidate active again`);
       for (const [route, label] of routes) {
         cut[label] = [];
-        const page = untimed(savedHtml(`${label}-${state}`)), candidate = withoutBuildActivity(page, cut[label]), release = savedHtml(`${label}-${state}-${releasedVersion}`), expected = asCandidate(release);
+        const page = untimed(savedHtml(`${label}-${state}`)), candidate = withoutBuildActivity(page, cut[label]), release = savedHtml(`${label}-${state}-${releasedVersion}`), moved = [], expected = moveAbout(asCandidate(release), new URL(server.serverUrl).origin, moved);
         let at = 0;
         while (at < candidate.length && candidate[at] === expected[at]) at++;
         check(release.includes(`/themes/${releasedTheme}/`) && !page.includes(releasedTheme), `${state}: ${route} came from each theme in turn`);
-        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times and Build Activity${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
+        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times, About's address and Build Activity${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
+        same(moved.length, twoAboutLinks.includes(label) ? 2 : 1, `${state}: ${route}: Proof ${releasedVersion} links About's old address exactly where expected`);
+        check(!page.includes('about-jim-lunsford-discipline'), `${state}: ${route}: the candidate prints About's old address nowhere`);
         check(withoutBuildActivity(release) === release, `${state}: ${route}: Proof ${releasedVersion} prints no Build Activity`);
         check(isTagArchive(page) === isTagArchive(release), `${state}: ${route} is ${isTagArchive(release) ? '' : 'not '}a tag archive with either theme`);
         check(unlabel(page) === page && (!isTagArchive(page) || feedLabels(page).length === 0), `${state}: ${route} prints no category label on a tag archive's cards`);
       }
       Object.entries(cut).filter(([, names]) => names.length).forEach(([label, names]) => { changed[`${state}: ${label}`] = names; });
-      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for 2.8.0's changes: ${Object.entries(cut).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
+      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for About's address and 2.8.0's changes: ${Object.entries(cut).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
       return cut;
     };
     const nothingApplied = routes => Object.fromEntries(routes.map(([, label]) => [label, []]));
@@ -308,7 +321,7 @@ try {
     check(!seededHome.includes('<p class="proof-identity-line">') && seededHome.includes('<p class="proof-identity-bio">I build and maintain web applications, browser games, and publishing software, using AI workflows I built for coding and publishing. I write about AI and technology, and I\'ve published books on discipline and recovery. I build on my own time because I love the work. If something I\'ve built or written helps you, it did its job.</p>'),
       'seeded: the homepage hero has no identity line, and its short bio is the whole hero paragraph');
     same([...seededWork.matchAll(/<article class="proof-start-card proof-item proof-item--card proof-item--destination">\s*<h3 class="proof-item-title"><a class="proof-item-link" href="([^"]*)">([^<]*)<\/a><\/h3>/g)].map(([, href, title]) => [title, href]),
-      [['How I Actually Build Software With AI', site('/')], ['Core Frameworks', site('/core-frameworks/')], ['Start Here: Raise Your Standards', site('/')], ['About Jim Lunsford', site('/about-jim-lunsford-discipline/')]],
+      [['How I Actually Build Software With AI', site('/')], ['Core Frameworks', site('/core-frameworks/')], ['Start Here: Raise Your Standards', site('/')], ['About Jim Lunsford', site('/about/')]],
       'seeded: The Work\'s Start Here cards, in the live order; a post this site lacks links the homepage');
     check(seededRoutes.every(([, label]) => savedHtml(`${label}-seeded`).includes('<p class="proof-footer-note">This site holds my writing on AI and technology, a back catalog on discipline and recovery, and the projects I build. It is personal and educational, not medical or clinical care.</p>')),
       'seeded: every page\'s footer note is the live site\'s');
@@ -325,7 +338,7 @@ try {
     same(destinations(seededHome), [
       ['Why I Build This Way', site('/'), 'Why I build web apps, browser games, and publishing software, and the reason behind each project.'],
       ['Core Frameworks', site('/core-frameworks/'), 'The PERIOD Code, How to Rebuild Yourself, The Discipline Loop, and Pure Execution Mode, four systems for values, rebuilding, reinforcement, and execution.'],
-      ['About Jim Lunsford', site('/about-jim-lunsford-discipline/'), 'The longer version of who I am, what shaped me, and why this work exists.'],
+      ['About Jim Lunsford', site('/about/'), 'The longer version of who I am, what shaped me, and why this work exists.'],
     ], 'seeded: the homepage\'s Start Here is the live site\'s three, in order, and no other slot shows');
     same(savedHtml('projects-release-seeded').match(/<header class="proof-projects-header proof-archive-header proof-block">[\s\S]*?<p class="proof-link-row">\s*<a href="([^"]*)">Start Here<\/a>/)?.[1], site('/'),
       'seeded: Projects\' Start Here button links Why I Build This Way, so the home page on a site without that post');
@@ -844,6 +857,7 @@ try {
     const routes = label => savedHtml(label).match(/<section class="proof-block">\s*<div class="proof-section-heading">\s*<h2>Get Back on Track<\/h2>[\s\S]*?<\/section>/)?.[0];
     const routeLinks = [...(routes('not-found') ?? '').matchAll(/<h3 class="proof-item-title"><a class="proof-item-link" href="([^"]+)">([^<]+)<\/a><\/h3>/g)].map(([, href, text]) => [text, href]);
     same(routeLinks.map(([text]) => text), ['Start Here', 'Articles', 'Recovery Standards', 'Discipline Dispatch', 'Recovery Beyond AA', 'About Jim Lunsford'], '404: six recovery routes');
+    same(routeLinks[5][1], site('/about/'), '404: the About route links the About page\'s address');
     same(routes('search-no-results'), routes('not-found'), 'Search without results: the 404 recovery routes, unchanged');
     const searchForm = (label, wrapper) => savedHtml(label).match(new RegExp(`<div class="${wrapper}">\\s*(<form[\\s\\S]*?</form>)`))?.[1]
       .replace(/proof-search-field-\d+/g, 'proof-search-field').replace(/ value="[^"]*"/, ' value=""');
@@ -1111,7 +1125,7 @@ try {
     }
     check(savedHtml('the-work-release-labels').includes('<h2>New Here? Start Here.</h2>') && savedHtml('the-work-release-labels').includes('<h2>Browse All Writing</h2>') && savedHtml('the-work-release-labels').includes('<h2>Start With the Problem You Are Facing</h2>'), 'The Work: "New Here? Start Here.", Browse All Writing, and Start With the Problem You Are Facing');
     same((await fixture(server, 'proof_seo_fixture_labels_cleanup')).status, 'PASS', '2.5.1 label pages removed');
-    console.log(`2.8.0 CHANGES TO PROOF ${releasedVersion}'S PAGES: ${Object.entries(changed).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte.`);
+    console.log(`2.8.0 CHANGES TO PROOF ${releasedVersion}'S PAGES: ${Object.entries(changed).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte, but for About's address (2.9.1).`);
 
     // 2.9.0: the footer copyright setting, in real WordPress. Empty, every
     // page's footer is Proof 2.7.0's (the comparisons above); saved, it prints

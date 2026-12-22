@@ -100,7 +100,7 @@ function proof_get_about_writing_context( $post_id = 0 ) {
 }
 
 function proof_get_about_url() {
-	return home_url( '/about-jim-lunsford-discipline/' );
+	return home_url( '/about/' );
 }
 
 function proof_get_the_work_url() {

@@ -387,7 +387,7 @@ try {
 	// links and Search fit on one line beside the site title; otherwise, and for
 	// any menu with submenus, the Menu button disclosure is used.
 	const article = new URL(process.env.PROOF_TEST_ARTICLE_PATH || '/browser-article/', base).href;
-	const flatLinks = [['Writing', '/the-work/'], ['Books & Frameworks', '/books/'], ['Projects', '/projects/'], ['About', '/about-jim-lunsford-discipline/'], ['Work With Jim', '/work-with-jim/']].map(([text, route]) => [text, new URL(route, base).href]);
+	const flatLinks = [['Writing', '/the-work/'], ['Books & Frameworks', '/books/'], ['Projects', '/projects/'], ['About', '/about/'], ['Work With Jim', '/work-with-jim/']].map(([text, route]) => [text, new URL(route, base).href]);
 	const nestedTexts = ['Home', 'Start Here', 'The Work', 'Articles', 'Notes', 'Recovery Standards', 'Discipline Dispatch', 'Recovery Beyond AA', 'Law Enforcement & Corrections', 'Books', 'The PERIOD Code', 'How to Rebuild Yourself', 'The Discipline Loop', 'The Disciplined Operator', 'Projects', 'Project Notes', 'Proof Theme', 'About', 'Résumé', 'Contact', 'Work With Jim', 'Subscribe', 'Microblog'];
 	const searchLink = ['Search', new URL('/?s=', base).href];
 	const menuContext = async (menu, options) => {
