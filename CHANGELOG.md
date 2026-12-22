@@ -11,6 +11,7 @@
 - Update the disposable tests for the new address. `tests/writing-defaults.php`, the HTTP runner, the browser fixture and the browser suite expect `/about/`, and the HTTP runner now also checks the address of the 404 page's About route. Its comparison with Proof 2.7.0 reads that release's links to exactly the old address as links to the new one, counts them on every page against the number expected, and fails if the candidate prints the old address at all. Everything else must still match byte for byte. `tests/evidence/2.9.1.md` records the results.
 - Update `README.md` (its version, the live version and its link to this version's record) and `tests/README.md`.
 - Record that 2.9.0 was merged on December 21, 2026, and is live.
+- Merged through [PR #35](https://github.com/jimlunsford/proof/pull/35) on December 22, 2026, and live on JimLunsford.com the same day.
 
 ## 2.9.0
 
