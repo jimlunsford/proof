@@ -113,7 +113,7 @@ wp_insert_post($forms + ['post_title'=>'Newsletter fixture','post_name'=>'newsle
 $projects = wp_insert_term('Projects','category',['slug'=>'projects']);
 $law = wp_insert_term('Law Enforcement & Corrections','category',['slug'=>'law-enforcement-corrections']);
 $pages=[];
-foreach (['Projects'=>'projects','Books'=>'books','The PERIOD Code'=>'period-code','How to Rebuild Yourself'=>'how-to-rebuild-yourself','The Discipline Loop'=>'discipline-loop','The Disciplined Operator'=>'disciplined-operator','About'=>'about-jim-lunsford-discipline','Work With Jim'=>'work-with-jim'] as $title=>$slug) {
+foreach (['Projects'=>'projects','Books'=>'books','The PERIOD Code'=>'period-code','How to Rebuild Yourself'=>'how-to-rebuild-yourself','The Discipline Loop'=>'discipline-loop','The Disciplined Operator'=>'disciplined-operator','About'=>'about','Work With Jim'=>'work-with-jim'] as $title=>$slug) {
  $pages[$slug]=wp_insert_post(['post_type'=>'page','post_title'=>$title,'post_name'=>$slug,'post_status'=>'publish','post_content'=>'<p>Disposable acceptance fixture.</p>']);
 }
 update_post_meta($pages['projects'],'_wp_page_template','page-projects.php');
@@ -271,14 +271,14 @@ foreach (['The PERIOD Code'=>'period-code','How to Rebuild Yourself'=>'how-to-re
 $projects_item=$add($nested,'Projects','projects');
 $add($nested,'Project Notes','/category/projects/',$projects_item);
 $add($nested,'Proof Theme','https://github.com/jimlunsford/proof',$projects_item);
-$about=$add($nested,'About','about-jim-lunsford-discipline');
+$about=$add($nested,'About','about');
 $add($nested,'Résumé','/resume/',$about);
 $add($nested,'Contact','/contact-jim-lunsford/',$about);
 $add($nested,'Work With Jim','work-with-jim',$about);
 $add($nested,'Subscribe','/subscribe/');
 $add($nested,'Microblog','https://jimlunsford.net');
 $flat=wp_create_nav_menu('Acceptance flat');
-foreach (['Writing'=>'the-work','Books & Frameworks'=>'books','Projects'=>'projects','About'=>'about-jim-lunsford-discipline','Work With Jim'=>'work-with-jim'] as $label=>$slug) {
+foreach (['Writing'=>'the-work','Books & Frameworks'=>'books','Projects'=>'projects','About'=>'about','Work With Jim'=>'work-with-jim'] as $label=>$slug) {
  $add($flat,$label,$slug);
 }
 if (23 !== count(wp_get_nav_menu_items($nested)) || 5 !== count(wp_get_nav_menu_items($flat))) { throw new RuntimeException('Fixture menus must have 23 and 5 items'); }

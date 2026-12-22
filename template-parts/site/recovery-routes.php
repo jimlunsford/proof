@@ -40,7 +40,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</article>
 
 		<article class="proof-route-card proof-item proof-item--card proof-item--destination">
-			<h3 class="proof-item-title"><a class="proof-item-link" href="<?php echo esc_url( home_url( '/about-jim-lunsford-discipline/' ) ); ?>"><?php esc_html_e( 'About Jim Lunsford', 'proof' ); ?></a></h3>
+			<h3 class="proof-item-title"><a class="proof-item-link" href="<?php echo esc_url( proof_get_about_url() ); ?>"><?php esc_html_e( 'About Jim Lunsford', 'proof' ); ?></a></h3>
 			<p class="proof-item-description"><?php esc_html_e( 'Get the background behind the writing, the mission, and the person behind the site.', 'proof' ); ?></p>
 		</article>
 	</div>

@@ -155,7 +155,7 @@ $cards = array(
 	'primary'    => array( 'How I Actually Build Software With AI', 'The system behind my AI-assisted development: one chat decides what should happen, another carries out the work, and I decide what happens next.', 'https://jimlunsford.com/how-i-actually-build-software-with-ai/' ),
 	'about'      => array( 'Core Frameworks', 'The main systems behind my work: The PERIOD Code, How to Rebuild Yourself, Pure Execution Mode and The Discipline Loop. Start here to understand how the doctrine fits together.', 'https://jimlunsford.com/core-frameworks/' ),
 	'optional_1' => array( 'Start Here: Raise Your Standards', 'A direct introduction to the core idea behind this work: higher standards, discipline, proof, and rebuilding without dependency.', 'https://jimlunsford.com/start-here-raise-your-standards/' ),
-	'optional_2' => array( 'About Jim Lunsford', 'The story behind the work: addiction, trauma, loss, law enforcement, recovery work, family, hard resets, and the standards that shape what I build, write, and share.', 'https://jimlunsford.com/about-jim-lunsford-discipline/' ),
+	'optional_2' => array( 'About Jim Lunsford', 'The story behind the work: addiction, trauma, loss, law enforcement, recovery work, family, hard resets, and the standards that shape what I build, write, and share.', 'https://jimlunsford.com/about/' ),
 );
 $GLOBALS['proof_test_posts'] = array( 'how-i-actually-build-software-with-ai' => 2509, 'start-here-raise-your-standards' => 1868 );
 $defaults = proof_get_start_here_card_defaults();
@@ -197,7 +197,7 @@ $articles     = 'Longform writing on discipline, resilience, recovery, and growt
 $live_start   = array(
 	'the_work'        => array( 'Why I Build This Way', 'Why I build web apps, browser games, and publishing software, and the reason behind each project.', 'https://jimlunsford.com/why-i-build-this-way/' ),
 	'core_frameworks' => array( 'Core Frameworks', 'The PERIOD Code, How to Rebuild Yourself, The Discipline Loop, and Pure Execution Mode, four systems for values, rebuilding, reinforcement, and execution.', 'https://jimlunsford.com/core-frameworks/' ),
-	'about'           => array( 'About Jim Lunsford', 'The longer version of who I am, what shaped me, and why this work exists.', 'https://jimlunsford.com/about-jim-lunsford-discipline/' ),
+	'about'           => array( 'About Jim Lunsford', 'The longer version of who I am, what shaped me, and why this work exists.', 'https://jimlunsford.com/about/' ),
 );
 check( array( 'microblog', 'the_work', 'articles', 'projects', 'law_enforcement', 'core_frameworks', 'book', 'about', 'contact', 'recovery_beyond_aa' ) === array_keys( $destinations ), 'Destination keys: the ten slots, in their order' );
 check( $articles === $destinations['articles']['description'] && 'Articles' === $destinations['articles']['title'] && '' === $destinations['articles']['url'], 'Articles destination: the Articles category description, and no default URL' );

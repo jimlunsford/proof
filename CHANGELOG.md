@@ -1,5 +1,17 @@
 # Proof version history
 
+## 2.9.1
+
+- Link the About page at its new address. The page on JimLunsford.com moved from `/about-jim-lunsford-discipline/` to `/about/` on December 22, 2026. The site redirects the old address permanently, so no link was broken. The theme now links the new one directly.
+- `proof_get_about_url()` in `inc/helpers.php` returns `home_url( '/about/' )`. Everything that reads it follows: the homepage's and The Work's Start Here About defaults, the author block link's default and the About link in the menu printed when no menu is assigned.
+- The About Jim Lunsford recovery route, on the 404 page and on a search without results, calls `proof_get_about_url()` instead of holding its own copy of the address (`template-parts/site/recovery-routes.php`), so the address is in one place.
+- A saved address still wins over the default, and a menu assigned in WordPress links what it saves. Where one of those holds the old address, it keeps it, and the site's redirect takes readers to the page.
+- No setting ID changes, and no saved value is changed.
+- Runtime files changed: `style.css` (the version), `inc/helpers.php` and `template-parts/site/recovery-routes.php`. None were added or removed, and no CSS or JavaScript changed.
+- Update the disposable tests for the new address. `tests/writing-defaults.php`, the HTTP runner, the browser fixture and the browser suite expect `/about/`, and the HTTP runner now also checks the address of the 404 page's About route. Its comparison with Proof 2.7.0 reads that release's links to exactly the old address as links to the new one, counts them on every page against the number expected, and fails if the candidate prints the old address at all. Everything else must still match byte for byte. `tests/evidence/2.9.1.md` records the results.
+- Update `README.md` (its version, the live version and its link to this version's record) and `tests/README.md`.
+- Record that 2.9.0 was merged on December 21, 2026, and is live.
+
 ## 2.9.0
 
 - Add a footer copyright setting, **Footer copyright line** (`proof_footer_copyright`), in the Customizer section **Proof Theme** (`proof_theme_options`), beside **Footer editorial note**. It is a textarea, empty by default. Proof is a theme anyone can install, so it ships no name and no year in a notice.
@@ -14,6 +26,7 @@
 - Runtime files changed: `style.css` (the version), `functions.php`, `inc/helpers.php` and `template-parts/site/footer-meta.php`. None were added or removed, and no CSS or JavaScript changed. `NOTICE` is new.
 - Extend the disposable tests. A new offline suite, `tests/footer-copyright.php`, loads `functions.php` with stubbed WordPress functions and renders the real `footer-meta.php`: the setting's ID, place, default, label and sanitizer; links keep only `href`, `target` and `rel`, other tags are removed and a `javascript:` address is dropped; with the setting empty, or only whitespace, the footer is 2.8.0's HTML byte for byte; and with it set the text replaces the line in the same element and class, with nothing else changed. The HTTP suite now also saves the line in real WordPress, with the real `wp_kses()`, and checks the footer of a page empty, set, linked and removed. `.github/workflows/checks.yml` runs the new suite, and `tests/README.md` and `tests/evidence/2.9.0.md` record it.
 - Update `README.md` (its version, the footer setting under What It Does and its link to this version's record) and `docs/THEME-MAINTENANCE.md` (Shared Footer).
+- Merged through [PR #34](https://github.com/jimlunsford/proof/pull/34) on December 21, 2026, and live on JimLunsford.com the same day.
 
 ## 2.8.0
 

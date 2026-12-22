@@ -61,9 +61,9 @@ To run the tests, you need PHP for the offline suites, and Node.js 24.18 or newe
 
 ## Status
 
-- **Current version:** 2.9.0, the version `main` carries in [style.css](style.css).
-- **Live on JimLunsford.com:** 2.8.0, since December 18, 2026, merged through [PR #32](https://github.com/jimlunsford/proof/pull/32). Its [changelog entry](CHANGELOG.md#280) records it.
-- **Not covered by the checks:** MariaDB and MySQL, a production server's cache and PHP setup, screen readers, Safari, and real phones. The [testing guide](tests/README.md#scope-and-interpretation) says what the checks establish, and the [2.9.0 verification record](tests/evidence/2.9.0.md#not-covered-here) what that version's did not cover.
+- **Current version:** 2.9.1, the version `main` carries in [style.css](style.css).
+- **Live on JimLunsford.com:** 2.9.0, since December 21, 2026, merged through [PR #34](https://github.com/jimlunsford/proof/pull/34). Its [changelog entry](CHANGELOG.md#290) records it.
+- **Not covered by the checks:** MariaDB and MySQL, a production server's cache and PHP setup, screen readers, Safari, and real phones. The [testing guide](tests/README.md#scope-and-interpretation) says what the checks establish, and the [2.9.1 verification record](tests/evidence/2.9.1.md#not-covered-here) what that version's did not cover.
 
 ## Documents
 
