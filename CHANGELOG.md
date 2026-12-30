@@ -1,5 +1,17 @@
 # Proof version history
 
+## 2.9.2
+
+- The section on the homepage and page one of Projects now links to services. Its button is See Services, which opens `https://phoenix233.com/services.html` in the same tab, with the `rel` the footer's Phoenix 2:33 LLC link has. Work With Jim and Contact stay as they are. Both pages print `template-parts/site/open-to-work.php`, so the change is in one place.
+- The Customizer section that holds its heading and paragraphs is titled **Website Repair and Upkeep**, and its description names the new button.
+- The theme still ships no copy for the section. With no heading saved, it prints nothing.
+- The résumé (`page-resume.php`) loses two parts: a line in its header and its closing section. The header's Contact, GitHub, Projects and Writing links stay, and the page ends after Education & Training.
+- Remove what only those two parts used: a helper in `inc/helpers.php` and their rules in `assets/css/theme.css`. The section heading rule they shared with the rest of the résumé stays. The general `.proof-button-secondary` style stays too, as page content can use it.
+- No setting ID, section ID, file name, function name or CSS class is renamed, and no saved value is changed, so the section keeps its saved text.
+- Runtime files changed: `style.css` (the version), `functions.php`, `inc/helpers.php`, `page-resume.php`, `assets/css/theme.css`, `template-parts/site/open-to-work.php`, and comments in `template-parts/home/identity-hub.php` and `template-parts/home/published-books.php`. None were added or removed, and no JavaScript changed.
+- Update the disposable tests. The offline, HTTP and browser suites check the button's label, address, `rel` and tab on the homepage and Projects, the Customizer section's title and description, the résumé header's contents and where the résumé ends. The HTTP runner's comparison with Proof 2.7.0 makes exactly these changes to that release's pages, each matched byte for byte or by its SHA-256 hash and counted per page, and now also compares the homepage and Projects with the section saved. Everything else must still match byte for byte. The browser suite still requires every saved 2.1.0 measurement of the section, with nothing allowed to differ. `tests/evidence/2.9.2.md` records the results.
+- Update `README.md` (its version and its link to this version's record), `docs/THEME-MAINTENANCE.md` and `tests/README.md`.
+
 ## 2.9.1
 
 - Link the About page at its new address. The page on JimLunsford.com moved from `/about-jim-lunsford-discipline/` to `/about/` on December 22, 2026. The site redirects the old address permanently, so no link was broken. The theme now links the new one directly.

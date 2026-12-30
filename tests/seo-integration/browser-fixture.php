@@ -86,10 +86,10 @@ set_theme_mod('proof_identity_primary_button_label','See What I Build');
 set_theme_mod('proof_identity_primary_button_url',home_url('/projects/'));
 set_theme_mod('proof_identity_secondary_button_label','Read What I Write');
 set_theme_mod('proof_identity_secondary_button_url',home_url('/the-work/'));
-// 2.7.0: the theme ships no Open to Work copy and prints the section only with
-// a saved heading. Neutral copy is saved, so the homepage and Projects show
+// 2.7.0: the theme ships no copy for the Website Repair and Upkeep section and
+// prints it only with a saved heading. Neutral copy is saved, so the homepage and Projects show
 // the section and its 2.1.0 layout is still checked.
-set_theme_mod('proof_open_to_work_heading','Open to Work');
+set_theme_mod('proof_open_to_work_heading','Website Repair and Upkeep');
 set_theme_mod('proof_open_to_work_first_paragraph','First fixture paragraph, saved for the browser checks.');
 set_theme_mod('proof_open_to_work_second_paragraph','Second fixture paragraph.');
 $project_cards=[

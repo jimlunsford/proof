@@ -5,7 +5,9 @@
  * part, and the homepage and Projects page section order (2.2.0); each card's
  * Build Notes link and status line, Open to Work's settings, the résumé's
  * Writing link and the Build Notes archive title (2.4.0). Since 2.7.0 Open to
- * Work has no default copy and prints only with a saved heading.
+ * Work has no default copy and prints only with a saved heading. Since 2.9.2
+ * that section is called Website Repair and Upkeep and its button is See
+ * Services; its file, settings, functions and classes keep their names.
  */
 if ( 'cli' !== PHP_SAPI ) { exit; }
 define( 'ABSPATH', __DIR__ . '/' );
@@ -214,8 +216,9 @@ foreach ( array( 'empty' => array( 'status' => '' ), 'blank' => array( 'status' 
 check( '' === $status(), 'No status line without a card' );
 check( "<p class=\"proof-project-card-status\">&lt;b&gt;v1&lt;/b&gt; &amp; &quot;beta&quot; &lt;script&gt;alert(1)&lt;/script&gt;</p>\n" === $status( array( 'status' => '<b>v1</b> & "beta" <script>alert(1)</script>' ) ), 'Status line is escaped' );
 
-// Open to Work: one shared part, with 2.1.0's markup: the heading, the
-// paragraphs, then the View Résumé, Work With Jim and Contact links. Since
+// Website Repair and Upkeep (template-parts/site/open-to-work.php): one shared
+// part, with 2.1.0's markup: the heading, the paragraphs, then the See Services
+// (since 2.9.2), Work With Jim and Contact links. Since
 // 2.4.0 the heading and paragraphs are settings. Since 2.7.0 the theme ships
 // no copy for them: the defaults are empty, and the section prints only when
 // a heading is saved. The copy here is a neutral fixture.
@@ -227,7 +230,7 @@ $homepage_saved = <<<'HTML'
 		<p>Second fixture paragraph.</p>
 	</div>
 	<div class="proof-identity-actions">
-		<a class="proof-button proof-button-primary" href="https://jimlunsford.com/resume/">View Résumé</a>
+		<a class="proof-button proof-button-primary" href="https://phoenix233.com/services.html" rel="noopener noreferrer">See Services</a>
 		<a href="https://jimlunsford.com/work-with-jim/">Work With Jim</a>
 		<a href="https://jimlunsford.com/contact-jim-lunsford/">Contact</a>
 	</div>
@@ -244,7 +247,7 @@ check( '' === $open_to_work( array() ), 'Homepage: with nothing saved, Open to W
 check( '' === $open_to_work( array(), array( 'context' => 'projects' ) ), 'Projects: with nothing saved, Open to Work prints nothing' );
 $GLOBALS['proof_test_mods'] = array();
 check( array( 'heading' => '', 'paragraphs' => array() ) === proof_get_open_to_work_copy(), 'proof_get_open_to_work_copy(): no heading and no paragraphs with nothing saved' );
-check( $homepage_saved === $open_to_work( $fixture_copy ), 'Homepage: saved copy prints in 2.1.0\'s markup, byte for byte' );
+check( $homepage_saved === $open_to_work( $fixture_copy ), 'Homepage: saved copy prints in 2.1.0\'s markup, with the See Services button, byte for byte' );
 $projects = $open_to_work( $fixture_copy, array( 'context' => 'projects' ) );
 check( 0 === strpos( $projects, '<section class="proof-project-open-to-work proof-block" aria-labelledby="proof-project-open-to-work-heading">' ) && false !== strpos( $projects, '<div class="proof-section-heading">' ) && false !== strpos( $projects, '<h2 id="proof-project-open-to-work-heading">Fixture Section</h2>' ), 'Projects Open to Work has its own section, heading class and ID' );
 $inner = function( $html ) { return preg_replace( '#^.*?<h2 id="[^"]+">#s', '', $html ); };
@@ -258,7 +261,12 @@ $saved = array( 'proof_open_to_work_heading' => 'Another Fixture Heading', 'proo
 foreach ( array( 'homepage' => array(), 'projects' => array( 'context' => 'projects' ) ) as $where => $args ) {
  $html = $open_to_work( $saved, $args );
  check( 1 === preg_match( '#<h2 id="[^"]+">Another Fixture Heading</h2>\n\t\t<p>First saved paragraph\.</p>\n\t\t<p>Second saved paragraph\.</p>\n\t</div>\n#', $html ), $where . ': saved heading and paragraphs, in order' );
- check( $actions === substr( $html, strpos( $html, "\t<div class=\"proof-identity-actions\">" ) ), $where . ': the View Résumé, Work With Jim and Contact links are unchanged' );
+ check( $actions === substr( $html, strpos( $html, "\t<div class=\"proof-identity-actions\">" ) ), $where . ': the See Services, Work With Jim and Contact links, whatever is saved' );
+ // 2.9.2: the button leads to the services page in the same tab, with the rel
+ // of the footer's link to the same site.
+ preg_match_all( '#<a class="proof-button[^>]*>[^<]*</a>#', $html, $buttons );
+ check( array( '<a class="proof-button proof-button-primary" href="https://phoenix233.com/services.html" rel="noopener noreferrer">See Services</a>' ) === $buttons[0], $where . ': one button, See Services, to https://phoenix233.com/services.html, in the same tab' );
+ check( false === strpos( $html, '/resume/' ), $where . ': the section does not link the résumé' );
  foreach ( array( 'empty' => '', 'blank' => " \t\n" ) as $name => $heading ) {
   check( '' === $open_to_work( array_merge( $saved, array( 'proof_open_to_work_heading' => $heading ) ), $args ), $where . ': an ' . $name . ' heading prints no section, though both paragraphs are saved' );
  }
@@ -300,6 +308,8 @@ foreach ( array( 'page-projects.php' => $page, 'template-parts/home/build-write.
  check( 1 === substr_count( $source, "'template-parts/projects/card-status'" ) && 1 === preg_match( "#</h3>\\s*<\\?php endif; \\?>\\s*<\\?php get_template_part\\( 'template-parts/projects/card-status', null, array\\( 'card' => \\\$card \\) \\); \\?>#", $source ), $file . ': the status line follows the card title' );
  check( strpos( $source, "'template-parts/projects/card-status'" ) < strpos( $source, 'proof-item-description' ) && strpos( $source, 'proof-item-description' ) < strpos( $source, "'template-parts/projects/card-links'" ), $file . ': title, status, description, links' );
 }
+
+check( 1 === preg_match( '#<a href="https://phoenix233\.com" (rel="[^"]*")>Phoenix 2:33 LLC</a>#', file_get_contents( dirname( __DIR__ ) . '/template-parts/site/footer-meta.php' ), $footer_link ) && false !== strpos( $homepage_saved, 'services.html" ' . $footer_link[1] . '>See Services' ), 'See Services has the rel of the footer\'s Phoenix 2:33 LLC link' );
 
 // 2.4.0: the résumé header's fourth link reads "Writing" and still leads to The Work.
 $resume = file_get_contents( dirname( __DIR__ ) . '/page-resume.php' );

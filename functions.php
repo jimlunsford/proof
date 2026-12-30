@@ -395,8 +395,8 @@ function proof_customize_register( $wp_customize ) {
 	$wp_customize->add_section(
 		'proof_open_to_work',
 		array(
-			'title'       => __( 'Open to Work', 'proof' ),
-			'description' => __( 'The Open to Work section on the homepage, after Published Books, and on page one of Projects, after the project cards. It shows only when the heading is filled in. Leave a paragraph blank to leave it out. The View Résumé, Work With Jim and Contact links are not edited here.', 'proof' ),
+			'title'       => __( 'Website Repair and Upkeep', 'proof' ),
+			'description' => __( 'The Website Repair and Upkeep section on the homepage, after Published Books, and on page one of Projects, after the project cards. It shows only when the heading is filled in. Leave a paragraph blank to leave it out. The See Services, Work With Jim and Contact links are not edited here.', 'proof' ),
 			'priority'    => 33,
 		)
 	);

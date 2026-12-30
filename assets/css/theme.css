@@ -1767,9 +1767,10 @@ html:not(.js) .proof-primary-menu {
 }
 
 /*
- * 2.2.0: Open to Work on page one of Projects, between the cards and Project
- * Notes. template-parts/site/open-to-work.php supplies the homepage's copy and
- * links; these rules give them the homepage's spacing and link row.
+ * 2.2.0: Website Repair and Upkeep on page one of Projects, between the cards
+ * and Project Notes. template-parts/site/open-to-work.php supplies the
+ * homepage's copy and links; these rules give them the homepage's spacing and
+ * link row.
  */
 .proof-project-open-to-work .proof-section-heading {
 	margin-bottom: 1.15rem;
@@ -1788,9 +1789,9 @@ html:not(.js) .proof-primary-menu {
 }
 
 /*
- * 2.8.0: Build Activity on page one of Projects, between the cards and Open
- * to Work. template-parts/projects/build-activity.php prints it. The graph
- * keeps its size and scrolls sideways inside its own box when the page is
+ * 2.8.0: Build Activity on page one of Projects, between the cards and Website
+ * Repair and Upkeep. template-parts/projects/build-activity.php prints it. The
+ * graph keeps its size and scrolls sideways inside its own box when the page is
  * narrower; its script opens the box on the newest weeks. Recently Shipped
  * is a table of four columns where they fit, and below that each row
  * stacks, so it never scrolls sideways.
@@ -2201,13 +2202,6 @@ html:not(.js) .proof-primary-menu {
 	line-height: 1.68;
 }
 
-.proof-resume-availability {
-	margin: 0.85rem 0 0;
-	font-size: 0.95rem;
-	font-weight: 700;
-	color: var(--proof-muted);
-}
-
 .proof-resume-actions {
 	margin: 1.25rem 0 0;
 }
@@ -2216,8 +2210,7 @@ html:not(.js) .proof-primary-menu {
 	max-width: 72ch;
 }
 
-.proof-resume-section .proof-section-heading h2,
-.proof-resume-closing .proof-section-heading h2 {
+.proof-resume-section .proof-section-heading h2 {
 	margin: 0;
 	font-size: clamp(1.45rem, 2.4vw, 1.9rem);
 	line-height: 1.15;
@@ -2394,14 +2387,6 @@ html:not(.js) .proof-primary-menu {
 	color: var(--proof-secondary);
 }
 
-.proof-resume-closing > p {
-	max-width: 68ch;
-}
-
-.proof-resume-closing .proof-button {
-	text-decoration: none;
-}
-
 @media (max-width: 760px) {
 	.proof-resume-layout {
 		width: min(calc(100% - 2rem), 980px);
@@ -2428,9 +2413,5 @@ html:not(.js) .proof-primary-menu {
 
 	.proof-resume-job-meta {
 		text-align: left;
-	}
-
-	.proof-resume-actions .proof-button {
-		width: 100%;
 	}
 }
