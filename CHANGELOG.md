@@ -1,5 +1,17 @@
 # Proof version history
 
+## 2.9.3
+
+- Take the Website Repair and Upkeep section off the Projects page. It broke up the page between Build Activity and Project Notes. Page one now runs from the project cards to Build Activity to Project Notes, or from the cards to Project Notes where Build Activity is off. Later pages never had the section and don't change.
+- The section stays on the homepage, after Published Books, with the same text, button, links and styles. Its markup is the same, byte for byte.
+- `page-projects.php` no longer calls `template-parts/site/open-to-work.php`, and that file loses the `projects` context, which gave the section its own classes and heading ID there. Only the homepage prints the file now.
+- Remove the section's Projects rules from `assets/css/theme.css`. None of their selectors was shared with another part of the site.
+- The description of its Customizer section, **Website Repair and Upkeep**, names the homepage only.
+- No setting ID, section ID, file name, function name or homepage CSS class is renamed, and no saved value is changed.
+- Runtime files changed: `style.css` (the version), `functions.php`, `page-projects.php`, `assets/css/theme.css` and `template-parts/site/open-to-work.php`. None were added or removed, and no JavaScript changed.
+- Update the disposable tests. With the section's text saved, the offline, HTTP and browser suites check that Projects prints none of it, that Project Notes follows Build Activity, and that with Build Activity off it follows the cards. The homepage's checks are as strict as before, the saved 2.1.0 measurements among them. The HTTP runner's comparison with Proof 2.7.0 takes the section out of that release's Projects page only where it is byte for byte what 2.7.0 prints, counts it per page, and now also compares Projects page two with the text saved, and all three pages with Build Activity on as well. Everything else must still match byte for byte. `tests/evidence/2.9.3.md` records the results.
+- Update `README.md` (its version and its link to this version's record), `docs/THEME-MAINTENANCE.md` and `tests/README.md`.
+
 ## 2.9.2
 
 - The section on the homepage and page one of Projects now links to services. Its button is See Services, which opens `https://phoenix233.com/services.html` in the same tab, with the `rel` the footer's Phoenix 2:33 LLC link has. Work With Jim and Contact stay as they are. Both pages print `template-parts/site/open-to-work.php`, so the change is in one place.

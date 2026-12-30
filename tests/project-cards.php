@@ -1,13 +1,14 @@
 <?php
 /**
  * Offline 2.2.0 and 2.4.0 regression tests without loading or writing a
- * WordPress site: project card links and selection, the shared Open to Work
- * part, and the homepage and Projects page section order (2.2.0); each card's
+ * WordPress site: project card links and selection, the Open to Work part,
+ * and the homepage and Projects page section order (2.2.0); each card's
  * Build Notes link and status line, Open to Work's settings, the résumé's
  * Writing link and the Build Notes archive title (2.4.0). Since 2.7.0 Open to
  * Work has no default copy and prints only with a saved heading. Since 2.9.2
  * that section is called Website Repair and Upkeep and its button is See
- * Services; its file, settings, functions and classes keep their names.
+ * Services; its file, settings, functions and classes keep their names. Since
+ * 2.9.3 only the homepage prints it.
  */
 if ( 'cli' !== PHP_SAPI ) { exit; }
 define( 'ABSPATH', __DIR__ . '/' );
@@ -216,8 +217,8 @@ foreach ( array( 'empty' => array( 'status' => '' ), 'blank' => array( 'status' 
 check( '' === $status(), 'No status line without a card' );
 check( "<p class=\"proof-project-card-status\">&lt;b&gt;v1&lt;/b&gt; &amp; &quot;beta&quot; &lt;script&gt;alert(1)&lt;/script&gt;</p>\n" === $status( array( 'status' => '<b>v1</b> & "beta" <script>alert(1)</script>' ) ), 'Status line is escaped' );
 
-// Website Repair and Upkeep (template-parts/site/open-to-work.php): one shared
-// part, with 2.1.0's markup: the heading, the paragraphs, then the See Services
+// Website Repair and Upkeep (template-parts/site/open-to-work.php), which only
+// the homepage prints since 2.9.3, with 2.1.0's markup: the heading, the paragraphs, then the See Services
 // (since 2.9.2), Work With Jim and Contact links. Since
 // 2.4.0 the heading and paragraphs are settings. Since 2.7.0 the theme ships
 // no copy for them: the defaults are empty, and the section prints only when
@@ -244,32 +245,32 @@ check( array( 'heading' => '', 'first_paragraph' => '', 'second_paragraph' => ''
 check( ! file_exists( dirname( __DIR__ ) . '/template-parts/home/opportunities.php' ), 'The homepage-only Open to Work part is gone' );
 $open_to_work = function( $mods, $args = array() ) { $GLOBALS['proof_test_mods'] = $mods; $html = render_part( 'template-parts/site/open-to-work.php', $args ); $GLOBALS['proof_test_mods'] = array(); return $html; };
 check( '' === $open_to_work( array() ), 'Homepage: with nothing saved, Open to Work prints nothing, not even an empty heading' );
-check( '' === $open_to_work( array(), array( 'context' => 'projects' ) ), 'Projects: with nothing saved, Open to Work prints nothing' );
 $GLOBALS['proof_test_mods'] = array();
 check( array( 'heading' => '', 'paragraphs' => array() ) === proof_get_open_to_work_copy(), 'proof_get_open_to_work_copy(): no heading and no paragraphs with nothing saved' );
 check( $homepage_saved === $open_to_work( $fixture_copy ), 'Homepage: saved copy prints in 2.1.0\'s markup, with the See Services button, byte for byte' );
-$projects = $open_to_work( $fixture_copy, array( 'context' => 'projects' ) );
-check( 0 === strpos( $projects, '<section class="proof-project-open-to-work proof-block" aria-labelledby="proof-project-open-to-work-heading">' ) && false !== strpos( $projects, '<div class="proof-section-heading">' ) && false !== strpos( $projects, '<h2 id="proof-project-open-to-work-heading">Fixture Section</h2>' ), 'Projects Open to Work has its own section, heading class and ID' );
-$inner = function( $html ) { return preg_replace( '#^.*?<h2 id="[^"]+">#s', '', $html ); };
-check( $inner( $homepage_saved ) === $inner( $projects ), 'Projects Open to Work has the same copy and links' );
+// 2.9.3: the part has one form, the homepage's. The context Projects passed
+// before changes nothing, and no runtime file holds Projects' class and ID.
+check( $homepage_saved === $open_to_work( $fixture_copy, array( 'context' => 'projects' ) ), 'The part has no Projects context: with it, the homepage\'s markup, byte for byte' );
+$runtime = array_merge( glob( dirname( __DIR__ ) . '/*.php' ), glob( dirname( __DIR__ ) . '/inc/*.php' ), glob( dirname( __DIR__ ) . '/template-parts/*/*.php' ), glob( dirname( __DIR__ ) . '/templates/*.php' ), glob( dirname( __DIR__ ) . '/assets/css/*.css' ), glob( dirname( __DIR__ ) . '/assets/js/*.js' ) );
+check( count( $runtime ) > 40 && array() === array_filter( $runtime, function( $file ) { return false !== strpos( file_get_contents( $file ), 'proof-project-open-to-work' ); } ), 'No runtime file holds the class or heading ID the section had on Projects' );
+$callers = array_filter( $runtime, function( $file ) { return 1 === preg_match( "#get_template_part\\(\\s*'template-parts/site/open-to-work'#", file_get_contents( $file ) ); } );
+check( array( 'identity-hub.php' ) === array_map( 'basename', array_values( $callers ) ), 'Only the homepage\'s template prints the section' );
 
 // 2.4.0: each saved paragraph prints, in order; an empty paragraph prints
 // nothing; the links never change. 2.7.0: an empty heading prints nothing at
 // all, where it showed the default heading before.
 $actions = substr( $homepage_saved, strpos( $homepage_saved, "\t<div class=\"proof-identity-actions\">" ) );
 $saved = array( 'proof_open_to_work_heading' => 'Another Fixture Heading', 'proof_open_to_work_first_paragraph' => 'First saved paragraph.', 'proof_open_to_work_second_paragraph' => 'Second saved paragraph.' );
-foreach ( array( 'homepage' => array(), 'projects' => array( 'context' => 'projects' ) ) as $where => $args ) {
- $html = $open_to_work( $saved, $args );
- check( 1 === preg_match( '#<h2 id="[^"]+">Another Fixture Heading</h2>\n\t\t<p>First saved paragraph\.</p>\n\t\t<p>Second saved paragraph\.</p>\n\t</div>\n#', $html ), $where . ': saved heading and paragraphs, in order' );
- check( $actions === substr( $html, strpos( $html, "\t<div class=\"proof-identity-actions\">" ) ), $where . ': the See Services, Work With Jim and Contact links, whatever is saved' );
- // 2.9.2: the button leads to the services page in the same tab, with the rel
- // of the footer's link to the same site.
- preg_match_all( '#<a class="proof-button[^>]*>[^<]*</a>#', $html, $buttons );
- check( array( '<a class="proof-button proof-button-primary" href="https://phoenix233.com/services.html" rel="noopener noreferrer">See Services</a>' ) === $buttons[0], $where . ': one button, See Services, to https://phoenix233.com/services.html, in the same tab' );
- check( false === strpos( $html, '/resume/' ), $where . ': the section does not link the résumé' );
- foreach ( array( 'empty' => '', 'blank' => " \t\n" ) as $name => $heading ) {
-  check( '' === $open_to_work( array_merge( $saved, array( 'proof_open_to_work_heading' => $heading ) ), $args ), $where . ': an ' . $name . ' heading prints no section, though both paragraphs are saved' );
- }
+$html = $open_to_work( $saved );
+check( 1 === preg_match( '#<h2 id="[^"]+">Another Fixture Heading</h2>\n\t\t<p>First saved paragraph\.</p>\n\t\t<p>Second saved paragraph\.</p>\n\t</div>\n#', $html ), 'Homepage: saved heading and paragraphs, in order' );
+check( $actions === substr( $html, strpos( $html, "\t<div class=\"proof-identity-actions\">" ) ), 'Homepage: the See Services, Work With Jim and Contact links, whatever is saved' );
+// 2.9.2: the button leads to the services page in the same tab, with the rel
+// of the footer's link to the same site.
+preg_match_all( '#<a class="proof-button[^>]*>[^<]*</a>#', $html, $buttons );
+check( array( '<a class="proof-button proof-button-primary" href="https://phoenix233.com/services.html" rel="noopener noreferrer">See Services</a>' ) === $buttons[0], 'Homepage: one button, See Services, to https://phoenix233.com/services.html, in the same tab' );
+check( false === strpos( $html, '/resume/' ), 'Homepage: the section does not link the résumé' );
+foreach ( array( 'empty' => '', 'blank' => " \t\n" ) as $name => $heading ) {
+ check( '' === $open_to_work( array_merge( $saved, array( 'proof_open_to_work_heading' => $heading ) ) ), 'Homepage: an ' . $name . ' heading prints no section, though both paragraphs are saved' );
 }
 check( str_replace( "\t\t<p>" . $fixture_second . "</p>\n", '', $homepage_saved ) === $open_to_work( array_merge( $fixture_copy, array( 'proof_open_to_work_second_paragraph' => '' ) ) ), 'An empty second paragraph prints nothing' );
 check( str_replace( "\t\t<p>" . $fixture_first . "</p>\n", '', $homepage_saved ) === $open_to_work( array_merge( $fixture_copy, array( 'proof_open_to_work_first_paragraph' => '' ) ) ), 'An empty first paragraph prints nothing; the second follows the heading' );
@@ -297,9 +298,13 @@ foreach ( array( 'label', 'url' ) as $field ) {
 $build_write = file_get_contents( dirname( __DIR__ ) . '/template-parts/home/build-write.php' );
 check( strpos( $build_write, 'proof-identity-building' ) < strpos( $build_write, "'template-parts/home/latest-writing'" ), 'Building is the first column' );
 $page = file_get_contents( dirname( __DIR__ ) . '/page-projects.php' );
-check( strpos( $page, 'proof-project-cards' ) < strpos( $page, "'template-parts/site/open-to-work', null, array( 'context' => 'projects' )" ) && strpos( $page, "'template-parts/site/open-to-work'" ) < strpos( $page, 'proof-project-writing' ), 'Projects: Open to Work after the cards and before Project Notes' );
-$writing = strpos( $page, '<section class="proof-project-writing' );
-check( strpos( $page, '<?php else : ?>' ) < strpos( $page, "'template-parts/site/open-to-work'" ) && strrpos( substr( $page, 0, $writing ), '<?php endif; ?>' ) > strpos( $page, "'template-parts/site/open-to-work'" ), 'Projects: Open to Work in the page-one branch only' );
+// 2.9.3: Projects no longer prints the section. From the end of the cards'
+// section to Project Notes the template holds Build Activity, the end of the
+// page-one branch, and nothing else.
+check( false === strpos( $page, 'open-to-work' ) && false === strpos( $page, 'proof_get_open_to_work' ), 'Projects: the template does not print the section' );
+$cards_end = strpos( $page, "\t\t\t\t</section>\n", strpos( $page, '<section class="proof-project-cards proof-block"' ) ) + strlen( "\t\t\t\t</section>\n" );
+$writing = strpos( $page, '<section class="proof-project-writing proof-block"' );
+check( "<?php get_template_part( 'template-parts/projects/build-activity' ); ?> <?php endif; ?>" === trim( preg_replace( '/\s+/', ' ', substr( $page, $cards_end, $writing - $cards_end ) ) ), 'Projects: the cards, then Build Activity on page one only, then Project Notes, with nothing else between them' );
 check( ! preg_match( '#<h3\b[^>]*>\s*<(a|\?php if)#', $page ) && false !== strpos( $page, '<h3 class="proof-item-title"><?php echo esc_html( $card[\'title\'] ); ?></h3>' ), 'Projects: card titles are plain text' );
 check( false !== strpos( $page, '<article class="proof-project-card proof-item proof-item--card proof-item--links">' ) && false !== strpos( $build_write, '<li class="proof-identity-project-item proof-item proof-item--list proof-item--links">' ), 'Project cards on both pages are shared multi-link items' );
 // 2.4.0: both card lists print the status line right under the card title,

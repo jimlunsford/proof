@@ -9,29 +9,14 @@
  * the section had another name. This file, the settings, the functions and the
  * classes keep theirs, because the site's text is saved under those settings.
  *
- * The homepage prints it after Published Books, with its own section classes.
- * The Projects page passes array( 'context' => 'projects' ) and prints it on
- * page one, between the project cards and Project Notes, as one of its
- * sections. The paragraph loop's tags sit at the margin so the printed markup
- * keeps the indentation it had before the copy became editable.
+ * Only the homepage prints it, after Published Books. From 2.2.0 to 2.9.2 page
+ * one of Projects printed it too. The paragraph loop's tags sit at the margin
+ * so the printed markup keeps the indentation it had before the copy became
+ * editable.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
-}
-
-if ( isset( $args['context'] ) && 'projects' === $args['context'] ) {
-	$proof_open_to_work = array(
-		'section' => 'proof-project-open-to-work proof-block',
-		'heading' => 'proof-section-heading',
-		'id'      => 'proof-project-open-to-work-heading',
-	);
-} else {
-	$proof_open_to_work = array(
-		'section' => 'proof-identity-section proof-identity-opportunities',
-		'heading' => 'proof-identity-section-heading',
-		'id'      => 'proof-identity-opportunities-title',
-	);
 }
 
 $proof_open_to_work_copy = proof_get_open_to_work_copy();
@@ -40,9 +25,9 @@ if ( '' === $proof_open_to_work_copy['heading'] ) {
 	return;
 }
 ?>
-<section class="<?php echo esc_attr( $proof_open_to_work['section'] ); ?>" aria-labelledby="<?php echo esc_attr( $proof_open_to_work['id'] ); ?>">
-	<div class="<?php echo esc_attr( $proof_open_to_work['heading'] ); ?>">
-		<h2 id="<?php echo esc_attr( $proof_open_to_work['id'] ); ?>"><?php echo esc_html( $proof_open_to_work_copy['heading'] ); ?></h2>
+<section class="proof-identity-section proof-identity-opportunities" aria-labelledby="proof-identity-opportunities-title">
+	<div class="proof-identity-section-heading">
+		<h2 id="proof-identity-opportunities-title"><?php echo esc_html( $proof_open_to_work_copy['heading'] ); ?></h2>
 <?php foreach ( $proof_open_to_work_copy['paragraphs'] as $proof_open_to_work_paragraph ) : ?>
 		<p><?php echo esc_html( $proof_open_to_work_paragraph ); ?></p>
 <?php endforeach; ?>

@@ -663,7 +663,7 @@ function proof_seo_fixture_build_notes() {
 	proof_customize_register( $customizer );
 	$controls = array_keys( $customizer->controls() );
 	$section  = $customizer->get_section( 'proof_open_to_work' );
-	$check( $section && 'Website Repair and Upkeep' === $section->title && false !== strpos( $section->description, 'The Website Repair and Upkeep section on the homepage' ) && false !== strpos( $section->description, 'The See Services, Work With Jim and Contact links' ) && $section->priority > $customizer->get_section( 'proof_identity_published_books' )->priority, 'Website Repair and Upkeep has its own Customizer section, after Published Books, and its description names its links' );
+	$check( $section && 'Website Repair and Upkeep' === $section->title && 0 === strpos( $section->description, 'The Website Repair and Upkeep section on the homepage, after Published Books. It shows only when the heading is filled in.' ) && false === stripos( $section->description, 'Projects' ) && false !== strpos( $section->description, 'The See Services, Work With Jim and Contact links' ) && $section->priority > $customizer->get_section( 'proof_identity_published_books' )->priority, 'Website Repair and Upkeep has its own Customizer section, after Published Books, and its description names its links and, since 2.9.3, the homepage only' );
 	$defaults = proof_get_open_to_work_defaults();
 	// Since 2.7.0 the theme ships no Open to Work copy: all three defaults are empty.
 	$check( array( 'heading' => '', 'first_paragraph' => '', 'second_paragraph' => '' ) === $defaults, 'Open to Work defaults: empty since 2.7.0' );
@@ -803,29 +803,28 @@ function proof_seo_fixture_build_notes() {
 
 	// Open to Work, rendered by WordPress with each kind of saved copy. Since
 	// 2.7.0 it prints only with a saved heading: with nothing saved, or with a
-	// blank heading, it prints nothing.
-	$open = function( $context ) use ( $render ) {
-		return $render( 'template-parts/site/open-to-work', 'projects' === $context ? array( 'context' => 'projects' ) : array() );
+	// blank heading, it prints nothing. Since 2.9.3 only the homepage prints it,
+	// so it has one form.
+	$open = function() use ( $render ) {
+		return $render( 'template-parts/site/open-to-work' );
 	};
 	$copy = function( $html ) use ( $dom ) {
 		$xpath = $dom( $html );
 		return array( trim( $xpath->query( '//h2' )->item( 0 )->textContent ), array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//h2/following-sibling::p' ) ) ), array_map( function( $node ) { return trim( $node->textContent ); }, iterator_to_array( $xpath->query( '//div[@class="proof-identity-actions"]/a' ) ) ) );
 	};
 	$actions = array( 'See Services', 'Work With Jim', 'Contact' );
-	foreach ( array( 'home', 'projects' ) as $context ) {
-		$check( '' === $open( $context ), $context . ': with nothing saved, Open to Work prints nothing, not even its heading' );
-		set_theme_mod( 'proof_open_to_work_heading', 'Fixture <i>Saved</i> Heading' );
-		set_theme_mod( 'proof_open_to_work_first_paragraph', 'First saved & <b>plain</b> paragraph.' );
-		set_theme_mod( 'proof_open_to_work_second_paragraph', '' );
-		$html = $open( $context );
-		$check( array( 'Fixture <i>Saved</i> Heading', array( 'First saved & <b>plain</b> paragraph.' ), $actions ) === $copy( $html ) && false === strpos( $html, '<i>' ) && false === strpos( $html, '<b>' ), $context . ': saved heading and first paragraph, escaped, and no empty second paragraph' );
-		set_theme_mod( 'proof_open_to_work_first_paragraph', '' );
-		$check( array( 'Fixture <i>Saved</i> Heading', array(), $actions ) === $copy( $open( $context ) ), $context . ': a saved heading with both paragraphs empty prints the heading and the links' );
-		set_theme_mod( 'proof_open_to_work_heading', '   ' );
-		set_theme_mod( 'proof_open_to_work_first_paragraph', 'First saved paragraph.' );
-		$check( '' === $open( $context ), $context . ': a blank heading prints nothing, though a paragraph is saved' );
-		foreach ( array( 'heading', 'first_paragraph', 'second_paragraph' ) as $field ) { remove_theme_mod( 'proof_open_to_work_' . $field ); }
-	}
+	$check( '' === $open(), 'with nothing saved, Open to Work prints nothing, not even its heading' );
+	set_theme_mod( 'proof_open_to_work_heading', 'Fixture <i>Saved</i> Heading' );
+	set_theme_mod( 'proof_open_to_work_first_paragraph', 'First saved & <b>plain</b> paragraph.' );
+	set_theme_mod( 'proof_open_to_work_second_paragraph', '' );
+	$html = $open();
+	$check( array( 'Fixture <i>Saved</i> Heading', array( 'First saved & <b>plain</b> paragraph.' ), $actions ) === $copy( $html ) && false === strpos( $html, '<i>' ) && false === strpos( $html, '<b>' ), 'Open to Work: saved heading and first paragraph, escaped, and no empty second paragraph' );
+	set_theme_mod( 'proof_open_to_work_first_paragraph', '' );
+	$check( array( 'Fixture <i>Saved</i> Heading', array(), $actions ) === $copy( $open() ), 'Open to Work: a saved heading with both paragraphs empty prints the heading and the links' );
+	set_theme_mod( 'proof_open_to_work_heading', '   ' );
+	set_theme_mod( 'proof_open_to_work_first_paragraph', 'First saved paragraph.' );
+	$check( '' === $open(), 'Open to Work: a blank heading prints nothing, though a paragraph is saved' );
+	foreach ( array( 'heading', 'first_paragraph', 'second_paragraph' ) as $field ) { remove_theme_mod( 'proof_open_to_work_' . $field ); }
 
 	// The résumé page, at /resume/, which WordPress renders with page-resume.php.
 	$resume = wp_insert_post( array( 'post_title' => 'Résumé', 'post_name' => 'resume', 'post_type' => 'page', 'post_status' => 'publish', 'post_content' => '' ), true );

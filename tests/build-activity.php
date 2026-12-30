@@ -654,13 +654,15 @@ check( array( array( 'single', 60, 'proof_build_activity_fetch' ) ) === $cron( t
 check( array() === $cron( false, array(), 'proof_build_activity_fetch_soon' ), 'A Customizer save with the block off: no fetch' );
 check( array( array( 'clear', 'proof_build_activity_fetch' ) ) === $cron( time() + 3600, $on, 'proof_build_activity_unschedule' ), 'A theme switch: taken off the schedule' );
 
-// 12. Projects page one: Build Activity after What I Am Building and before
-// Open to Work, in the first page's branch only, like the cards.
+// 12. Projects page one: Build Activity after What I Am Building and, since
+// 2.9.3, right before Project Notes, in the first page's branch only, like the
+// cards.
 $page = file_get_contents( dirname( __DIR__ ) . '/page-projects.php' );
 $part = strpos( $page, "get_template_part( 'template-parts/projects/build-activity' );" );
 check( false !== $part && 1 === substr_count( $page, 'template-parts/projects/build-activity' ), 'Projects calls the Build Activity part once' );
-$writing = strpos( $page, 'proof-project-writing' );
-check( strpos( $page, 'proof-project-cards' ) < $part && $part < strpos( $page, "get_template_part( 'template-parts/site/open-to-work'" ) && strpos( $page, '<?php else : ?>' ) < $part && strrpos( substr( $page, 0, $writing ), '<?php endif; ?>' ) > $part, 'After the cards and before Open to Work, on page one only' );
+$writing = strpos( $page, '<section class="proof-project-writing proof-block"' );
+check( strpos( $page, 'proof-project-cards' ) < $part && $part < $writing && strpos( $page, '<?php else : ?>' ) < $part && strrpos( substr( $page, 0, $writing ), '<?php endif; ?>' ) > $part, 'After the cards and before Project Notes, on page one only' );
+check( "get_template_part( 'template-parts/projects/build-activity' ); ?> <?php endif; ?>" === trim( preg_replace( '/\s+/', ' ', substr( $page, $part, $writing - $part ) ) ), 'Project Notes follows Build Activity, with nothing between them' );
 
 unlink( $log );
 echo 'PASS: ' . $checks . " Build Activity checks.\n";

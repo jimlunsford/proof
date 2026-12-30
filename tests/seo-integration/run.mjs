@@ -32,7 +32,7 @@ const historicalCommit = 'ba684c6cd37d30c2292a88916f48c3ca519f19fe';
 const releasedCommit = '1282ca959f837e1778e496905e375aa1c667c776';
 const releasedTheme = 'proof-2-7-0';
 const releasedVersion = '2.7.0';
-const candidateVersion = '2.9.2';
+const candidateVersion = '2.9.3';
 // The category label template-parts/archive/post-feed.php prints first in a
 // feed card, with the line break and the tab its conditional adds before the
 // blank line above the title, as Proof 2.5.1 prints it on every archive.php
@@ -83,7 +83,15 @@ const resumeParts = [
   ['Résumé header line', /\t{4}<p class="proof-resume-availability">[^<]*<\/p>\n/g, 'd29d6f9d57432df07c34cd66423dca845d3e391325879421dae3945756ccfbf6'],
   ['Résumé closing section', /\n\t{3}<section class="proof-resume-closing proof-block"[^>]*>\n[\s\S]*?\n\t{3}<\/section>\n/g, '6c393eacd0e589ed12e3ad53a28483048b2e3658744f9bff2d6c2f62122b18bd'],
 ];
+// 2.9.3: Projects no longer prints that section. From Proof 2.7.0's page the
+// section is taken out only where it is, byte for byte, what 2.7.0's template
+// prints on Projects for the copy 'services-saved' saves. It is read before the
+// button is, so the bytes are 2.7.0's own.
+const projectsSection = origin => '<section class="proof-project-open-to-work proof-block" aria-labelledby="proof-project-open-to-work-heading">\n\t<div class="proof-section-heading">\n'
+  + '\t\t<h2 id="proof-project-open-to-work-heading">Fixture Section Heading</h2>\n\t\t<p>First saved paragraph.</p>\n\t\t<p>Second saved paragraph.</p>\n\t</div>\n\t<div class="proof-identity-actions">\n'
+  + `\t\t<a class="proof-button proof-button-primary" href="${origin}/resume/">View Résumé</a>\n\t\t<a href="${origin}/work-with-jim/">Work With Jim</a>\n\t\t<a href="${origin}/contact-jim-lunsford/">Contact</a>\n\t</div>\n</section>\n`;
 function applyServices(html, origin, applied) {
+  html = html.replaceAll(projectsSection(origin), () => { applied?.push('Projects section'); return ''; });
   html = html.replaceAll(`<a class="proof-button proof-button-primary" href="${origin}/resume/">View Résumé</a>`, () => { applied?.push('Services button'); return servicesButton; });
   for (const [name, pattern, hash] of resumeParts) {
     html = html.replace(pattern, part => {
@@ -99,7 +107,9 @@ function applyServices(html, origin, applied) {
 const servicesChanges = {
   'four-cards: resume-release': ['Résumé header line', 'Résumé closing section'],
   'services-saved: home-release': ['Services button'],
-  'services-saved: projects-release': ['Services button'],
+  'services-saved: projects-release': ['Projects section'],
+  'build-activity-services-saved: home-release': ['Services button'],
+  'build-activity-services-saved: projects-release': ['Projects section'],
 };
 // Both stacks are byte-for-byte pinned; 'current' matches live WordPress/TSF
 // versions as checked on November 16, 2026. 'legacy' preserves prior evidence.
@@ -320,17 +330,17 @@ try {
         let at = 0;
         while (at < candidate.length && candidate[at] === expected[at]) at++;
         check(release.includes(`/themes/${releasedTheme}/`) && !page.includes(releasedTheme), `${state}: ${route} came from each theme in turn`);
-        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times, About's address, 2.9.2's changes and Build Activity${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
+        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times, About's address, 2.9.2's and 2.9.3's changes and Build Activity${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
         same(moved.length, twoAboutLinks.includes(label) ? 2 : 1, `${state}: ${route}: Proof ${releasedVersion} links About's old address exactly where expected`);
         check(!page.includes('about-jim-lunsford-discipline'), `${state}: ${route}: the candidate prints About's old address nowhere`);
-        same(applied, servicesChanges[`${state}: ${label}`] ?? [], `${state}: ${route}: 2.9.2's changes to Proof ${releasedVersion}'s page, exactly where expected`);
-        check(applyServices(page, origin) === page && !page.includes('proof-resume-availability') && !page.includes('proof-resume-closing'), `${state}: ${route}: the candidate prints neither the old button nor either résumé part`);
+        same(applied, servicesChanges[`${state}: ${label}`] ?? [], `${state}: ${route}: 2.9.2's and 2.9.3's changes to Proof ${releasedVersion}'s page, exactly where expected`);
+        check(applyServices(page, origin) === page && !page.includes('proof-resume-availability') && !page.includes('proof-resume-closing') && !page.includes('proof-project-open-to-work'), `${state}: ${route}: the candidate prints neither the old button, nor either résumé part, nor the section Projects had`);
         check(withoutBuildActivity(release) === release, `${state}: ${route}: Proof ${releasedVersion} prints no Build Activity`);
         check(isTagArchive(page) === isTagArchive(release), `${state}: ${route} is ${isTagArchive(release) ? '' : 'not '}a tag archive with either theme`);
         check(unlabel(page) === page && (!isTagArchive(page) || feedLabels(page).length === 0), `${state}: ${route} prints no category label on a tag archive's cards`);
       }
       Object.entries(cut).filter(([, names]) => names.length).forEach(([label, names]) => { changed[`${state}: ${label}`] = names; });
-      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for About's address, 2.9.2's changes and 2.8.0's: ${Object.entries(cut).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
+      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for About's address, 2.9.2's and 2.9.3's changes and 2.8.0's: ${Object.entries(cut).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
       return cut;
     };
     const nothingApplied = routes => Object.fromEntries(routes.map(([, label]) => [label, []]));
@@ -444,7 +454,8 @@ try {
     }
 
     // 2.2.0: two equal hero buttons, Build / Write right after the hero, project
-    // card links, and Open to Work on the homepage and on Projects page one.
+    // card links, and Open to Work on the homepage (until 2.9.3 also on
+    // Projects page one).
     const buildWrite = await fixture(server, 'proof_seo_fixture_build_write');
     same(buildWrite.status, 'PASS', 'Build / Write: real WordPress settings, links, summaries, selection, rendering and empty states');
     check(buildWrite.checks >= 50, 'Build / Write: exercises the source URL settings, links, summaries, selection, rendering and empty states');
@@ -499,8 +510,18 @@ try {
       [['Fixture Web Application', fixtureLinks[0], 1], ['Fixture Browser Game', fixtureLinks[1], 1], ['Fixture Recovery Notes', fixtureLinks[2], 0], ['Fixture WordPress Plugin', fixtureLinks[3], 1]],
       'Projects: plain card titles, each card URL and source URL labeled, no link row without URLs');
     check(projectCards.length === 4 && projectCards.every(card => !/<h3\b[^>]*>\s*<a\b/.test(card)) && projectsHtml.includes('trims it to twenty-five words while the Projects page keeps all of it.'), 'Projects: titles are not links and descriptions are not trimmed');
-    const projectsOrder = ['<section class="proof-project-cards proof-block"', '<section class="proof-project-writing proof-block"'].map(marker => projectsHtml.indexOf(marker));
-    check(projectsOrder[0] > 0 && projectsOrder[1] > projectsOrder[0] && !projectsHtml.includes('<section class="proof-project-open-to-work'), 'Projects page one: the cards, then Project Notes; with nothing saved, no Open to Work');
+    // 2.9.3: the class of each section of a Projects page, in order, and
+    // whether only white space stands between them, so nothing else can print
+    // there. No section of the page holds another.
+    const projectsSections = label => {
+      const found = [...savedHtml(label).matchAll(/<section class="(proof-[a-z-]+) proof-block"[^>]*>[\s\S]*?<\/section>/g)];
+      return { names: found.map(([, name]) => name), adjacent: found.every((match, index) => index === 0 || savedHtml(label).slice(found[index - 1].index + found[index - 1][0].length, match.index).trim() === '') };
+    };
+    // Projects without Build Activity: the cards, then Project Notes, and
+    // nothing of the homepage's section, whatever its settings hold.
+    const noSection = label => !/open-to-work|proof-identity-opportunities|phoenix233\.com\/services|Fixture Section Heading|First saved paragraph|Second saved paragraph/.test(savedHtml(label));
+    same(projectsSections('projects-build-write'), { names: ['proof-project-cards', 'proof-project-writing'], adjacent: true }, 'Projects page one: the cards, then Project Notes, with nothing between them');
+    check(noSection('projects-build-write'), 'Projects page one: with nothing saved, no Open to Work');
     same((await request(server, '/projects/page/2/', 'projects-build-write-page-2')).status, 200, 'Build / Write Projects page two: HTTP 200');
     check(!savedHtml('projects-build-write-page-2').includes('proof-project-open-to-work') && !/class="proof-project-card[ "]/.test(savedHtml('projects-build-write-page-2')), 'Projects page two: no cards and no Open to Work');
 
@@ -558,9 +579,10 @@ try {
     console.log(`BUILD NOTES DOCUMENT TITLE (The SEO Framework's, unchanged): ${configured.titles.join(' | ')}`);
     same((await request(server, '/category/notes/', 'notes-category-build-notes')).status, 200, 'A category saved as a notes tag: HTTP 200');
     check(/<h1 class="proof-page-title">\s*Notes\s*<\/h1>/.test(savedHtml('notes-category-build-notes')) && !/Build Notes:/i.test(savedHtml('notes-category-build-notes')) && !savedHtml('notes-category-build-notes').includes('proof-build-notes-links'), 'A category whose slug is saved as a notes tag keeps its title');
-    // Open to Work's saved copy, on the homepage and Projects page one, in
-    // 2.1.0's markup. Since 2.7.0 the copy is a neutral fixture, and with a
-    // blank heading, or nothing saved, neither page prints the section.
+    // Open to Work's saved copy, on the homepage, in 2.1.0's markup. Since
+    // 2.7.0 the copy is a neutral fixture, and with a blank heading, or nothing
+    // saved, the homepage does not print the section. Since 2.9.3 Projects
+    // prints it in no state: Project Notes follows the cards.
     for (const [state, title, paragraphs] of [
       ['saved', 'Fixture Section Heading', ['First saved paragraph.', 'Second saved paragraph.']],
       ['no-second', 'Fixture Section Heading', ['First saved paragraph.']],
@@ -570,32 +592,31 @@ try {
       same(await fixture(server, 'proof_seo_fixture_open_to_work', [`'${state}'`]), { heading: title, paragraphs }, `Open to Work ${state}: saved copy`);
       same((await request(server, '/', `home-open-to-work-${state}`)).status, 200, `Open to Work ${state}: homepage HTTP 200`);
       same((await request(server, '/projects/', `projects-open-to-work-${state}`)).status, 200, `Open to Work ${state}: Projects HTTP 200`);
-      const home = savedHtml(`home-open-to-work-${state}`), projects = savedHtml(`projects-open-to-work-${state}`);
+      const home = savedHtml(`home-open-to-work-${state}`);
+      check(noSection(`projects-open-to-work-${state}`), `Open to Work ${state}: Projects page one prints none of the section`);
+      same(projectsSections(`projects-open-to-work-${state}`), { names: ['proof-project-cards', 'proof-project-writing'], adjacent: true }, `Open to Work ${state}: on Projects page one, Project Notes follows the cards`);
       if (!title) {
-        check(!home.includes('<section class="proof-identity-section proof-identity-opportunities"') && !projects.includes('<section class="proof-project-open-to-work'), `Open to Work ${state}: no section on the homepage or on Projects`);
+        check(!home.includes('<section class="proof-identity-section proof-identity-opportunities"'), `Open to Work ${state}: no section on the homepage`);
         continue;
       }
       check(home.includes(openToWork('proof-identity-section proof-identity-opportunities', 'proof-identity-section-heading', 'proof-identity-opportunities-title', title, paragraphs)), `Open to Work ${state}: homepage markup`);
-      check(projects.includes(openToWork('proof-project-open-to-work proof-block', 'proof-section-heading', 'proof-project-open-to-work-heading', title, paragraphs)), `Open to Work ${state}: Projects page one markup`);
       // 2.9.2: one button in the section, See Services, to the services page.
-      for (const [page, html, name] of [['homepage', home, 'proof-identity-section proof-identity-opportunities'], ['Projects', projects, 'proof-project-open-to-work proof-block']]) {
-        const section = html.match(new RegExp(`<section class="${name}"[\\s\\S]*?</section>`))?.[0] ?? '';
-        same([...section.matchAll(/<a\b[^>]*\bclass="proof-button[^>]*>[^<]*<\/a>/g)].map(([tag]) => tag), [servicesButton], `Services section ${state}: ${page}: one button, See Services, to https://phoenix233.com/services.html in the same tab`);
-        check(!section.includes('/resume/'), `Services section ${state}: ${page}: the section does not link the résumé`);
-      }
+      const section = home.match(/<section class="proof-identity-section proof-identity-opportunities"[\s\S]*?<\/section>/)?.[0] ?? '';
+      same([...section.matchAll(/<a\b[^>]*\bclass="proof-button[^>]*>[^<]*<\/a>/g)].map(([tag]) => tag), [servicesButton], `Services section ${state}: homepage: one button, See Services, to https://phoenix233.com/services.html in the same tab`);
+      check(!section.includes('/resume/'), `Services section ${state}: homepage: the section does not link the résumé`);
       const homeAt = ['<section class="proof-identity-section proof-identity-destinations"', '<section class="proof-identity-section proof-identity-opportunities"'].map(marker => home.indexOf(marker));
-      const projectsAt = ['<section class="proof-project-cards proof-block"', '<section class="proof-project-open-to-work proof-block"', '<section class="proof-project-writing proof-block"'].map(marker => projects.indexOf(marker));
-      check(homeAt[0] > 0 && homeAt[1] > homeAt[0] && projectsAt[0] > 0 && projectsAt[1] > projectsAt[0] && projectsAt[2] > projectsAt[1], `Open to Work ${state}: after Start Here on the homepage, and between the cards and Project Notes on Projects`);
+      check(homeAt[0] > 0 && homeAt[1] > homeAt[0], `Open to Work ${state}: after Start Here on the homepage`);
     }
     same(await fixture(server, 'proof_seo_fixture_open_to_work', [`'saved'`]), { heading: 'Fixture Section Heading', paragraphs: ['First saved paragraph.', 'Second saved paragraph.'] }, 'Open to Work saved again, for Projects page two');
     same((await request(server, '/projects/page/2/', 'projects-open-to-work-saved-page-2')).status, 200, 'Open to Work saved: Projects page two HTTP 200');
-    check(!savedHtml('projects-open-to-work-saved-page-2').includes('proof-project-open-to-work'), 'Open to Work saved: not on Projects page two');
+    check(noSection('projects-open-to-work-saved-page-2'), 'Open to Work saved: not on Projects page two');
     same(await fixture(server, 'proof_seo_fixture_open_to_work', [`'default'`]), { heading: '', paragraphs: [] }, 'Open to Work removed again');
-    // 2.9.2: with the section's copy saved, the homepage and Projects are Proof
-    // 2.7.0's with the same copy, but for the button.
+    // 2.9.2: with the section's copy saved, the homepage is Proof 2.7.0's with
+    // the same copy, but for the button. 2.9.3: Projects page one is Proof
+    // 2.7.0's but for the section, and page two is Proof 2.7.0's.
     same(await fixture(server, 'proof_seo_fixture_open_to_work', [`'saved'`]), { heading: 'Fixture Section Heading', paragraphs: ['First saved paragraph.', 'Second saved paragraph.'] }, 'services-saved: the section saved, to compare with Proof 2.7.0');
-    same(await matchesRelease('services-saved', [['/', 'home-release'], ['/projects/', 'projects-release']]), { 'home-release': [], 'projects-release': [] },
-      'services-saved: the homepage and Projects are Proof 2.7.0\'s but for the button');
+    same(await matchesRelease('services-saved', [['/', 'home-release'], ['/projects/', 'projects-release'], ['/projects/page/2/', 'projects-page-2-release']]), { 'home-release': [], 'projects-release': [], 'projects-page-2-release': [] },
+      'services-saved: the homepage is Proof 2.7.0\'s but for the button, Projects page one but for the section, and page two is Proof 2.7.0\'s');
     same(await fixture(server, 'proof_seo_fixture_open_to_work', [`'default'`]), { heading: '', paragraphs: [] }, 'services-saved: the section removed again');
     // The résumé header's fourth link reads Writing and leads to The Work.
     same((await request(server, '/resume/', 'resume')).status, 200, 'Résumé: HTTP 200');
@@ -773,6 +794,20 @@ try {
     // 2.7.0's.
     same(await matchesRelease('build-activity', [['/projects/', 'projects-release'], ['/projects/page/2/', 'projects-page-2-release'], ['/', 'home-release']]),
       { 'projects-release': ['Build Activity', 'Build Activity script'], 'projects-page-2-release': [], 'home-release': [] }, 'build-activity: Projects page one adds only the section and its script');
+    // 2.9.3: with the section's copy saved, Projects page one still prints
+    // none of it and is the same page as with nothing saved: Project Notes
+    // follows Build Activity. The homepage prints it. Both are Proof 2.7.0's
+    // but for that and Build Activity.
+    const activitySections = { names: ['proof-project-cards', 'proof-build-activity', 'proof-project-writing'], adjacent: true };
+    same(projectsSections('projects-activity'), activitySections, 'Build Activity on: Projects page one is the cards, Build Activity, then Project Notes, with nothing between them');
+    same(await fixture(server, 'proof_seo_fixture_open_to_work', [`'saved'`]), { heading: 'Fixture Section Heading', paragraphs: ['First saved paragraph.', 'Second saved paragraph.'] }, 'build-activity-services-saved: the section saved, with Build Activity on');
+    same(await matchesRelease('build-activity-services-saved', [['/projects/', 'projects-release'], ['/projects/page/2/', 'projects-page-2-release'], ['/', 'home-release']]),
+      { 'projects-release': ['Build Activity', 'Build Activity script'], 'projects-page-2-release': [], 'home-release': [] }, 'build-activity-services-saved: Projects page one adds Build Activity and loses the section');
+    same(projectsSections('projects-release-build-activity-services-saved'), activitySections, 'Build Activity on, the section saved: Project Notes follows Build Activity on Projects page one, with nothing between them');
+    check(noSection('projects-release-build-activity-services-saved') && untimed(savedHtml('projects-release-build-activity-services-saved')) === untimed(savedHtml('projects-activity')), 'Build Activity on, the section saved: Projects page one is the page it is with nothing saved, byte for byte');
+    check(noSection('projects-page-2-release-build-activity-services-saved'), 'Build Activity on, the section saved: Projects page two prints none of it');
+    check(savedHtml('home-release-build-activity-services-saved').includes(openToWork('proof-identity-section proof-identity-opportunities', 'proof-identity-section-heading', 'proof-identity-opportunities-title', 'Fixture Section Heading', ['First saved paragraph.', 'Second saved paragraph.'])), 'Build Activity on, the section saved: the homepage prints it');
+    same(await fixture(server, 'proof_seo_fixture_open_to_work', [`'default'`]), { heading: '', paragraphs: [] }, 'build-activity-services-saved: the section removed again');
     // Card order: the table follows the cards.
     same((await activity('order')).shown, ['capsarium', 'bonumark_stream', 'carceris', 'fifth'], 'Build Activity order: card four at position 1 leads the cards with a GitHub Source');
     same((await request(server, '/projects/', 'projects-activity-order')).status, 200, 'Build Activity order: Projects HTTP 200');
@@ -960,7 +995,7 @@ try {
         check(html.includes('>Project Notes</h2>'), `${label}: retained listing`);
         same((html.match(/class="proof-project-card[ "]/g) || []).length, page === 1 ? 4 : 0, `${label}: curated cards`);
         same(html.includes('id="proof-project-cards-heading"'), page === 1, `${label}: curated section`);
-        same(html.includes('proof-project-open-to-work'), false, `${label}: no Open to Work with nothing saved`);
+        same(html.includes('open-to-work'), false, `${label}: no Open to Work`);
         same(html.includes('class="proof-archive-description"'), page === 1, `${label}: introduction`);
         const overview = new URL('/projects/', result.url).href;
         same(html.includes(`href="${overview}">Projects overview</a>`), false, `${label}: no extra overview link`);
@@ -1175,7 +1210,7 @@ try {
     }
     check(savedHtml('the-work-release-labels').includes('<h2>New Here? Start Here.</h2>') && savedHtml('the-work-release-labels').includes('<h2>Browse All Writing</h2>') && savedHtml('the-work-release-labels').includes('<h2>Start With the Problem You Are Facing</h2>'), 'The Work: "New Here? Start Here.", Browse All Writing, and Start With the Problem You Are Facing');
     same((await fixture(server, 'proof_seo_fixture_labels_cleanup')).status, 'PASS', '2.5.1 label pages removed');
-    console.log(`2.8.0 CHANGES TO PROOF ${releasedVersion}'S PAGES: ${Object.entries(changed).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte, but for About's address (2.9.1) and 2.9.2's changes: ${Object.entries(servicesChanges).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ')}.`);
+    console.log(`2.8.0 CHANGES TO PROOF ${releasedVersion}'S PAGES: ${Object.entries(changed).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte, but for About's address (2.9.1) and 2.9.2's and 2.9.3's changes: ${Object.entries(servicesChanges).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ')}.`);
 
     // 2.9.0: the footer copyright setting, in real WordPress. Empty, every
     // page's footer is Proof 2.7.0's (the comparisons above); saved, it prints

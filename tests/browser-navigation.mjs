@@ -24,8 +24,8 @@ const check = (condition, message) => {
 const writingIndex = [['Articles', '6 posts', 'articles'], ['Notes', '4 posts', 'notes'], ['Discipline Dispatch', '3 posts', 'discipline-dispatch'], ['Recovery Standards', '3 posts', 'recovery-standards'], ['Recovery Beyond AA', '2 posts', 'recovery-beyond-aa'], ['Law Enforcement & Corrections', '1 post', 'law-enforcement-corrections']]
 	.map(([name, count, slug]) => [name, count, new URL(`/category/${slug}/`, base).href]);
 // 2.2.0: the fixture's saved hero buttons and project cards (browser-fixture.php),
-// its three newest posts, and the Open to Work copy shared by the homepage and
-// Projects, which the fixture saves since 2.7.0.
+// its three newest posts, and the Open to Work copy the homepage shows,
+// which the fixture saves since 2.7.0 and Projects doesn't print since 2.9.3.
 const site = route => new URL(route, base).href;
 const heroButtons = [['See What I Build', site('/projects/')], ['Read What I Write', site('/the-work/')]];
 // Since 2.4.0 card one also links to its Build Notes, the archive of its notes tag.
@@ -123,7 +123,6 @@ const checkHome = (state, width, label) => {
 const projectsState = page => page.evaluate(() => {
 	const box = element => element ? element.getBoundingClientRect().toJSON() : null;
 	const text = element => element?.textContent.trim();
-	const open = document.querySelector('.proof-project-open-to-work');
 	const cards = [...document.querySelectorAll('.proof-project-card')];
 	return {
 		js: document.documentElement.classList.contains('js'),
@@ -132,20 +131,24 @@ const projectsState = page => page.evaluate(() => {
 		rows: cards.map(card => card.querySelectorAll('.proof-project-card-links').length),
 		linkedTitles: document.querySelectorAll('.proof-project-card h3 a').length,
 		description: text(document.querySelector('.proof-project-card-description')),
-		openToWork: open && { heading: text(open.querySelector('h2')), paragraphs: [...open.querySelectorAll('p')].map(text), links: [...open.querySelectorAll('a')].map(link => [text(link), link.href]), buttons: [...open.querySelectorAll('.proof-button')].map(link => [text(link), link.getAttribute('href'), link.getAttribute('rel'), link.getAttribute('target'), link.className]) },
-		boxes: ['.proof-project-cards', '.proof-project-open-to-work', '.proof-project-writing'].map(selector => box(document.querySelector(selector))),
+		// The homepage's Open to Work section, by its classes, its button's address and its text.
+		openToWork: [document.querySelectorAll('[class*="open-to-work"], [id*="open-to-work"], .proof-identity-opportunities').length, document.querySelectorAll('a[href*="phoenix233.com/services"]').length, document.body.textContent],
+		boxes: ['.proof-project-cards', '.proof-project-writing'].map(selector => box(document.querySelector(selector))),
 		overflow: document.documentElement.scrollWidth > innerWidth,
 	};
 });
-// Projects page one: plain card titles with link rows, then Open to Work with
-// the homepage's copy and links, then the writing.
+// Since 2.9.3 Projects prints no part of the homepage's Open to Work section,
+// though its copy is saved.
+const noOpenToWork = ([elements, links, text]) => elements === 0 && links === 0 && ![openToWorkCopy.heading, ...openToWorkCopy.paragraphs, 'See Services'].some(copy => text.includes(copy));
+// Projects page one: plain card titles with link rows, then, since 2.9.3, the
+// writing right below them.
 const checkProjects = (state, label) => {
 	check(equal(state.cards, projectCards) && equal(state.rows, [1, 1, 0, 1]) && state.linkedTitles === 0, `${label}: plain card titles; card URLs and source URLs labeled; no link row without URLs`);
 	check(state.description === 'A synthetic web application card whose description runs past the homepage limit, so the homepage must trim it to about twenty-five words while the Projects page keeps every word of it intact.', `${label}: card descriptions in full`);
-	check(equal(state.sections, ['proof-projects-header', 'proof-project-cards', 'proof-project-open-to-work', 'proof-project-writing']), `${label}: Open to Work between the project cards and the project writing`);
-	const [cards, open, writing] = state.boxes;
-	check(!!open && open.top >= cards.bottom - 0.5 && writing.top >= open.bottom - 0.5, `${label}: Open to Work renders below the cards and above the writing`);
-	check(equal(state.openToWork, openToWorkCopy), `${label}: Open to Work has the homepage's copy and links`);
+	check(equal(state.sections, ['proof-projects-header', 'proof-project-cards', 'proof-project-writing']), `${label}: the project cards, then the project writing`);
+	const [cards, writing] = state.boxes;
+	check(Math.abs(writing.top - cards.bottom) < 0.5, `${label}: the writing starts where the cards end`);
+	check(noOpenToWork(state.openToWork), `${label}: no part of the homepage's Open to Work section, though its copy is saved`);
 	check(!state.overflow, `${label}: no horizontal overflow`);
 };
 
@@ -280,7 +283,7 @@ try {
 				});
 				check(width > 640 ? Math.abs(intro.width - Math.min(intro.measure, intro.column)) < 1 : intro.width <= intro.column + 0.5 && intro.right <= width, `${width}: Projects introduction keeps a readable measure inside its column`);
 				if (output && width === 1365) await page.locator('.proof-projects-header').first().screenshot({ path: path.join(output, 'projects-intro-1365.png') });
-				// 2.2.0: Live and Source links, and Open to Work on page one.
+				// 2.2.0: Live and Source links. 2.9.3: no Open to Work on page one.
 				checkProjects(await projectsState(page), `${width}: Projects`);
 				for (const [title, links] of projectCards) {
 					for (const [text] of links) {
@@ -288,7 +291,6 @@ try {
 						check(await link.count() === 1 && (await link.textContent()).trim() === text, `${width}: Projects ${title} ${text} link's accessible name adds the project title`);
 					}
 				}
-				if (output) await page.locator('.proof-project-open-to-work').screenshot({ path: path.join(output, `projects-open-to-work-${width}.png`) });
 			}
 			if (name === 'home') {
 				// 2.2.0: two equal hero buttons, Build / Write, and Open to Work as in 2.1.0.
@@ -1625,7 +1627,7 @@ try {
 	// the data the fixture saved from GitHub's answer in
 	// tests/build-activity/answer.json: August 2 to December 18, 2026, fetched
 	// December 18. At 1440, 390 and 320 pixels, with and without JavaScript:
-	// the section between the cards and Open to Work, with the page's section
+	// the section between the cards and Project Notes, with the page's section
 	// rule, heading, muted text and link styles; a 24 pixel square for each
 	// day with 5 pixel gaps, a column per week, Sunday to Saturday, in
 	// GitHub's level's color; Mon, Wed and Fri; month names over their
@@ -1653,7 +1655,7 @@ try {
 	const activityBusiest = activityDays.reduce((best, day) => day.count > (best ? best.count : 0) ? day : best, null);
 	const activityPrompt = 'Point at a day to see its date and count.';
 	const activityExpected = {
-		sections: ['proof-projects-header', 'proof-project-cards', 'proof-build-activity', 'proof-project-open-to-work', 'proof-project-writing'],
+		sections: ['proof-projects-header', 'proof-project-cards', 'proof-build-activity', 'proof-project-writing'],
 		description: 'Each square is one day since August 2, 2026. Darker means more GitHub contributions that day.',
 		summary: `${activityDays.reduce((sum, day) => sum + day.count, 0)} contributions from August 2, 2026 to December 18, 2026. ${activityDays.filter(day => day.count > 0).length} of ${activityDays.length} days had at least one. The busiest day was ${activityWords(activityBusiest.date, { month: 'long', day: 'numeric', year: 'numeric' })}, with ${activityBusiest.count} contributions.`,
 		weekdays: ['', 'Mon', '', 'Wed', '', 'Fri', ''],
@@ -1689,13 +1691,14 @@ try {
 			// Every box on the page that scrolls sideways.
 			scrollers: [...document.querySelectorAll('body *')].filter(element => /^(auto|scroll)$/.test(getComputedStyle(element).overflowX) && element.scrollWidth > element.clientWidth).map(element => element.className),
 			sections: [...document.querySelector('.proof-projects-page').children].map(element => element.classList[0]),
+			openToWork: [document.querySelectorAll('[class*="open-to-work"], [id*="open-to-work"], .proof-identity-opportunities').length, document.querySelectorAll('a[href*="phoenix233.com/services"]').length, document.body.textContent],
 			scripts: [...document.querySelectorAll('script[src]')].map(script => script.src).filter(src => src.includes('build-activity')),
 		};
 		if (!section) return state;
 		const rule = ['border-top-width', 'border-top-style', 'border-top-color', 'padding-top', 'padding-bottom'];
 		const heading = ['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'color', 'margin-top'];
 		const cards = document.querySelector('.proof-project-cards');
-		const open = document.querySelector('.proof-project-open-to-work');
+		const writing = document.querySelector('.proof-project-writing');
 		const graph = section.querySelector('.proof-build-activity-graph');
 		const tableBox = section.querySelector('.proof-build-activity-table');
 		const table = tableBox.querySelector('table');
@@ -1712,9 +1715,9 @@ try {
 		return {
 			...state,
 			theme: { text: color('var(--proof-text)'), secondary: color('var(--proof-secondary)'), muted: color('var(--proof-muted)'), link: color('var(--proof-link)'), soft: color('var(--proof-soft-border)'), rule: color('var(--proof-rule)') },
-			boxes: { cards: box(cards), section: box(section), open: box(open), graph: box(graph), calendar: box(section.querySelector('.proof-build-activity-calendar')), counts: box(counts), chart: box(section.querySelector('.proof-build-activity-chart')), readout: box(readout), legend: box(section.querySelector('.proof-build-activity-legend')) },
+			boxes: { cards: box(cards), section: box(section), writing: box(writing), graph: box(graph), calendar: box(section.querySelector('.proof-build-activity-calendar')), counts: box(counts), chart: box(section.querySelector('.proof-build-activity-chart')), readout: box(readout), legend: box(section.querySelector('.proof-build-activity-legend')) },
 			keyOutsideGraph: !graph.contains(readout) && !graph.contains(section.querySelector('.proof-build-activity-legend')),
-			rules: [style(section, rule), style(cards, rule), style(open, rule)],
+			rules: [style(section, rule), style(cards, rule), style(writing, rule)],
 			headings: [style(section.querySelector('h2'), heading), style(cards.querySelector('h2'), heading)],
 			heading: text(section.querySelector('h2')),
 			description: [text(description), ...style(description, ['font-size', 'line-height', 'color', 'margin-top']), box(description).width, measure],
@@ -1800,8 +1803,8 @@ try {
 		assert.equal(response.status(), 200, '/projects/ must return 200');
 		assert.equal(response.headers()['x-proof-disposable-test-site'], '1', 'Disposable fixture marker required.');
 		const state = await page.evaluate(activityState);
-		check(equal(state.sections, ['proof-projects-header', 'proof-project-cards', 'proof-project-open-to-work', 'proof-project-writing']) && state.scripts.length === 0 && !requested.some(url => url.includes('build-activity')),
-			'1440 without the token: no Build Activity section, and its script is neither printed nor loaded');
+		check(equal(state.sections, ['proof-projects-header', 'proof-project-cards', 'proof-project-writing']) && noOpenToWork(state.openToWork) && state.scripts.length === 0 && !requested.some(url => url.includes('build-activity')),
+			'1440 without the token: Project Notes follows the cards, with no Build Activity section, and its script is neither printed nor loaded');
 		await context.close();
 	}
 	for (const width of [1440, 390, 320]) {
@@ -1823,9 +1826,10 @@ try {
 			const { theme, boxes, table } = state;
 			check(state.js === javaScriptEnabled && !state.overflow && equal(state.scrollers, width === 1440 ? [] : ['proof-build-activity-graph']),
 				`${label}: ${javaScriptEnabled ? 'runs' : 'does not run'} JavaScript; the page has no horizontal scroll, and ${width === 1440 ? 'nothing on it scrolls sideways' : 'the one box on it that scrolls sideways is the graph\'s'}`);
-			check(equal(state.sections, activityExpected.sections) && boxes.section.top >= boxes.cards.bottom - 0.5 && boxes.open.top >= boxes.section.bottom - 0.5, `${label}: Build Activity sits between What I Am Building and Open to Work`);
+			check(equal(state.sections, activityExpected.sections) && Math.abs(boxes.section.top - boxes.cards.bottom) < 0.5 && Math.abs(boxes.writing.top - boxes.section.bottom) < 0.5, `${label}: Build Activity sits between What I Am Building and Project Notes, right below one and above the other`);
+			check(noOpenToWork(state.openToWork), `${label}: no part of the homepage's Open to Work section, though its copy is saved`);
 			check(state.scripts.length === 1 && state.scripts[0].startsWith(`${site('/wp-content/themes/proof/assets/js/build-activity.js')}?ver=`), `${label}: the page prints the block's script`);
-			check(state.rules.every(rule => equal(rule, state.rules[1])) && equal(state.rules[0].slice(0, 3), ['2px', 'solid', theme.rule]), `${label}: the section's rule and padding are the cards' and Open to Work's (${state.rules[0].join(' ')})`);
+			check(state.rules.every(rule => equal(rule, state.rules[1])) && equal(state.rules[0].slice(0, 3), ['2px', 'solid', theme.rule]), `${label}: the section's rule and padding are the cards' and Project Notes' (${state.rules[0].join(' ')})`);
 			check(state.heading === 'Build Activity' && equal(state.headings[0], state.headings[1]), `${label}: the Build Activity heading, styled as What I Am Building (${state.headings[0].slice(1, 4).join(', ')})`);
 			const [description, descriptionSize, descriptionLine, descriptionColor, descriptionMargin, descriptionWidth, measure] = state.description;
 			check(description === activityExpected.description && equal([descriptionSize, descriptionLine, descriptionColor, descriptionMargin], ['17px', '27.2px', theme.muted, '10px']) && descriptionWidth <= measure + 0.5,
