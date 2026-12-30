@@ -11,6 +11,7 @@
 - Runtime files changed: `style.css` (the version), `functions.php`, `page-projects.php`, `assets/css/theme.css` and `template-parts/site/open-to-work.php`. None were added or removed, and no JavaScript changed.
 - Update the disposable tests. With the section's text saved, the offline, HTTP and browser suites check that Projects prints none of it, that Project Notes follows Build Activity, and that with Build Activity off it follows the cards. The homepage's checks are as strict as before, the saved 2.1.0 measurements among them. The HTTP runner's comparison with Proof 2.7.0 takes the section out of that release's Projects page only where it is byte for byte what 2.7.0 prints, counts it per page, and now also compares Projects page two with the text saved, and all three pages with Build Activity on as well. Everything else must still match byte for byte. `tests/evidence/2.9.3.md` records the results.
 - Update `README.md` (its version and its link to this version's record), `docs/THEME-MAINTENANCE.md` and `tests/README.md`.
+- Merged through [PR #39](https://github.com/jimlunsford/proof/pull/39) on December 30, 2026, and live on JimLunsford.com the same day.
 
 ## 2.9.2
 
