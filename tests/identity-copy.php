@@ -1,7 +1,7 @@
 <?php
 /**
  * Offline 2.6.0 regression tests without loading or writing a WordPress site:
- * the résumé's headline, summary, Selected Work and Opportunities copy; the
+ * the résumé's headline, summary and Selected Work, and where it ends; the
  * Follow section's YouTube slot and LinkedIn default, with their Customizer
  * settings and controls; the defaults of the homepage identity line, the
  * short bio and the author block; and no runtime file holding the copy 2.6.0
@@ -171,12 +171,10 @@ $youtube_url = setting( $customizer, 'proof_identity_social_youtube_url' );
 check( null !== $youtube_url->default && 'https://www.youtube.com/@jimlunsford' === $youtube_url->sanitize( 'https://www.youtube.com/@jimlunsford' ) && '' === $youtube_url->sanitize( 'javascript:alert(1)' ), 'The YouTube URL setting saves a web address as typed and drops anything else' );
 
 // 3. The résumé. The headline, the summary's first two sentences, the
-// Selected Work introduction and the roles line under Opportunities read
-// "publishing software"; Free Country leads Selected Work.
+// Selected Work introduction read "publishing software"; Free Country leads Selected Work.
 $summary_rest = 'I define requirements, direct AI-assisted implementation, evaluate the results, and manage testing, documentation, deployment, and ongoing maintenance. My background also includes government IT, computer repair, staff training, and operational roles requiring independent judgment and accurate documentation.';
 check( 'Web Applications | Product Development | Publishing Software | Technical Operations' === proof_get_resume_headline(), 'Résumé headline' );
 check( 'I build and maintain web applications, browser games, and publishing software. My work includes original products, custom themes, and the modernization of a legacy PHP game. ' . $summary_rest === proof_get_resume_summary(), 'Résumé summary: two new opening sentences, then the rest as before' );
-check( 'Open to remote opportunities and the right role in the Columbus, Indiana area.' === proof_get_resume_interest_line(), 'Résumé interest line: unchanged' );
 $free_country = array(
 	'label'       => 'Browser Game',
 	'title'       => 'Free Country',
@@ -243,8 +241,18 @@ $resume = render_resume();
 check( 1 === substr_count( $resume, '<p class="proof-resume-headline">Web Applications | Product Development | Publishing Software | Technical Operations</p>' ), 'Résumé page: the headline' );
 check( 1 === substr_count( $resume, '<p class="proof-resume-summary">' . esc_html( 'I build and maintain web applications, browser games, and publishing software. My work includes original products, custom themes, and the modernization of a legacy PHP game. ' . $summary_rest ) . '</p>' ), 'Résumé page: the summary' );
 check( 1 === substr_count( $resume, '<p>I manage projects from initial requirements through production use. These examples show the applications, games, and publishing software I direct, test, release, and maintain.</p>' ), 'Résumé page: the Selected Work introduction' );
-check( 1 === substr_count( $resume, '<p>I am interested in roles involving web applications, WordPress and publishing software, product implementation, QA and testing, technical support, documentation, or technical operations.</p>' ), 'Résumé page: the roles line' );
-check( 1 === substr_count( $resume, '<p>My project repositories and live applications provide examples of the work I direct, test, release, and maintain.</p>' ), 'Résumé page: the line after it is unchanged' );
+// 2.9.2: the header is the title, headline, summary and links, and the page
+// ends after Education & Training: no line between the summary and the links,
+// and no closing section.
+preg_match( '#<header class="proof-resume-header[^"]*">(.*?)</header>#s', $resume, $header );
+preg_match_all( '#<(h1|p) class="([^"]*)"#', isset( $header[1] ) ? $header[1] : '', $lines );
+check( array( 'proof-page-title', 'proof-resume-headline', 'proof-resume-summary', 'proof-link-row proof-resume-actions' ) === $lines[2] && 3 === substr_count( $header[1], '<p' ), 'Résumé page: the header is the title, headline, summary and links, nothing else' );
+preg_match_all( '#<a href="([^"]*)">([^<]*)</a>#', $header[1], $links );
+check( array( 'Contact', 'GitHub', 'Projects', 'Writing' ) === $links[2] && array( 'https://jimlunsford.com/contact-jim-lunsford/', 'https://github.com/jimlunsford', 'https://jimlunsford.com/projects/', 'https://jimlunsford.com/the-work/' ) === $links[1], 'Résumé page: the header links Contact, GitHub, Projects and Writing' );
+preg_match_all( '#<h2 id="([^"]*)">#', $resume, $headings );
+check( array( 'proof-resume-capabilities-heading', 'proof-resume-selected-work-heading', 'proof-resume-experience-heading', 'proof-resume-technical-heading', 'proof-resume-training-heading' ) === $headings[1], 'Résumé page: its sections, in order, Education & Training last (no Proof of Work without posts)' );
+check( 1 === preg_match( '#<ul class="proof-resume-training-list">(?:\s*<li>[^<]*</li>)+\s*</ul>\s*</section>\s*</article>\s*</div>\s*$#', $resume ), 'Résumé page: nothing follows Education & Training' );
+check( 0 === substr_count( $resume, 'proof-button' ), 'Résumé page: no buttons' );
 preg_match_all( '#\t*<article class="proof-resume-work-item">.*?</article>\n#s', $resume, $items );
 $seen = array();
 foreach ( $items[0] as $item ) {
@@ -295,6 +303,11 @@ foreach ( $replaced as $old ) {
 		if ( false !== stripos( $code, $old ) ) { $left[] = $path; }
 	}
 	check( array() === $left, '"' . $old . '" is gone from the runtime files' . ( $left ? ', but is in ' . implode( ', ', $left ) : '' ) );
+}
+// 2.9.2: nothing is left of the two résumé parts it removes.
+foreach ( array( 'proof-resume-availability', 'proof-resume-closing', 'proof_get_resume_interest_line' ) as $old ) {
+	$left = array_keys( array_filter( $runtime, function( $code ) use ( $old ) { return false !== strpos( $code, $old ); } ) );
+	check( array() === $left, $old . ' is gone from the runtime files' . ( $left ? ', but is in ' . implode( ', ', $left ) : '' ) );
 }
 foreach ( array( $short_bio, $author_block ) as $text ) {
 	$literal = var_export( $text, true );

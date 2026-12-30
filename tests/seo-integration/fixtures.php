@@ -663,7 +663,7 @@ function proof_seo_fixture_build_notes() {
 	proof_customize_register( $customizer );
 	$controls = array_keys( $customizer->controls() );
 	$section  = $customizer->get_section( 'proof_open_to_work' );
-	$check( $section && 'Open to Work' === $section->title && $section->priority > $customizer->get_section( 'proof_identity_published_books' )->priority, 'Open to Work has its own Customizer section, after Published Books' );
+	$check( $section && 'Website Repair and Upkeep' === $section->title && false !== strpos( $section->description, 'The Website Repair and Upkeep section on the homepage' ) && false !== strpos( $section->description, 'The See Services, Work With Jim and Contact links' ) && $section->priority > $customizer->get_section( 'proof_identity_published_books' )->priority, 'Website Repair and Upkeep has its own Customizer section, after Published Books, and its description names its links' );
 	$defaults = proof_get_open_to_work_defaults();
 	// Since 2.7.0 the theme ships no Open to Work copy: all three defaults are empty.
 	$check( array( 'heading' => '', 'first_paragraph' => '', 'second_paragraph' => '' ) === $defaults, 'Open to Work defaults: empty since 2.7.0' );
@@ -811,7 +811,7 @@ function proof_seo_fixture_build_notes() {
 		$xpath = $dom( $html );
 		return array( trim( $xpath->query( '//h2' )->item( 0 )->textContent ), array_map( function( $node ) { return $node->textContent; }, iterator_to_array( $xpath->query( '//h2/following-sibling::p' ) ) ), array_map( function( $node ) { return trim( $node->textContent ); }, iterator_to_array( $xpath->query( '//div[@class="proof-identity-actions"]/a' ) ) ) );
 	};
-	$actions = array( 'View Résumé', 'Work With Jim', 'Contact' );
+	$actions = array( 'See Services', 'Work With Jim', 'Contact' );
 	foreach ( array( 'home', 'projects' ) as $context ) {
 		$check( '' === $open( $context ), $context . ': with nothing saved, Open to Work prints nothing, not even its heading' );
 		set_theme_mod( 'proof_open_to_work_heading', 'Fixture <i>Saved</i> Heading' );

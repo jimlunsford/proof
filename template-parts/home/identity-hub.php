@@ -4,7 +4,8 @@
  *
  * The hero's two buttons are equal doors into building and writing: both use
  * the filled primary style and share one width above 640px. Build / Write
- * follows the hero, then Start Here, Published Books and Open to Work.
+ * follows the hero, then Start Here, Published Books and Website Repair
+ * and Upkeep.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

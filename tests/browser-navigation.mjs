@@ -37,11 +37,13 @@ const projectCards = [
 ];
 const newestPosts = ['Browser Acceptance Article', 'Why I Loved the Work', 'Project fixture 1'];
 const openToWorkCopy = {
-	heading: 'Open to Work',
+	heading: 'Website Repair and Upkeep',
 	// Since 2.7.0 the theme ships no copy: these are the fixture's neutral
 	// paragraphs.
 	paragraphs: ['First fixture paragraph, saved for the browser checks.', 'Second fixture paragraph.'],
-	links: [['View Résumé', site('/resume/')], ['Work With Jim', site('/work-with-jim/')], ['Contact', site('/contact-jim-lunsford/')]],
+	links: [['See Services', 'https://phoenix233.com/services.html'], ['Work With Jim', site('/work-with-jim/')], ['Contact', site('/contact-jim-lunsford/')]],
+	// Since 2.9.2 the one button leads to the services page, in the same tab.
+	buttons: [['See Services', 'https://phoenix233.com/services.html', 'noopener noreferrer', null, 'proof-button proof-button-primary']],
 };
 // The homepage Open to Work section's computed styles and link layout, which
 // must match the values captured from 2.1.0 in seo-integration/open-to-work-2.1.0.json.
@@ -87,7 +89,7 @@ const homeState = page => page.evaluate(() => {
 		projects: [...document.querySelectorAll('.proof-identity-project-item')].map(item => ({ title: text(item.querySelector('h3')), description: text(item.querySelector('.proof-identity-project-description')), links: [...item.querySelectorAll('.proof-project-card-links a')].map(link => [text(link), link.href]) })),
 		posts: [...document.querySelectorAll('.proof-identity-latest-item')].map(item => text(item.querySelector('.proof-identity-latest-title'))),
 		more: [...document.querySelectorAll('.proof-identity-build-write-more a')].map(link => [text(link), link.href]),
-		openToWork: opportunities && { heading: text(opportunities.querySelector('h2')), paragraphs: [...opportunities.querySelectorAll('p')].map(text), links: [...opportunities.querySelectorAll('a')].map(link => [text(link), link.href]) },
+		openToWork: opportunities && { heading: text(opportunities.querySelector('h2')), paragraphs: [...opportunities.querySelectorAll('p')].map(text), links: [...opportunities.querySelectorAll('a')].map(link => [text(link), link.href]), buttons: [...opportunities.querySelectorAll('.proof-button')].map(link => [text(link), link.getAttribute('href'), link.getAttribute('rel'), link.getAttribute('target'), link.className]) },
 		overflow: document.documentElement.scrollWidth > innerWidth,
 	};
 });
@@ -130,7 +132,7 @@ const projectsState = page => page.evaluate(() => {
 		rows: cards.map(card => card.querySelectorAll('.proof-project-card-links').length),
 		linkedTitles: document.querySelectorAll('.proof-project-card h3 a').length,
 		description: text(document.querySelector('.proof-project-card-description')),
-		openToWork: open && { heading: text(open.querySelector('h2')), paragraphs: [...open.querySelectorAll('p')].map(text), links: [...open.querySelectorAll('a')].map(link => [text(link), link.href]) },
+		openToWork: open && { heading: text(open.querySelector('h2')), paragraphs: [...open.querySelectorAll('p')].map(text), links: [...open.querySelectorAll('a')].map(link => [text(link), link.href]), buttons: [...open.querySelectorAll('.proof-button')].map(link => [text(link), link.getAttribute('href'), link.getAttribute('rel'), link.getAttribute('target'), link.className]) },
 		boxes: ['.proof-project-cards', '.proof-project-open-to-work', '.proof-project-writing'].map(selector => box(document.querySelector(selector))),
 		overflow: document.documentElement.scrollWidth > innerWidth,
 	};
@@ -343,7 +345,7 @@ try {
 				}
 				// Since 2.2.0 Latest Writing is the second column of Build / Write, above Start Here.
 				const order = await page.locator('.proof-identity-section > .proof-identity-section-heading > h2').allTextContents();
-				check(equal(order, ['What I’m Building', 'Latest Writing', 'Start Here', 'Published Books', 'Open to Work']), `${width}: section order What I’m Building, Latest Writing, Start Here, Published Books, Open to Work`);
+				check(equal(order, ['What I’m Building', 'Latest Writing', 'Start Here', 'Published Books', 'Website Repair and Upkeep']), `${width}: section order What I’m Building, Latest Writing, Start Here, Published Books, Website Repair and Upkeep`);
 				// 2.1.0: the homepage shows the masthead by default, above the identity hub.
 				const top = await page.evaluate(() => {
 					const masthead = document.querySelector('.proof-masthead'), hub = document.querySelector('.proof-identity-home');
@@ -944,6 +946,11 @@ try {
 			headerLinks: [...document.querySelectorAll('.proof-archive-layout > header a, .proof-resume-header .proof-resume-actions a')].map(link => [text(link), link.href]),
 			posts: [...document.querySelectorAll('.proof-archive-layout .proof-feed-item .proof-item-title')].map(text),
 			links: [...document.querySelectorAll('a[href]')].filter(visible).length,
+			resume: document.querySelector('.proof-resume-page') && {
+				header: [...document.querySelector('.proof-resume-header').children].map(element => element.classList[0]),
+				last: text(document.querySelector('.proof-resume-page').lastElementChild.querySelector('h2')),
+				removed: document.querySelectorAll('.proof-resume-availability, .proof-resume-closing, .proof-resume-page .proof-button').length,
+			},
 		};
 	};
 	// Where keyboard focus is after a Tab, with the ring it shows: the link's
@@ -1015,6 +1022,15 @@ try {
 				}
 				if (name === 'resume') {
 					check(equal(state.headerLinks, [['Contact', site('/contact-jim-lunsford/')], ['GitHub', 'https://github.com/jimlunsford'], ['Projects', site('/projects/')], ['Writing', site('/the-work/')]]), `${label}: the header links read Contact, GitHub, Projects and Writing, which leads to The Work`);
+					// 2.9.2: no line between the summary and the links, and the
+					// page ends after Education & Training.
+					check(equal(state.resume.header, ['proof-page-title', 'proof-resume-headline', 'proof-resume-summary', 'proof-link-row']), `${label}: the header is the title, headline, summary and links, nothing else`);
+					check(state.resume.last === 'Education & Training' && equal(state.resume.removed, 0), `${label}: Education & Training is the last section`);
+					if (output) {
+						const file = `v292-resume-end-${width}-${mode}.png`;
+						await page.locator('.proof-resume-page > :last-child').screenshot({ path: path.join(output, file) });
+						v240Captures.push(file);
+					}
 				}
 				if (name === 'build-notes') {
 					check(state.heading === 'Build Notes: Fixture Web Application' && equal(state.headerLinks, [['All Projects', site('/projects/')]]), `${label}: titled Build Notes: Fixture Web Application, with a link to Projects`);

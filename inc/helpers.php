@@ -591,9 +591,10 @@ function proof_get_contact_url() {
 }
 
 /**
- * Open to Work's default copy. Since 2.4.0 its heading and two paragraphs are
- * Customizer settings (proof_open_to_work_heading, _first_paragraph and
- * _second_paragraph); its links stay in template-parts/site/open-to-work.php.
+ * The Website Repair and Upkeep section's default copy. Since 2.4.0 its
+ * heading and two paragraphs are Customizer settings
+ * (proof_open_to_work_heading, _first_paragraph and _second_paragraph); its
+ * links stay in template-parts/site/open-to-work.php.
  * Since 2.7.0 the theme ships no copy for them: all three defaults are empty,
  * the copy is whatever the site saves, and with no heading saved the section
  * does not print.
@@ -607,10 +608,10 @@ function proof_get_open_to_work_defaults() {
 }
 
 /**
- * Open to Work's heading and paragraphs as saved, in plain text, trimmed. An
- * empty paragraph is left out. With nothing saved the heading is empty and
- * there are no paragraphs, so template-parts/site/open-to-work.php prints
- * nothing.
+ * The Website Repair and Upkeep section's heading and paragraphs as saved, in
+ * plain text, trimmed. An empty paragraph is left out. With nothing saved the
+ * heading is empty and there are no paragraphs, so
+ * template-parts/site/open-to-work.php prints nothing.
  *
  * @return array 'heading' (string) and 'paragraphs' (zero to two strings, in
  *               order).
@@ -1978,10 +1979,6 @@ function proof_get_resume_headline() {
 
 function proof_get_resume_summary() {
 	return 'I build and maintain web applications, browser games, and publishing software. My work includes original products, custom themes, and the modernization of a legacy PHP game. I define requirements, direct AI-assisted implementation, evaluate the results, and manage testing, documentation, deployment, and ongoing maintenance. My background also includes government IT, computer repair, staff training, and operational roles requiring independent judgment and accurate documentation.';
-}
-
-function proof_get_resume_interest_line() {
-	return 'Open to remote opportunities and the right role in the Columbus, Indiana area.';
 }
 
 function proof_get_resume_capabilities() {

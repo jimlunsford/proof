@@ -21,7 +21,6 @@ get_header();
 				<h1 class="proof-page-title"><?php the_title(); ?></h1>
 				<p class="proof-resume-headline"><?php echo esc_html( proof_get_resume_headline() ); ?></p>
 				<p class="proof-resume-summary"><?php echo esc_html( proof_get_resume_summary() ); ?></p>
-				<p class="proof-resume-availability"><?php echo esc_html( proof_get_resume_interest_line() ); ?></p>
 
 				<p class="proof-link-row proof-resume-actions">
 					<a href="<?php echo esc_url( proof_get_contact_url() ); ?>"><?php esc_html_e( 'Contact', 'proof' ); ?></a>
@@ -162,18 +161,6 @@ get_header();
 						<li><?php echo esc_html( $item ); ?></li>
 					<?php endforeach; ?>
 				</ul>
-			</section>
-
-			<section class="proof-resume-closing proof-block" aria-labelledby="proof-resume-closing-heading">
-				<div class="proof-section-heading">
-					<h2 id="proof-resume-closing-heading"><?php esc_html_e( 'Opportunities', 'proof' ); ?></h2>
-				</div>
-				<p>I am interested in roles involving web applications, WordPress and publishing software, product implementation, QA and testing, technical support, documentation, or technical operations.</p>
-				<p>My project repositories and live applications provide examples of the work I direct, test, release, and maintain.</p>
-				<p class="proof-link-row proof-resume-actions">
-					<a class="proof-button proof-button-primary" href="<?php echo esc_url( proof_get_contact_url() ); ?>"><?php esc_html_e( 'Contact Jim', 'proof' ); ?></a>
-					<a class="proof-button proof-button-secondary" href="<?php echo esc_url( proof_get_projects_url() ); ?>"><?php esc_html_e( 'View Projects', 'proof' ); ?></a>
-				</p>
 			</section>
 		</article>
 		<?php

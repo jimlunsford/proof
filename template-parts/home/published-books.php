@@ -1,6 +1,7 @@
 <?php
 /**
- * Compact book discovery between Start Here and Open to Work.
+ * Compact book discovery between Start Here and Website Repair and
+ * Upkeep.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
