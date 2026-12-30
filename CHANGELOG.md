@@ -11,6 +11,7 @@
 - Runtime files changed: `style.css` (the version), `functions.php`, `inc/helpers.php`, `page-resume.php`, `assets/css/theme.css`, `template-parts/site/open-to-work.php`, and comments in `template-parts/home/identity-hub.php` and `template-parts/home/published-books.php`. None were added or removed, and no JavaScript changed.
 - Update the disposable tests. The offline, HTTP and browser suites check the button's label, address, `rel` and tab on the homepage and Projects, the Customizer section's title and description, the résumé header's contents and where the résumé ends. The HTTP runner's comparison with Proof 2.7.0 makes exactly these changes to that release's pages, each matched byte for byte or by its SHA-256 hash and counted per page, and now also compares the homepage and Projects with the section saved. Everything else must still match byte for byte. The browser suite still requires every saved 2.1.0 measurement of the section, with nothing allowed to differ. `tests/evidence/2.9.2.md` records the results.
 - Update `README.md` (its version and its link to this version's record), `docs/THEME-MAINTENANCE.md` and `tests/README.md`.
+- Merged through [PR #37](https://github.com/jimlunsford/proof/pull/37) on December 30, 2026, and live on JimLunsford.com the same day.
 
 ## 2.9.1
 
