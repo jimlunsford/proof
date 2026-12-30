@@ -1767,34 +1767,12 @@ html:not(.js) .proof-primary-menu {
 }
 
 /*
- * 2.2.0: Website Repair and Upkeep on page one of Projects, between the cards
- * and Project Notes. template-parts/site/open-to-work.php supplies the
- * homepage's copy and links; these rules give them the homepage's spacing and
- * link row.
- */
-.proof-project-open-to-work .proof-section-heading {
-	margin-bottom: 1.15rem;
-}
-
-.proof-project-open-to-work .proof-section-heading p {
-	max-width: 62ch;
-	margin: 0.65rem 0 0;
-	color: var(--proof-secondary);
-	line-height: 1.62;
-}
-
-.proof-project-open-to-work .proof-identity-actions {
-	align-items: center;
-	gap: 1rem 1.5rem;
-}
-
-/*
- * 2.8.0: Build Activity on page one of Projects, between the cards and Website
- * Repair and Upkeep. template-parts/projects/build-activity.php prints it. The
- * graph keeps its size and scrolls sideways inside its own box when the page is
- * narrower; its script opens the box on the newest weeks. Recently Shipped
- * is a table of four columns where they fit, and below that each row
- * stacks, so it never scrolls sideways.
+ * 2.8.0: Build Activity on page one of Projects, between the cards and Project
+ * Notes. template-parts/projects/build-activity.php prints it. The graph keeps
+ * its size and scrolls sideways inside its own box when the page is narrower;
+ * its script opens the box on the newest weeks. Recently Shipped is a table of
+ * four columns where they fit, and below that each row stacks, so it never
+ * scrolls sideways.
  */
 .proof-build-activity .proof-section-heading {
 	margin-bottom: 1.625rem;
