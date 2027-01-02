@@ -1,5 +1,12 @@
 # Proof version history
 
+## 2.9.4
+
+- Give Free Country a new description in the résumé's Selected Work (`proof_get_resume_selected_work()` in `inc/helpers.php`). The old one described the first version of the game. It opened "A free-to-play browser game for phones, set in an invaded Columbus, Indiana." It opens "A free browser game about war and survival, told in text and pictures. They invaded the country. Take it back, town by town, starting in Columbus, Indiana. In development." The sentences after it, on how the game is planned and built, don't change, and neither do the entry's label, title and links.
+- Runtime files changed: `style.css` (the version) and `inc/helpers.php`. None were added or removed, and no CSS or JavaScript changed.
+- Update the disposable tests. `tests/identity-copy.php` expects the new description. The HTTP runner checks that the résumé prints it and none of the old opening, and its comparison with Proof 2.7.0 reads that one opening as the new one, only in Free Country's entry, and checks that it did so once, on the résumé. Everything else must still match byte for byte. `tests/evidence/2.9.4.md` records the results.
+- Update `README.md`: its version, its link to this version's record, and Free Country's entry in About the Maintainer, whose link now goes to the game's build notes. Update `docs/THEME-MAINTENANCE.md` and `tests/README.md`.
+
 ## 2.9.3
 
 - Take the Website Repair and Upkeep section off the Projects page. It broke up the page between Build Activity and Project Notes. Page one now runs from the project cards to Build Activity to Project Notes, or from the cards to Project Notes where Build Activity is off. Later pages never had the section and don't change.

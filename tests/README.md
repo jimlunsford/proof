@@ -130,6 +130,8 @@ Since 2.9.2 the release is still Proof 2.7.0, and `applyServices()` in `run.mjs`
 
 Since 2.9.3 the release is still Proof 2.7.0, whose Projects page one prints the section when its copy is saved. `applyServices()` takes it out of that page before the comparison only where it is, byte for byte, the whole section 2.7.0's template prints there for the copy the fixture saves, View Résumé button included, and the runner checks that it was taken out exactly once, from Projects page one, in the two comparisons with the copy saved, and nowhere else. `services-saved` now compares Projects page two too, and a new comparison, `build-activity-services-saved`, does the same three pages with Build Activity on. No candidate page compared may hold the class the section had on Projects. With the section saved, without a second paragraph, with a blank heading and with nothing saved, Projects page one must print none of its text, classes or links, and Project Notes must follow the cards with only white space between them. With Build Activity on and the section saved, Project Notes must follow Build Activity the same way, and the page must be, byte for byte, the one it is with nothing saved. The homepage must still print the section in 2.1.0's markup.
 
+Since 2.9.4 the release is still Proof 2.7.0, whose résumé prints Free Country's old description. `applyServices()` reads its opening as the new one, only where it opens the paragraph of the entry headed Free Country, and the runner checks that it did so once, on the résumé. The candidate's résumé must print the new opening and none of the old one.
+
 The test also uses the exact original failing 2.0.14 source commit as a historical negative control. Keep the relevant Git history available. An expected negative-control failure is not a failure of the current source version.
 
 The browser runner uses Chromium on disposable content at widths 1365, 768, 430, 390, and 360 pixels (plus 1024 for the header, and the dedicated 320-pixel long-link regression). It exercises real Tab, Enter, Escape, and click interactions, all four book-link accessible names and destinations, loaded covers, consistent card geometry, search focus, section order, and horizontal overflow. The fixture verifies actual Customizer registration with stable setting identities and display-position labels.
@@ -209,3 +211,5 @@ The [2.9.1 verification record](evidence/2.9.1.md) does the same for the About p
 The [2.9.2 verification record](evidence/2.9.2.md) does the same for the section that now links to services and the two parts the résumé no longer prints, with 2.7.0 still the release compared.
 
 The [2.9.3 verification record](evidence/2.9.3.md) does the same for Projects without the homepage's Website Repair and Upkeep section, with 2.7.0 still the release compared.
+
+The [2.9.4 verification record](evidence/2.9.4.md) does the same for Free Country's new description on the résumé, with 2.7.0 still the release compared.

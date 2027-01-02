@@ -2031,7 +2031,7 @@ function proof_get_resume_selected_work() {
 		array(
 			'label'       => 'Browser Game',
 			'title'       => 'Free Country',
-			'description' => 'A free-to-play browser game for phones, set in an invaded Columbus, Indiana. I planned it in a design document and build plan, then directed it phase by phase: each phase goes through reviewed pull requests, is deployed to a dev server, and is played through before the next one starts. The code is public on GitHub. Project technologies: PHP, MariaDB.',
+			'description' => 'A free browser game about war and survival, told in text and pictures. They invaded the country. Take it back, town by town, starting in Columbus, Indiana. In development. I planned it in a design document and build plan, then directed it phase by phase: each phase goes through reviewed pull requests, is deployed to a dev server, and is played through before the next one starts. The code is public on GitHub. Project technologies: PHP, MariaDB.',
 			'links'       => array(
 				array( 'label' => 'Source Code', 'url' => 'https://github.com/jimlunsford/freecountry' ),
 				array( 'label' => 'Project Website', 'url' => 'https://freecountrygame.com/' ),
