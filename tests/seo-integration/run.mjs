@@ -32,7 +32,7 @@ const historicalCommit = 'ba684c6cd37d30c2292a88916f48c3ca519f19fe';
 const releasedCommit = '1282ca959f837e1778e496905e375aa1c667c776';
 const releasedTheme = 'proof-2-7-0';
 const releasedVersion = '2.7.0';
-const candidateVersion = '2.9.3';
+const candidateVersion = '2.9.4';
 // The category label template-parts/archive/post-feed.php prints first in a
 // feed card, with the line break and the tab its conditional adds before the
 // blank line above the title, as Proof 2.5.1 prints it on every archive.php
@@ -90,6 +90,14 @@ const resumeParts = [
 const projectsSection = origin => '<section class="proof-project-open-to-work proof-block" aria-labelledby="proof-project-open-to-work-heading">\n\t<div class="proof-section-heading">\n'
   + '\t\t<h2 id="proof-project-open-to-work-heading">Fixture Section Heading</h2>\n\t\t<p>First saved paragraph.</p>\n\t\t<p>Second saved paragraph.</p>\n\t</div>\n\t<div class="proof-identity-actions">\n'
   + `\t\t<a class="proof-button proof-button-primary" href="${origin}/resume/">View Résumé</a>\n\t\t<a href="${origin}/work-with-jim/">Work With Jim</a>\n\t\t<a href="${origin}/contact-jim-lunsford/">Contact</a>\n\t</div>\n</section>\n`;
+// 2.9.4: the résumé's Free Country entry has a new description. In Proof
+// 2.7.0's page the first two sentences of the old one are read as the new
+// one's, only where they open that entry's paragraph. Its later sentences are
+// the same in both.
+const freeCountryEntry = [
+  '<h3>Free Country</h3>', 'A free-to-play browser game for phones, set in an invaded Columbus, Indiana. I planned it in a design document',
+  'A free browser game about war and survival, told in text and pictures. They invaded the country. Take it back, town by town, starting in Columbus, Indiana. In development. I planned it in a design document',
+];
 function applyServices(html, origin, applied) {
   html = html.replaceAll(projectsSection(origin), () => { applied?.push('Projects section'); return ''; });
   html = html.replaceAll(`<a class="proof-button proof-button-primary" href="${origin}/resume/">View Résumé</a>`, () => { applied?.push('Services button'); return servicesButton; });
@@ -100,12 +108,17 @@ function applyServices(html, origin, applied) {
       return '';
     });
   }
+  const [heading, before, after] = freeCountryEntry, at = html.indexOf(before);
+  if (at !== -1 && /^<\/h3>\s*<p>$/.test(html.slice(html.lastIndexOf(heading, at) + heading.length - '</h3>'.length, at))) {
+    applied?.push('Résumé Free Country entry');
+    html = html.slice(0, at) + after + html.slice(at + before.length);
+  }
   return html;
 }
 // What applyServices() must change on each page compared, by state and page;
 // on every other page, nothing.
 const servicesChanges = {
-  'four-cards: resume-release': ['Résumé header line', 'Résumé closing section'],
+  'four-cards: resume-release': ['Résumé header line', 'Résumé closing section', 'Résumé Free Country entry'],
   'services-saved: home-release': ['Services button'],
   'services-saved: projects-release': ['Projects section'],
   'build-activity-services-saved: home-release': ['Services button'],
@@ -330,17 +343,17 @@ try {
         let at = 0;
         while (at < candidate.length && candidate[at] === expected[at]) at++;
         check(release.includes(`/themes/${releasedTheme}/`) && !page.includes(releasedTheme), `${state}: ${route} came from each theme in turn`);
-        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times, About's address, 2.9.2's and 2.9.3's changes and Build Activity${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
+        check(candidate === expected, `${state}: ${route} is Proof ${releasedVersion}'s page byte for byte, but for the theme folder, version, times, About's address, 2.9.2's, 2.9.3's and 2.9.4's changes and Build Activity${candidate === expected ? '' : ` (first difference at ${at}: ${JSON.stringify(candidate.slice(Math.max(0, at - 60), at + 60))} against ${JSON.stringify(expected.slice(Math.max(0, at - 60), at + 60))})`}`);
         same(moved.length, twoAboutLinks.includes(label) ? 2 : 1, `${state}: ${route}: Proof ${releasedVersion} links About's old address exactly where expected`);
         check(!page.includes('about-jim-lunsford-discipline'), `${state}: ${route}: the candidate prints About's old address nowhere`);
-        same(applied, servicesChanges[`${state}: ${label}`] ?? [], `${state}: ${route}: 2.9.2's and 2.9.3's changes to Proof ${releasedVersion}'s page, exactly where expected`);
+        same(applied, servicesChanges[`${state}: ${label}`] ?? [], `${state}: ${route}: 2.9.2's, 2.9.3's and 2.9.4's changes to Proof ${releasedVersion}'s page, exactly where expected`);
         check(applyServices(page, origin) === page && !page.includes('proof-resume-availability') && !page.includes('proof-resume-closing') && !page.includes('proof-project-open-to-work'), `${state}: ${route}: the candidate prints neither the old button, nor either résumé part, nor the section Projects had`);
         check(withoutBuildActivity(release) === release, `${state}: ${route}: Proof ${releasedVersion} prints no Build Activity`);
         check(isTagArchive(page) === isTagArchive(release), `${state}: ${route} is ${isTagArchive(release) ? '' : 'not '}a tag archive with either theme`);
         check(unlabel(page) === page && (!isTagArchive(page) || feedLabels(page).length === 0), `${state}: ${route} prints no category label on a tag archive's cards`);
       }
       Object.entries(cut).filter(([, names]) => names.length).forEach(([label, names]) => { changed[`${state}: ${label}`] = names; });
-      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for About's address, 2.9.2's and 2.9.3's changes and 2.8.0's: ${Object.entries(cut).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
+      console.log(`PASS: ${state}: ${routes.map(([route]) => route).join(', ')} identical to Proof ${releasedVersion} (${releasedCommit.slice(0, 7)}), but for About's address, 2.9.2's, 2.9.3's and 2.9.4's changes and 2.8.0's: ${Object.entries(cut).filter(([, names]) => names.length).map(([label, names]) => `${label} (${names.join(', ')})`).join('; ') || 'none'}.`);
       return cut;
     };
     const nothingApplied = routes => Object.fromEntries(routes.map(([, label]) => [label, []]));
@@ -637,6 +650,8 @@ try {
     same(resumeWork.map(([, title]) => title), ['Free Country', 'Bonumark Stream', 'Legend of the Green Dragon: Resurrection', 'Only Empowerment', 'Proof'], 'Résumé: Selected Work lists Free Country, Bonumark Stream, Legend of the Green Dragon: Resurrection, Only Empowerment, then Proof');
     same(resumeWork[0], ['Browser Game', 'Free Country', [['Source Code', 'https://github.com/jimlunsford/freecountry'], ['Project Website', 'https://freecountrygame.com/']]], 'Résumé: Free Country is labeled Browser Game and links its source code, then its website');
     check(resumeWork.every(([, , links]) => links.length === 2), 'Résumé: every Selected Work entry has its two links');
+    // 2.9.4: Free Country's description, and none of the first version's words.
+    check(savedHtml('resume').includes(`<p>${freeCountryEntry[2]}`) && !/browser game for phones|an invaded Columbus/.test(savedHtml('resume')), 'Résumé: Free Country has its new description, and the old one is gone');
     // 2.6.0: Follow's YouTube slot, right after LinkedIn. The fixture checks
     // its settings and controls in real WordPress, then saves each state
     // through the Customizer: a URL and a label, an empty URL, and neither.
@@ -1210,7 +1225,7 @@ try {
     }
     check(savedHtml('the-work-release-labels').includes('<h2>New Here? Start Here.</h2>') && savedHtml('the-work-release-labels').includes('<h2>Browse All Writing</h2>') && savedHtml('the-work-release-labels').includes('<h2>Start With the Problem You Are Facing</h2>'), 'The Work: "New Here? Start Here.", Browse All Writing, and Start With the Problem You Are Facing');
     same((await fixture(server, 'proof_seo_fixture_labels_cleanup')).status, 'PASS', '2.5.1 label pages removed');
-    console.log(`2.8.0 CHANGES TO PROOF ${releasedVersion}'S PAGES: ${Object.entries(changed).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte, but for About's address (2.9.1) and 2.9.2's and 2.9.3's changes: ${Object.entries(servicesChanges).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ')}.`);
+    console.log(`2.8.0 CHANGES TO PROOF ${releasedVersion}'S PAGES: ${Object.entries(changed).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ') || 'none'}. Every other page compared was Proof ${releasedVersion}'s, byte for byte, but for About's address (2.9.1) and 2.9.2's, 2.9.3's and 2.9.4's changes: ${Object.entries(servicesChanges).map(([page, names]) => `${page} (${names.join(', ')})`).join('; ')}.`);
 
     // 2.9.0: the footer copyright setting, in real WordPress. Empty, every
     // page's footer is Proof 2.7.0's (the comparisons above); saved, it prints

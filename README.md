@@ -61,9 +61,9 @@ To run the tests, you need PHP for the offline suites, and Node.js 24.18 or newe
 
 ## Status
 
-- **Current version:** 2.9.3, the version `main` carries in [style.css](style.css).
+- **Current version:** 2.9.4, the version `main` carries in [style.css](style.css).
 - **Live on JimLunsford.com:** 2.9.3, since December 30, 2026, merged through [PR #39](https://github.com/jimlunsford/proof/pull/39). Its [changelog entry](CHANGELOG.md#293) records it.
-- **Not covered by the checks:** MariaDB and MySQL, a production server's cache and PHP setup, screen readers, Safari, and real phones. The [testing guide](tests/README.md#scope-and-interpretation) says what the checks establish, and the [2.9.3 verification record](tests/evidence/2.9.3.md#not-covered-here) what that version's did not cover.
+- **Not covered by the checks:** MariaDB and MySQL, a production server's cache and PHP setup, screen readers, Safari, and real phones. The [testing guide](tests/README.md#scope-and-interpretation) says what the checks establish, and the [2.9.4 verification record](tests/evidence/2.9.4.md#not-covered-here) what that version's did not cover.
 
 ## Documents
 
@@ -86,7 +86,7 @@ Jim Lunsford builds and maintains web applications, browser games, and publishin
 
 Featured projects:
 
-- **[Free Country](https://github.com/jimlunsford/freecountry):** A free-to-play browser game for phones. Columbus, Indiana, has fallen to an invasion, and you stayed to fight to take it back. Each day you patrol, fight, and level up, working toward the bosses who hold the town. In development. Launching at [freecountrygame.com](https://freecountrygame.com/). [How it's built](https://jimlunsford.com/free-country-the-game-im-building/).
+- **[Free Country](https://github.com/jimlunsford/freecountry):** A free browser game about war and survival, told in text and pictures. They invaded the country. Take it back, town by town, starting in Columbus, Indiana. In development. Launching at [freecountrygame.com](https://freecountrygame.com/). [Build notes](https://jimlunsford.com/tag/free-country/).
 - **[Bonumark Stream](https://github.com/jimlunsford/bonumarkstream):** An open-source microblogging and independent publishing platform built with PHP and MariaDB. Features include content portability, customizable themes, and optional ActivityPub federation. [Project website](https://bonumark.org/).
 - **[Legend of the Green Dragon: Resurrection](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection):** The preservation and modernization of a classic browser-based role-playing game. Updated for modern PHP and database environments, with substantial security improvements and a redesigned responsive interface. [Live website](https://legendofthegreendragon.com/).
 - **[Only Empowerment](https://github.com/jimlunsford/only-empowerment):** A free, privacy-focused interactive educational platform built around four original personal development frameworks. Developed with TypeScript, Preact, and Vite, with an emphasis on accessibility and user privacy. [Live website](https://onlyempowerment.com/).
