@@ -6,6 +6,7 @@
 - Runtime files changed: `style.css` (the version) and `inc/helpers.php`. None were added or removed, and no CSS or JavaScript changed.
 - Update the disposable tests. `tests/identity-copy.php` expects the new description. The HTTP runner checks that the résumé prints it and none of the old opening, and its comparison with Proof 2.7.0 reads that one opening as the new one, only in Free Country's entry, and checks that it did so once, on the résumé. Everything else must still match byte for byte. `tests/evidence/2.9.4.md` records the results.
 - Update `README.md`: its version, its link to this version's record, and Free Country's entry in About the Maintainer, whose link now goes to the game's build notes. Update `docs/THEME-MAINTENANCE.md` and `tests/README.md`.
+- Merged through [PR #41](https://github.com/jimlunsford/proof/pull/41) on January 2, 2027, and live on JimLunsford.com the same day.
 
 ## 2.9.3
 
